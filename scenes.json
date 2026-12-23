@@ -1,0 +1,13 @@
+{
+  "bpm": 112.5,
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "beats": 6,
+  "object": { "color": "#ff5a36" },
+  "motion": {
+    "landings": [1, 2.5, 3.5, 4],
+    "jump": 4.5,
+    "topHeight": 5
+  }
+}
