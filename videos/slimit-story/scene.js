@@ -5,7 +5,7 @@ import { clamp, smooth, mix, random, plastic, matte, put, box, surface, createDo
 
 export const look = { targetY: 0.95, captionTop: 1290, shadowOpacity: 0.36, environment: 'studio', samples: 32 };
 
-function wearGlasses(doll) {
+export function wearGlasses(doll) {
   const frame = plastic('#2b2d31');
   for (const a of [-0.33, 0.33]) {
     const { at, turn } = surface(a, 1.54, 0.045);
@@ -15,14 +15,14 @@ function wearGlasses(doll) {
 }
 
 // ── 챙길 것들: 약병, 알약, 물컵, 알람 시계 ──
-function createBottle() {
+export function createBottle() {
   const g = new THREE.Group();
   put(g, new THREE.CylinderGeometry(0.2, 0.2, 0.42, 40), plastic('#d5d8dc'), 0, 0.22, 0);
   put(g, new THREE.CylinderGeometry(0.203, 0.203, 0.2, 40), matte('#f7f7f6'), 0, 0.21, 0);
   put(g, new THREE.CylinderGeometry(0.165, 0.165, 0.13, 40), plastic('#8f949b'), 0, 0.5, 0);
   return g;
 }
-function createPills() {
+export function createPills() {
   const g = new THREE.Group();
   [[-0.17, 0.06, 0.5], [0.12, 0.12, -0.6], [0.02, -0.14, 1.5]].forEach(([x, z, yaw]) => {
     const pill = new THREE.Group();
@@ -33,13 +33,13 @@ function createPills() {
   });
   return g;
 }
-function createGlass() {
+export function createGlass() {
   const g = new THREE.Group();
   put(g, new THREE.CylinderGeometry(0.19, 0.15, 0.46, 40, 1, true), plastic('#dfe6ec', { transparent: true, opacity: 0.55, side: THREE.DoubleSide }), 0, 0.24, 0);
   put(g, new THREE.CylinderGeometry(0.175, 0.145, 0.3, 40), plastic('#c4d3df'), 0, 0.17, 0);
   return g;
 }
-function createClock() {
+export function createClock() {
   const g = new THREE.Group(), shell = plastic('#b4b9c0'), dark = plastic('#5b5f66');
   const turn = (geo) => geo.rotateX(Math.PI / 2);
   put(g, turn(new THREE.CylinderGeometry(0.23, 0.23, 0.16, 48)), shell, 0, 0.29, 0);
