@@ -45,6 +45,12 @@ export function createObject({ type = 'ball', color }) {
   const mesh = SHAPES[type](color);
   mesh.castShadow = true;
   const box = new THREE.Box3().setFromObject(mesh, true);
-  mesh.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, 0);
-  return new THREE.Group().add(mesh); // 묶음째 누르면 기울어진 물체도 위아래로 찌그러진다
+  const center = box.getCenter(new THREE.Vector3());
+  mesh.position.set(-center.x, -center.y, 0);
+
+  // 상자 두 겹: 안쪽(spinner)은 물체 가운데를 축으로 돌고, 바깥쪽(body)은 움직이고 찌그러진다.
+  const spinner = new THREE.Group().add(mesh);
+  spinner.position.y = center.y - box.min.y;
+  const body = new THREE.Group().add(spinner);
+  return { body, spinner };
 }

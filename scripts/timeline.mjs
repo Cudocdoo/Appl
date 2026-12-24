@@ -16,7 +16,8 @@ export async function buildTimeline() {
     return Math.round(frame);
   };
 
-  const { landings, jump, topHeight } = s.motion;
+  const { landings, jump, topHeight, spin = 0 } = s.motion;
+  if (!Number.isInteger(spin)) throw new Error('spin은 정수여야 착지할 때 원래 각도로 돌아와요.');
   const order = [...landings, jump];
   if (landings.length === 0 || order.some((b, i) => b < 0 || b >= s.beats || (i > 0 && b <= order[i - 1])))
     throw new Error('landings와 jump는 0 이상, beats 미만이고 작은 순서여야 해요.');
@@ -55,7 +56,7 @@ export async function buildTimeline() {
     fps: s.fps, width: s.width, height: s.height, bpm: s.bpm,
     framesPerBeat, totalFrames,
     sampleRate: SAMPLE_RATE, samplesPerFrame: SAMPLE_RATE / s.fps,
-    object: s.object, hits, jump: { frame: jumpFrame }, hops, caption,
+    object: s.object, hits, jump: { frame: jumpFrame, spin }, hops, caption,
   };
   await mkdir(new URL('out/', ROOT), { recursive: true });
   await writeFile(new URL('out/timeline.json', ROOT), JSON.stringify(timeline, null, 2) + '\n');

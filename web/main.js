@@ -35,8 +35,8 @@ const target = new THREE.Vector3(0, 1.75, 0);
 camera.position.set(0, target.y + distance * Math.sin(pitch), distance * Math.cos(pitch));
 camera.lookAt(target);
 
-const object = createObject(tl.object);
-scene.add(object);
+const { body, spinner } = createObject(tl.object);
+scene.add(body);
 
 // 바닥은 그림자만 보이는 투명판이라 배경이 완전한 흰색으로 남는다.
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.42 }));
@@ -86,9 +86,10 @@ window.renderFrame = (frame) => {
 
   for (let i = 0; i < SAMPLES; i++) {
     // 시간을 조금씩 옮긴다 → 모션 블러
-    const { height, scaleY, scaleXZ } = ballAt(frame + ((i + 0.5) / SAMPLES - 0.5) * SHUTTER, tl);
-    object.scale.set(scaleXZ, scaleY, scaleXZ);
-    object.position.y = height;
+    const { height, angle, scaleY, scaleXZ } = ballAt(frame + ((i + 0.5) / SAMPLES - 0.5) * SHUTTER, tl);
+    body.scale.set(scaleXZ, scaleY, scaleXZ);
+    body.position.y = height;
+    spinner.rotation.z = angle;
 
     // 조명 위치를 조금씩 옮긴다 → 부드러운 그림자
     const r = LIGHT_SIZE * spread(i, 0.7548777) ** 0.8;

@@ -8,6 +8,7 @@
   "motion": {
     "landings": [1, 2.5, 3.5, 4],
     "jump": 4.5,
+    "spin": 1,
     "topHeight": 5
   },
   "caption": {

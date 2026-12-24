@@ -34,7 +34,12 @@ export function ballAt(frame, tl) {
   // 4) 빠르게 날 때는 살짝 길쭉해진다.
   const stretch = 0.08 * speed ** 2 * smooth(height / 0.6);
 
+  // 5) 큰 점프에서만 공중회전. 뜬 직후와 착지 직전에는 천천히 돌아 원래 각도로 내려앉는다.
+  const airStart = f >= j ? j : j - N; // 끝을 넘어간 뒤에는 지난 바퀴에 시작한 점프다
+  const airTime = tl.hits[0].frame + N - j;
+  const angle = -2 * Math.PI * tl.jump.spin * smooth((f - airStart) / airTime);
+
   // 눌린 만큼 옆으로 퍼져 부피는 그대로다 (물풍선처럼).
   const scaleY = 1 - squash + stretch;
-  return { height, scaleY, scaleXZ: 1 / Math.sqrt(scaleY) };
+  return { height, angle, scaleY, scaleXZ: 1 / Math.sqrt(scaleY) };
 }
