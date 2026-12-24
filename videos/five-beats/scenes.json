@@ -3,6 +3,7 @@
   "beats": 36,
   "scene": "custom",
   "font": "pretendard",
+  "drive": 3.2,
   "stills": [3, 4.875, 6.5, 8.5, 10.25, 14.4375, 18.4375, 22, 23.75, 24.5, 26.375, 28.375, 30.25, 33.5],
   "object": { "type": "bottle", "color": "#ff6f5e" },
   "motion": { "topHeight": 1, "landings": [1] },

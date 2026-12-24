@@ -167,7 +167,80 @@ def bell(sr, rng, pitch="E6", seconds=0.35, **_):
     return _soften_edges(0.35 * tone, sr)
 
 
-STORY = {f.__name__: f for f in [pluck, clack, tick, whoosh, low, snaps, knock, boing, bell]}
+def _band(noise, low_hz, high_hz, sr):
+    """잡음에서 원하는 높이만 남기고, 크기를 고르게 맞춘다."""
+    out = sosfilt(butter(2, [low_hz, high_hz], "bandpass", fs=sr, output="sos"), noise)
+    return out / np.sqrt(np.mean(out**2))
+
+
+def glug(sr, rng, seconds=0.9, **_):
+    """병에서 쏟아지는 '콸콸': 공기 방울이 올라오며 음이 튕기고, 비어갈수록 높고 빨라진다."""
+    t = _time(seconds, sr)
+    out = 0.05 * _band(rng.standard_normal(t.size), 700, 5000, sr) * np.clip(1 - t / seconds, 0, 1)
+    at = 0.0
+    while at < seconds - 0.12:
+        k = at / seconds
+        n = round(at * sr)
+        b = np.arange(min(t.size - n, round(0.12 * sr))) / sr
+        hz = (300 + 330 * k) * (1 + 1.1 * b / 0.12) * rng.uniform(0.95, 1.05)
+        out[n : n + b.size] += (0.75 - 0.35 * k) * np.sin(2 * np.pi * np.cumsum(hz) / sr) * np.exp(-b * 34) * np.clip(b / 0.003, 0, 1)
+        at += 0.115 - 0.045 * k
+    return _soften_edges(out, sr)
+
+
+def slosh(sr, rng, seconds=0.5, swings=3, **_):
+    """병을 흔드는 '찰랑': 물소리가 커졌다 작아지기를 되풀이한다."""
+    t = _time(seconds, sr)
+    p = t / seconds
+    noise = rng.standard_normal(t.size)
+    wave = np.abs(np.sin(np.pi * swings * p)) ** 1.5
+    splash = _band(noise, 900, 2600, sr) * wave + 0.6 * _band(noise, 3000, 8000, sr) * wave**3
+    return _soften_edges(0.2 * splash * np.clip((1 - p) * 4, 0, 1), sr)
+
+
+def rip(sr, rng, seconds=0.32, **_):
+    """라벨이 벗겨지는 '쫙': 접착제가 촘촘히 뜯기는 소리들이 점점 높아진다."""
+    t = _time(seconds, sr)
+    p = t / seconds
+    noise = rng.standard_normal(t.size)
+    grain = 0.35 + 0.65 * (np.sin(2 * np.pi * np.cumsum(70 + 150 * p) / sr) > 0.2)
+    body = _band(noise, 1200, 3200, sr) * (1 - p) + _band(noise, 3500, 9000, sr) * p
+    shape = np.clip(p / 0.05, 0, 1) * (0.55 + 0.45 * p) * np.clip((1 - p) / 0.12, 0, 1)
+    return _soften_edges(0.34 * body * grain * shape, sr)
+
+
+def crunch(sr, rng, **_):
+    """페트병이 눌리는 '콱': 묵직한 첫 충격 뒤에 얇은 플라스틱이 바삭거린다."""
+    t = _time(0.34, sr)
+    out = 0.8 * _sweep(t, 210, 85, 40) * np.exp(-t * 24)
+    out += 0.3 * _band(rng.standard_normal(t.size), 900, 4500, sr) * np.exp(-t * 45)
+    for i in range(16):
+        n = round((0.26 * (i / 16) ** 1.4 + rng.uniform(0, 0.008)) * sr)
+        b = np.arange(min(t.size - n, round(0.03 * sr))) / sr
+        hz = rng.uniform(1100, 3800)
+        out[n : n + b.size] += 0.45 * (1 - i / 20) * np.sin(2 * np.pi * hz * b) * np.exp(-b * 260)
+    return _soften_edges(out, sr)
+
+
+def click(sr, rng, **_):
+    """뚜껑이 닫히는 '딱': 단단하고 짧은 두 번의 부딪힘."""
+    t = _time(0.12, sr)
+    late = np.clip(t - 0.035, 0, None)
+    hit = np.sin(2 * np.pi * 1250 * t) * np.exp(-t * 130) + 0.6 * np.sin(2 * np.pi * 2900 * t) * np.exp(-t * 190)
+    second = (t >= 0.035) * np.sin(2 * np.pi * 1700 * late) * np.exp(-late * 170)
+    return _soften_edges(0.6 * hit + 0.35 * second + 0.25 * rng.standard_normal(t.size) * np.exp(-t * 500), sr)
+
+
+def tub(sr, rng, pitch="G2", **_):
+    """플라스틱 통에 쏙 들어가는 '통'."""
+    t = _time(0.35, sr)
+    hz = note_hz(pitch)
+    tone = _sweep(t, hz * 1.35, hz, 40) * np.exp(-t * 13) + 0.35 * np.sin(2 * np.pi * hz * 2.7 * t) * np.exp(-t * 26)
+    knock = _band(rng.standard_normal(t.size), 500, 2500, sr) * np.exp(-t * 90)
+    return _soften_edges(0.75 * tone + 0.22 * knock, sr)
+
+
+STORY = {f.__name__: f for f in [pluck, clack, tick, whoosh, low, snaps, knock, boing, bell, glug, slosh, rip, crunch, click, tub]}
 
 
 def room(track, sr, amount, seconds=0.5):
