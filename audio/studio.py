@@ -249,6 +249,26 @@ def key(rng, v, pitch="G5", **_):
     return edges(0.4 * np.tanh(1.3 * x) * np.exp(-t * 9), 0.002, 0.03)
 
 
+# ── 문어: octopus의 물체 소리 ──
+def slap(rng, v, pitch="C3", **_):
+    """젖은 팔이 바닥을 치는 '찰싹'. 살이 닿는 짧은 소리와 물기, 묵직한 몸통."""
+    t = T(0.24); hz = hz_of(pitch); out = np.zeros((t.size, 2))
+    body = np.sin(2 * np.pi * np.cumsum(hz * (1 + 0.9 * np.exp(-t * 70))) / SR) * np.exp(-t * 26)
+    for side in range(2):
+        skin = level(filt(noise(rng, t), "bandpass", [700, 3800])) * np.exp(-t * 110)
+        wet = level(filt(noise(rng, t), "bandpass", [2600, 8500])) * np.exp(-t * 34) * (0.5 + 0.5 * np.sin(2 * np.pi * 62 * t)) ** 2
+        out[:, side] = 0.6 * body + 0.3 * skin + 0.05 * v * wet
+    return edges(out, 0.0003)
+
+
+def sucker(rng, v, pitch="C5", **_):
+    """빨판이 떨어지는 '뽁'. 음이 아래에서 위로 순식간에 튀어 오른다."""
+    t = T(0.15); hz = hz_of(pitch)
+    x = np.sin(2 * np.pi * np.cumsum(hz * (1 - 0.55 * np.exp(-t * 95))) / SR)
+    x = (x + 0.22 * x**3) * np.exp(-t * 27) * np.clip(t / 0.0015, 0, 1)
+    return edges(0.62 * x + 0.22 * v * filt(noise(rng, t), "bandpass", [1800, 6000]) * np.exp(-t * 480), 0.0003)
+
+
 # 악기: (만드는 함수, 통로, 기본 크기, 방 울림, 큰 울림, 메아리)
 KIT = {
     "kick": (kick, "drums", 0.78, 0, 0, 0), "loaf": (loaf, "drums", 0.75, 0.10, 0, 0), "snap": (snap, "drums", 1.3, 0.16, 0.03, 0),
@@ -258,6 +278,7 @@ KIT = {
     "swell": (swell, "fx", 0.7, 0, 0.2, 0), "swish": (swish, "fx", 0.65, 0.1, 0.15, 0), "sizzle": (sizzle, "fx", 0.8, 0.1, 0, 0), "air": (air, "fx", 0.6, 0, 0.15, 0),
     "bell": (bell, "music", 0.62, 0.08, 0.08, 0), "click": (click, "drums", 0.85, 0.12, 0, 0), "tap": (tap, "drums", 0.62, 0.14, 0.04, 0.06),
     "book": (book, "drums", 0.8, 0.12, 0, 0), "key": (key, "music", 0.42, 0.08, 0.06, 0.18),
+    "slap": (slap, "drums", 0.8, 0.14, 0.03, 0), "sucker": (sucker, "music", 0.8, 0.12, 0.06, 0.12),
 }
 
 
