@@ -3,6 +3,7 @@
   "beats": 36,
   "scene": "custom",
   "font": "pretendard",
+  "drive": 2.8,
   "stills": [2.875, 10.5, 14.75, 18.25, 20.875, 24.75, 32],
   "object": { "type": "bean", "color": "#54290f" },
   "motion": {

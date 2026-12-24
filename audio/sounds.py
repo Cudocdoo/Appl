@@ -88,3 +88,78 @@ def bass(sr, pitch):
     )
     release = np.clip((0.3 - t) / 0.08, 0, 1)
     return _soften_edges(0.75 * np.tanh(1.3 * tone) * release, sr)
+
+
+# ── 이야기용 효과음: 영상의 score.js가 이름(kind)으로 부른다 ──
+
+
+def pluck(sr, rng, pitch="C5", seconds=0.7, **_):
+    """칼림바처럼 맑게 튕기는 음. 높은 배음은 빨리, 바탕음은 천천히 사라진다."""
+    t = _time(seconds, sr)
+    hz = note_hz(pitch)
+    tone = sum(
+        level * np.sin(2 * np.pi * hz * n * t) * np.exp(-t * decay)
+        for n, level, decay in [(1, 1.0, 7), (2.0, 0.22, 13), (3.01, 0.16, 26), (5.42, 0.10, 48)]
+    )
+    return _soften_edges(0.5 * tone, sr)
+
+
+def clack(sr, rng, **_):
+    """콩끼리 부딪히는 작은 '달칵'."""
+    t = _time(0.07, sr)
+    hz = rng.uniform(1500, 2600)
+    tone = np.sin(2 * np.pi * hz * t) * np.exp(-t * 130) + 0.5 * np.sin(2 * np.pi * hz * 1.83 * t) * np.exp(-t * 190)
+    noise = rng.standard_normal(t.size) * np.exp(-t * 400)
+    return _soften_edges(0.5 * tone + 0.2 * noise, sr)
+
+
+def tick(sr, rng, pitch="A6", **_):
+    """시계의 '똑'과 '딱'."""
+    t = _time(0.06, sr)
+    hz = note_hz(pitch)
+    tone = np.sin(2 * np.pi * hz * t) * np.exp(-t * 170) + 0.5 * np.sin(2 * np.pi * hz * 0.37 * t) * np.exp(-t * 110)
+    return _soften_edges(0.6 * tone + 0.1 * rng.standard_normal(t.size) * np.exp(-t * 600), sr)
+
+
+def whoosh(sr, rng, seconds=1.0, start=400, end=3000, peak=0.6, **_):
+    """바람 소리: 잡음에서 들리는 높이를 start에서 end로 옮긴다. peak는 가장 커지는 지점(0~1)."""
+    t = _time(seconds, sr)
+    p = t / seconds
+    noise = rng.standard_normal(t.size)
+    center = np.log(start) + (np.log(end) - np.log(start)) * p
+    out = np.zeros_like(t)
+    for band in np.geomspace(200, 9000, 14):
+        layer = sosfilt(butter(2, [band * 0.84, band * 1.19], "bandpass", fs=sr, output="sos"), noise)
+        out += layer / np.sqrt(np.mean(layer**2)) * np.exp(-(((np.log(band) - center) / 0.45) ** 2))
+    shape = np.where(p < peak, (p / peak) ** 2, np.clip((1 - p) / (1 - peak), 0, 1) ** 2)
+    return _soften_edges(0.22 * out * shape, sr)
+
+
+def low(sr, rng, pitch="C2", **_):
+    return bass(sr, pitch)
+
+
+def snaps(sr, rng, **_):
+    return snap(sr, rng)
+
+
+def knock(sr, rng, pitch="E5", **_):
+    return wood(sr, pitch)
+
+
+STORY = {f.__name__: f for f in [pluck, clack, tick, whoosh, low, snaps, knock]}
+
+
+def room(track, sr, amount, seconds=0.5):
+    """작은 방의 울림을 얹는다. 원처럼 이어 계산해서 반복 이음매에서도 끊기지 않는다."""
+    rng = np.random.default_rng(11)
+    t = _time(seconds, sr)
+    out = track.copy()
+    for side in range(2):
+        echo = sosfilt(butter(2, [300, 6000], "bandpass", fs=sr, output="sos"), rng.standard_normal(t.size))
+        echo *= np.exp(-t * 13)
+        echo[: round(0.012 * sr)] = 0
+        echo /= np.sqrt(np.sum(echo**2))
+        n = len(track)
+        out[:, side] += amount * np.fft.irfft(np.fft.rfft(track[:, side]) * np.fft.rfft(echo, n), n)
+    return out

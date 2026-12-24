@@ -61,8 +61,18 @@ def main():
             band[a:b] = 0
 
     mix = bean + volume * band
+
+    # 3) 이야기 소리: 영상의 score.js가 직접 적은 소리들
+    if tl.get("sounds"):
+        story = np.zeros((total, 2))
+        for cue in tl["sounds"]:
+            options = {k: v for k, v in cue.items() if k not in ("frame", "kind", "gain", "pan")}
+            sound = sounds.STORY[cue["kind"]](sr, rng, **options)
+            place(story, cue.get("gain", 1) * sound, cue["frame"], cue.get("pan", 0))
+        mix = sounds.room(mix + story, sr, 0.16)
+
     # 튀어나온 꼭대기만 둥글게 눌러(tanh) 전체를 더 크게 들리게 하고, 최고점은 80%로 맞춘다.
-    mix = np.tanh(2.0 * mix / np.max(np.abs(mix)))
+    mix = np.tanh(tl.get("drive", 2.0) * mix / np.max(np.abs(mix)))
     mix *= 0.8 / np.max(np.abs(mix))
     wavfile.write(OUT / "audio.wav", sr, np.round(mix * 32767).astype(np.int16))
     print(f"out/{VIDEO}/audio.wav  ({total / sr:.2f}초)")

@@ -32,7 +32,7 @@
 
 - 물체 하나가 튀는 단순한 영상은 `scenes.json`만으로 만든다.
 - 그 밖에는 `scenes.json`에 `"scene": "custom"`을 적고 영상 폴더에 두 파일을 만든다.
-  - `score.js`: 그 영상만의 안무를 프레임 번호로 바꾼다. 결과는 시간표의 `story`에 들어간다.
+  - `score.js`: 그 영상만의 안무를 프레임 번호로 바꾼다. 결과는 시간표의 `story`에 들어간다. `sounds` 목록을 돌려주면 음악과 효과음도 직접 배치한다(쓸 수 있는 소리는 `audio/sounds.py`의 `STORY`).
   - `scene.js`: `look`(구도, 조명, 자막 위치)과 `createScene()`을 내보낸다. `update(frame)`은 3D, `overlay(frame)`은 화면 글자를 그린다.
 - 같은 물체를 많이 그릴 때는 `InstancedMesh`를 쓴다. 한 장 촬영이 약 6초를 넘지 않게 한다.
 
@@ -56,4 +56,4 @@
 
 ## 새 환경에서 준비
 
-`npm install` 후 `.venv`를 만들고 `requirements.txt`를 설치한다. 클라우드 세션에는 촬영용 브라우저가 이미 있으니 `playwright install`은 하지 않는다. 렌더링은 256장에 몇 분 걸리므로 백그라운드로 실행한다.
+`npm install` 후 `.venv`를 만들고 `requirements.txt`를 설치한다. 클라우드 세션에는 촬영용 브라우저가 이미 있으니 `playwright install`은 하지 않는다. 렌더링은 256장에 몇 분 걸리므로 백그라운드로 실행한다. 소리만 고쳤으면 `--sound`를 붙여 그림을 다시 찍지 않는다. 전체 음량은 약 -15 LUFS에 맞춘다.

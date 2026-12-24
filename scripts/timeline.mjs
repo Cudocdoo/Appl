@@ -107,7 +107,14 @@ export async function buildTimeline(video) {
   // 영상 폴더에 score.js가 있으면 그 영상만의 안무도 시간표에 넣는다.
   if (s.story) {
     const { default: score } = await import(new URL(`videos/${video}/score.js`, ROOT));
-    timeline.story = score({ story: s.story, toFrame });
+    const { sounds, ...story } = score({ story: s.story, toFrame, beats: s.beats });
+    timeline.story = story;
+    if (sounds) {
+      const bad = sounds.find((c) => !Number.isInteger(c.frame) || c.frame < 0 || c.frame >= totalFrames);
+      if (bad) throw new Error(`score.js의 소리가 영상 밖에 있어요: ${JSON.stringify(bad)}`);
+      timeline.sounds = sounds;
+    }
+    if (s.drive) timeline.drive = s.drive;
   }
   await mkdir(new URL(`out/${video}/`, ROOT), { recursive: true });
   await writeFile(new URL(`out/${video}/timeline.json`, ROOT), JSON.stringify(timeline, null, 2) + '\n');

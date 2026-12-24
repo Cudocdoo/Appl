@@ -8,7 +8,7 @@
 | 이름 | 주제 | 물체 | 길이 |
 |---|---|---|---|
 | `coffee` | 커피 한 잔의 휴식 | 커피콩 | 16박자, 8.5초 |
-| `coffee-ad` | 원두 70알 (스틸 확인 중, 음악 없음) | 커피콩 70알 | 36박자, 19.2초 |
+| `coffee-ad` | 원두 70알 | 커피콩 70알 | 36박자, 19.2초 |
 
 ## 준비
 
@@ -29,6 +29,7 @@ python3 -m venv .venv            # 이 프로젝트 전용 Python 공간
 npm run stills -- coffee         # 주요 장면만 미리 보기 → out/coffee/stills/
 npm run stills -- coffee 0 72    # 원하는 프레임 번호만
 npm run render -- coffee         # 전체 만들기 → out/coffee/coffee.mp4
+npm run render -- coffee --sound # 찍어둔 그림은 그대로, 소리만 새로 만들어 합치기
 ```
 
 소리만 다시 만들어 들어보기:
@@ -63,6 +64,7 @@ npm run timeline -- coffee
 | `font` | `pretendard`를 적으면 광고용 글자 모양을 씁니다 |
 | `stills` | 미리 볼 주요 장면의 박자 |
 | `story` | `score.js`가 읽는 이 영상만의 안무 |
+| `drive` | 소리를 얼마나 꽉 차게 누를지 (기본 2, 클수록 크게 들림) |
 | `captions` | 자막 줄 목록. 줄마다 아래 세 가지를 적습니다 |
 | `in` | 연하게 나타나기 시작하는 박자와 끝나는 박자 |
 | `words` | 단어(`text`)와 진해지는 박자(`beat`) |
