@@ -36,7 +36,7 @@
     { "style": "sub", "in": [20, 20.25], "out": [27.5, 28],
       "words": [{ "text": "신경세포 약 5억 개 가운데 약 3분의 2가 팔에 있다", "beat": 20.25 }] },
     { "style": "sub source", "in": [20, 20.25], "out": [27.5, 28],
-      "words": [{ "text": "왜문어 기준 · J. Z. Young, 1971", "beat": 20.25 }] },
+      "words": [{ "text": "왜문어 기준 · Hochner 외, 2006", "beat": 20.25 }] },
     { "style": "title", "in": [23.75, 24], "out": [32.5, 33],
       "words": [{ "text": "문어는", "beat": 24 }, { "text": "온몸으로", "beat": 25 }, { "text": "생각한다.", "beat": 26 }] },
     { "style": "sub", "in": [28, 28.25], "out": [32.5, 33],

@@ -27,7 +27,7 @@
 
 ## 작은 글씨
 
-- 20~28박: 신경세포 약 5억 개 가운데 약 3분의 2가 팔에 있다 / 왜문어 기준 · J. Z. Young, 1971
+- 20~28박: 신경세포 약 5억 개 가운데 약 3분의 2가 팔에 있다 / 왜문어 기준 · Hochner 외, 2006
 - 28~33박: '생각한다'는 비유입니다
 
 ## 소리
@@ -38,10 +38,12 @@
 
 ## 사실과 출처
 
-이 작업 환경에서는 원문 페이지가 열리지 않아 **검색 결과에 실린 내용으로만** 확인했다. 스틸 전에 원문 확인을 다시 시도한다.
+원문을 직접 읽고 확인한 것과 검색 결과로만 본 것을 나눠 적는다.
 
-- 전체 약 5억 개, 팔에는 자료에 따라 약 3억~3억 5천만 개(60~70%). 처음 센 연구는 J. Z. Young(1971)이고 이후 논문들이 인용한다. 화면에는 "약 3분의 2"라고만 쓴다. [문어 팔 운동 제어 리뷰, 2023](https://doi.org/10.1093/icb/icad069), [Scientific American](https://www.scientificamerican.com/blog/octopus-chronicles/even-severed-octopus-arms-have-smart-moves/)
-- 뇌와 연결이 끊긴 팔도 자극을 주면 평소와 거의 같은 뻗기 동작을 했다. 움직임의 기본 순서가 팔 안에 있다는 뜻이다. [Sumbre 외, Science 2001](https://cris.huji.ac.il/en/publications/control-of-octopus-arm-extension-by-a-peripheral-motor-program/)
+- **원문 확인:** "The arm nervous system, containing two-thirds of the total 500 million neurons in the octopus nervous system" [Hochner, Shomrat, Fiorito, Biological Bulletin 210, 2006](https://www.bennington.edu/sites/default/files/sources/docs/Sherman_The%20Octopus%20Model%20for%20Learning.pdf). 화면의 출처로 쓴다. [Scientific American](https://www.scientificamerican.com/blog/octopus-chronicles/even-severed-octopus-arms-have-smart-moves/)도 "some two thirds"라고 적었다
+- **원문 확인:** 다른 논문은 5분의 3, 팔에 3억 5천만 개라고 적었다. 그래서 "약"을 꼭 붙인다. [Where Is It Like to Be an Octopus?](https://pmc.ncbi.nlm.nih.gov/articles/PMC8988249/)
+- **원문 확인:** 나머지는 뇌(4천만~5천만 개)와 눈 뒤의 시각엽(1억 2천만~1억 8천만 개)에 있다. 둘 다 머리에 있어 "머리에서 조금"으로 묶었다
+- **검색으로만 확인 (화면에는 쓰지 않음):** 뇌와 연결이 끊긴 팔도 자극을 주면 평소와 거의 같은 뻗기 동작을 했다. 움직임의 기본 순서가 팔 안에 있다는 뜻이다. [Sumbre 외, Science 2001](https://cris.huji.ac.il/en/publications/control-of-octopus-arm-extension-by-a-peripheral-motor-program/)
 - 숫자는 왜문어(*Octopus vulgaris*) 기준이다. 모든 문어가 똑같다고 쓰지 않는다.
 
 ## 정한 이유
