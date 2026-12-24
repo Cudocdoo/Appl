@@ -263,6 +263,7 @@ def split(sr, rng, **_):
         b = np.arange(min(t.size - n, round(0.05 * sr))) / sr
         snap_noise = rng.standard_normal(b.size) + 1.5 * np.sin(2 * np.pi * rng.uniform(500, 2200) * b)
         out[n : n + b.size] += 0.38 * (1 - i / 28) * snap_noise * np.exp(-b * 190)
+    out = sosfilt(butter(2, 3800, "lowpass", fs=sr, output="sos"), out)  # 날카로운 고음은 압축하면 튀므로 깎는다
     return _soften_edges(out, sr)
 
 
