@@ -1,0 +1,41 @@
+{
+  "bpm": 112.5, "fps": 30, "width": 1080, "height": 1920,
+  "beats": 36,
+  "scene": "custom",
+  "font": "pretendard",
+  "stills": [3, 4.875, 6.5, 8.5, 10.25, 14.4375, 18.4375, 22, 23.75, 24.5, 26.375, 28.375, 30.25, 33.5],
+  "object": { "type": "bottle", "color": "#ff6f5e" },
+  "motion": { "topHeight": 1, "landings": [1] },
+  "story": {
+    "slow": [4, 6, 8, 10, 12],
+    "toBin": [14, 14.75],
+    "second": 15.5,
+    "fast": [16, 17, 18, 19, 20],
+    "leave": 22.5,
+    "crowd": 23,
+    "dance": [24, 25, 26, 27, 28],
+    "gather": [29, 31.5],
+    "last": [34.5, 35.25]
+  },
+  "captions": [
+    { "in": [0.5, 1], "out": [3.25, 3.75],
+      "words": [{ "text": "분리수거,", "beat": 1 }, { "text": "귀찮죠.", "beat": 2 }] },
+    { "style": "beat", "in": [3.875, 4], "out": [5.5, 5.75], "words": [{ "text": "비우고.", "beat": 4 }] },
+    { "style": "beat", "in": [5.875, 6], "out": [7.5, 7.75], "words": [{ "text": "헹구고.", "beat": 6 }] },
+    { "style": "beat", "in": [7.875, 8], "out": [9.5, 9.75], "words": [{ "text": "떼고.", "beat": 8 }] },
+    { "style": "beat", "in": [9.875, 10], "out": [11.5, 11.75], "words": [{ "text": "누르고.", "beat": 10 }] },
+    { "style": "beat", "in": [11.875, 12], "out": [13.5, 13.75], "words": [{ "text": "닫고.", "beat": 12 }] },
+    { "style": "note", "in": [8, 8.5], "out": [9.5, 9.75], "words": [{ "text": "라벨은 비닐류로", "beat": 8.5 }] },
+    { "style": "basis", "in": [4, 4.5], "out": [13.5, 14],
+      "words": [{ "text": "투명 음료 페트병 기준 · 세부 기준은 지역마다 다를 수 있어요", "beat": 4.5 }] },
+    { "style": "beat", "in": [15.875, 16], "out": [16.75, 16.875], "words": [{ "text": "비우고.", "beat": 16 }] },
+    { "style": "beat", "in": [16.875, 17], "out": [17.75, 17.875], "words": [{ "text": "헹구고.", "beat": 17 }] },
+    { "style": "beat", "in": [17.875, 18], "out": [18.75, 18.875], "words": [{ "text": "떼고.", "beat": 18 }] },
+    { "style": "beat", "in": [18.875, 19], "out": [19.75, 19.875], "words": [{ "text": "누르고.", "beat": 19 }] },
+    { "style": "beat", "in": [19.875, 20], "out": [20.625, 20.875], "words": [{ "text": "닫고.", "beat": 20 }] },
+    { "style": "title", "in": [20.875, 21], "out": [22.625, 23],
+      "words": [{ "text": "다섯 박자면,", "beat": 21 }, { "text": "끝.", "beat": 22 }] },
+    { "style": "title", "in": [30.75, 31.25], "out": [35, 35.75],
+      "words": [{ "text": "오늘,", "beat": 31.5 }, { "text": "한 병부터.", "beat": 32.5 }] }
+  ]
+}
