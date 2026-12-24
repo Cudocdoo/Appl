@@ -1,0 +1,322 @@
+"""믹싱 스튜디오: score.js가 "mixer": "studio"를 돌려준 영상만 쓴다.
+
+sounds.py의 기본 믹싱과 다른 점
+- 악기마다 통로(bus)가 있다: 드럼은 앞에 마르게, 화음은 좌우로 넓게, 효과는 뒤로 멀리.
+- 같은 악기도 칠 때마다 세기, 밝기, 높이가 조금씩 다르다. 사람이 친 것처럼.
+- shift(ms)로 박자를 살짝 늦출 수 있다. 한 프레임(33ms)보다 작게만 쓴다.
+- 영상이 반복되므로 울림과 메아리는 끝에서 처음으로 돌아 이어진다.
+"""
+import numpy as np
+from scipy.signal import butter, fftconvolve, lfilter, sosfilt
+
+import sounds
+
+SR = 48000
+hz_of = sounds.note_hz
+
+
+def T(seconds):
+    return np.arange(round(seconds * SR)) / SR
+
+
+def filt(x, kind, hz, order=2):
+    return sosfilt(butter(order, hz, kind, fs=SR, output="sos"), x, axis=0)
+
+
+def edges(x, a=0.0008, b=0.008):
+    n, m = max(1, round(a * SR)), round(b * SR)
+    ramp = np.ones(len(x)); ramp[:n] = np.linspace(0, 1, n); ramp[-m:] *= np.linspace(1, 0, m)
+    return x * (ramp if x.ndim == 1 else ramp[:, None])
+
+
+def noise(rng, t):
+    return rng.standard_normal(t.size)
+
+
+def level(x):
+    return x / (np.sqrt(np.mean(x**2)) + 1e-12)
+
+
+# ── 드럼: 빵, 양상추, 칼도마 소리로 만든 타악기 ──
+def kick(rng, v, **_):
+    """짧고 단단한 킥. 울림을 줄여 다음 소리가 들어설 자리를 남긴다."""
+    t = T(0.26)
+    phase = 2 * np.pi * np.cumsum(50 + 135 * np.exp(-t * 42) + 420 * np.exp(-t * 330)) / SR
+    body = np.tanh(1.7 * np.sin(phase) * np.exp(-t * 11)) * np.clip((0.26 - t) / 0.09, 0, 1)
+    beater = filt(noise(rng, t), "bandpass", [1400, 5200]) * np.exp(-t * 420)
+    return edges(0.95 * body + 0.35 * v * beater, 0.0003)
+
+
+def loaf(rng, v, pitch="A2", **_):
+    """식빵이 닿는 '폭': 속이 빈 부드러운 통소리와 껍질의 잔 바스락."""
+    t = T(0.24)
+    hz = hz_of(pitch) * rng.uniform(0.99, 1.01)
+    air = np.sin(2 * np.pi * np.cumsum(hz * (1 + 0.5 * np.exp(-t * 60))) / SR) * np.exp(-t * 24)
+    puff = filt(noise(rng, t), "bandpass", [180, 900]) * np.exp(-t * 48)
+    crust = filt(noise(rng, t), "bandpass", [2200, 6500]) * np.exp(-t * 130) * (rng.random(t.size) > 0.6)
+    return edges(0.7 * air + 0.7 * puff + 0.4 * v * crust)
+
+
+def grains(rng, seconds, count, low, high, decay=500, crowd=1.7):
+    """작은 알갱이가 부서지는 소리. crowd가 클수록 앞에 몰린다."""
+    t = T(seconds); out = np.zeros(t.size)
+    b = T(0.012)
+    for p in np.sort(rng.random(count)) ** crowd:
+        n = int(p * (t.size - b.size))
+        out[n : n + b.size] += rng.uniform(0.25, 1) * (1 - 0.7 * p) * np.sin(2 * np.pi * rng.uniform(low, high) * b + rng.uniform(0, 6)) * np.exp(-b * decay)
+    return out
+
+
+def snap(rng, v, **_):
+    """박수: 몇 사람이 거의 동시에 친다. 양상추가 '아삭' 꺾이는 소리를 겹쳐 하나뿐인 스네어로 만든다."""
+    t = T(0.26); out = np.zeros((t.size, 2))
+    for hand in range(5):
+        d = 0 if hand == 0 else rng.uniform(0.002, 0.017)
+        center = rng.uniform(1000, 1900)
+        late = np.clip(t - d, 0, None)
+        hit = level(filt(noise(rng, t), "bandpass", [center * 0.72, center * 1.4])) * (t >= d) * (np.exp(-late * 150) + 0.07 * np.exp(-late * 26))
+        pan = rng.uniform(-0.55, 0.55)
+        out += 0.2 * hit[:, None] * [1 - pan, 1 + pan]
+    crisp = grains(rng, 0.09, 34, 1800, 7000, 700)
+    out[: crisp.size] += 0.24 * v * crisp[:, None]
+    wood = np.sin(2 * np.pi * 420 * t) * np.exp(-t * 95)
+    return edges(out + 0.22 * wood[:, None], 0.0003)
+
+
+def crisp(rng, v, **_):
+    """양상추 '아삭'."""
+    x = grains(rng, 0.17, 70, 1500, 7500, 480, 1.4)
+    return edges(np.stack([x, np.roll(x, 90)], 1) * 0.4)
+
+
+def chop(rng, v, **_):
+    """칼이 도마에 닿는 '톡'."""
+    t = T(0.11); hz = rng.uniform(760, 800)
+    wood = sum(a * np.sin(2 * np.pi * hz * r * t) * np.exp(-t * d) for r, a, d in [(1, 1, 75), (2.42, 0.5, 120), (4.1, 0.25, 190)])
+    return edges(0.5 * wood + 0.25 * filt(noise(rng, t), "highpass", 5000) * np.exp(-t * 600), 0.0002)
+
+
+def hat(rng, v, seconds=0.045, **_):
+    """후추통을 흔드는 듯한 '치'. 세게 칠수록 길고 밝다."""
+    t = T(seconds * (0.8 + 0.5 * v))
+    x = filt(noise(rng, t), "bandpass", [6200 + 1800 * v, 15000]) * np.exp(-t * 3.4 / seconds) * np.clip(t / rng.uniform(0.0004, 0.003), 0, 1)
+    return edges(0.3 * x, 0.0002, 0.004)
+
+
+def shake(rng, v, **_):
+    t = T(0.12); p = t / 0.12
+    return edges(0.22 * filt(noise(rng, t), "bandpass", [4200, 9500]) * np.sin(np.pi * p**0.55) ** 3)
+
+
+# ── 음악 ──
+def additive(hz, t, cutoff, resonance=0.0, detune=0.0, rng=None, square=0.0):
+    """톱니파를 배음 하나하나 더해 만들고, 필터가 열리고 닫히는 것을 배음 크기로 흉내 낸다."""
+    out = np.zeros(t.size)
+    phase = 2 * np.pi * (np.cumsum(hz) if np.ndim(hz) else hz * np.arange(1, t.size + 1)) * (1 + detune) / SR
+    base = float(np.max(hz)); start = rng.uniform(0, 2 * np.pi) if rng is not None else 0
+    for n in range(1, min(60, int(11000 / base)) + 1):
+        r = n * base / cutoff
+        gain = 1 / np.sqrt(1 + r**6) + resonance * np.exp(-((np.log(r) / 0.22) ** 2))
+        odd = 1 if n % 2 else 1 - square
+        out += odd * gain / n * np.sin(n * (phase + start))
+    return out
+
+
+def bass(rng, v, pitch="A1", seconds=0.2, slide=0, bite=1.0, **_):
+    """손으로 뜯는 듯한 신스 베이스. '뚜왑' 하고 열렸다 닫힌다. 이 영상의 주인공 선율을 맡는다."""
+    t = T(seconds + 0.05)
+    hz = hz_of(pitch) * 2 ** (slide * np.exp(-t * 34) / 12)
+    cutoff = 260 + (900 + 2300 * v * bite) * np.exp(-t * (13 + 6 * (1 - v)))
+    x = additive(hz, t, cutoff, 0.75, square=0.55)
+    x = np.tanh(1.5 * x)
+    x = 0.55 * x + 0.6 * filt(x, "highpass", 220) + 0.22 * np.sin(2 * np.pi * np.cumsum(hz) / SR)
+    x += 0.05 * v * filt(noise(rng, t), "bandpass", [1500, 5000]) * np.exp(-t * 280)
+    return edges(x * np.exp(-t * 2.2) * np.clip((seconds + 0.05 - t) / 0.05, 0, 1), 0.002)
+
+
+def chord(rng, v, pitches=("A3", "C4", "E4"), seconds=0.3, bright=1.0, **_):
+    """넓게 퍼진 화음. 왼쪽과 오른쪽이 조금씩 다른 음정으로 울려 공간이 생긴다."""
+    t = T(seconds + 0.12); out = np.zeros((t.size, 2))
+    cutoff = 380 + 2600 * bright * v * np.exp(-t * 9) * np.clip(t / 0.006, 0, 1)
+    for p in pitches:
+        for side, d in [(0, -0.0045), (1, 0.0042), (0, 0.0021), (1, -0.0017)]:
+            out[:, side] += additive(hz_of(p), t, cutoff, 0.15, d, rng)
+    shape = np.exp(-t * 2.5) * np.clip((seconds + 0.12 - t) / 0.12, 0, 1)
+    return edges(0.17 * out * shape[:, None], 0.003)
+
+
+def guitar(rng, v, pitch="A4", seconds=0.4, **_):
+    """손바닥으로 살짝 막고 뜯는 기타. 진짜 줄처럼, 튕긴 잡음이 줄을 오가며 음이 된다."""
+    t = T(seconds); period = SR / hz_of(pitch) - 0.5
+    n = int(period); frac = period - n
+    pluck = np.zeros(t.size); pluck[:n] = filt(rng.uniform(-1, 1, n), "lowpass", 2200 + 4500 * v)
+    pluck -= 0.8 * np.concatenate([np.zeros(n // 5), pluck[: -(n // 5)]])  # 줄의 5분의 1 지점을 뜯는다
+    loss = 0.5 * 0.5 ** (n / SR / 0.11)
+    a = np.zeros(n + 3); a[0] = 1
+    a[n] -= loss * (1 - frac); a[n + 1] -= loss; a[n + 2] -= loss * frac
+    x = lfilter([1.0], a, pluck)
+    x = x + 0.5 * filt(x, "bandpass", [180, 420])
+    return edges(0.75 * x / (np.max(np.abs(x)) + 1e-9) * np.exp(-t * 3))
+
+
+VOWELS = {"a": [(820, 1), (1250, 0.6), (2800, 0.28), (3900, 0.12)], "o": [(480, 1), (860, 0.55), (2700, 0.1), (3500, 0.06)], "e": [(500, 1), (1850, 0.5), (2600, 0.35), (3800, 0.12)]}
+
+
+def voice(rng, v, pitch="A4", vowel="a", to=None, seconds=0.2, **_):
+    """잘라 붙인 목소리 '아', '오', '에'. 성대의 떨림을 입 모양(공명)으로 거른 것이다."""
+    t = T(seconds + 0.06); p = np.clip(t / seconds, 0, 1); out = np.zeros((t.size, 2))
+    A, B = VOWELS[vowel], VOWELS[to or vowel]
+    for side, d in [(0, 0.997), (1, 1.003)]:
+        hz = hz_of(pitch) * d * 2 ** ((-1.6 * np.exp(-t * 45) + 0.12 * np.sin(2 * np.pi * 5.6 * t) * p) / 12)
+        phase = 2 * np.pi * np.cumsum(hz) / SR
+        for n in range(1, int(7500 / hz_of(pitch)) + 1):
+            f = n * hz_of(pitch)
+            mouth = sum(((1 - p) * a1 + p * a2) * np.exp(-(((f - ((1 - p) * f1 + p * f2)) / (90 + 0.075 * f)) ** 2)) for (f1, a1), (f2, a2) in zip(A, B))
+            out[:, side] += (mouth + 0.06 / n) * np.sin(n * phase) * n**-0.25
+        out[:, side] += 0.05 * filt(noise(rng, t), "bandpass", [2500, 7500]) * (0.4 + np.exp(-t * 50))
+    return edges(0.5 * out * (np.clip((seconds + 0.06 - t) / 0.07, 0, 1) * np.exp(-t * 2))[:, None], 0.006)
+
+
+def glass(rng, v, pitch="A5", seconds=1.1, **_):
+    """유리잔을 살짝 친 맑은 소리."""
+    t = T(seconds); hz = hz_of(pitch)
+    x = sum(a * np.sin(2 * np.pi * hz * r * t) * np.exp(-t * d) for r, a, d in [(1, 1, 5), (2.76, 0.32, 9), (5.4, 0.12, 20)])
+    return edges(0.4 * x)
+
+
+def swell(rng, v, pitches=("A3", "E4"), seconds=1.0, **_):
+    """숨을 들이마시듯 거꾸로 커지는 화음. 끝나는 곳에서 다음 소리가 터진다."""
+    t = T(seconds); p = t / seconds
+    x = chord(rng, 1, pitches, seconds, 0.9)[: t.size][::-1]
+    air = np.stack([filt(noise(rng, t), "bandpass", [1500, 9000]) for _ in "lr"], 1)
+    return edges((0.8 * x + 0.16 * air) * (p**2.6)[:, None], 0.01, 0.006)
+
+
+def swish(rng, v, seconds=0.2, **_):
+    """재료가 스쳐 날아가는 바람."""
+    t = T(seconds); p = t / seconds
+    x = filt(noise(rng, t), "bandpass", [700, 3000]) * (1 - p) + filt(noise(rng, t), "bandpass", [2500, 9000]) * p
+    return edges(0.4 * x * np.sin(np.pi * p**0.8) ** 2)
+
+
+def sizzle(rng, v, seconds=1.0, **_):
+    left, right = (sounds.sizzle(SR, rng, seconds) for _ in "lr")
+    return np.stack([left, right], 1)
+
+
+def air(rng, v, **_):
+    """심벌 대신 쓰는 짧고 부드러운 공기 '하아'."""
+    t = T(1.3)
+    x = np.stack([filt(noise(rng, t), "bandpass", [4500, 14000]) for _ in "lr"], 1)
+    return edges(0.2 * x * (np.exp(-t * 4) + 0.6 * np.exp(-t * 30))[:, None])
+
+
+# 악기: (만드는 함수, 통로, 기본 크기, 방 울림, 큰 울림, 메아리)
+KIT = {
+    "kick": (kick, "drums", 0.78, 0, 0, 0), "loaf": (loaf, "drums", 0.75, 0.10, 0, 0), "snap": (snap, "drums", 1.3, 0.16, 0.03, 0),
+    "crisp": (crisp, "drums", 1.2, 0.12, 0.05, 0), "chop": (chop, "drums", 0.75, 0.14, 0.03, 0.08), "hat": (hat, "drums", 1.35, 0.04, 0, 0),
+    "shake": (shake, "drums", 0.9, 0.06, 0, 0), "bass": (bass, "bass", 0.5, 0, 0, 0), "chord": (chord, "music", 0.62, 0.05, 0.22, 0.10),
+    "guitar": (guitar, "music", 0.8, 0.10, 0.12, 0.20), "voice": (voice, "music", 0.55, 0.08, 0.20, 0.24), "glass": (glass, "music", 0.4, 0, 0.35, 0.2),
+    "swell": (swell, "fx", 0.7, 0, 0.2, 0), "swish": (swish, "fx", 0.65, 0.1, 0.15, 0), "sizzle": (sizzle, "fx", 0.8, 0.1, 0, 0), "air": (air, "fx", 0.6, 0, 0.15, 0),
+}
+
+
+def space(rng, seconds, dull, predelay, sharp):
+    """울림 하나. 좌우를 따로 만들어 소리가 스피커 밖으로 퍼진다."""
+    t = T(seconds); out = np.zeros((t.size + round(predelay * SR), 2))
+    for side in range(2):
+        n = noise(rng, t)
+        x = filt(n, "lowpass", dull) * np.exp(-t * 6.9 / seconds) + 0.5 * n * np.exp(-t * 22 / seconds)
+        x = filt(filt(x, "highpass", 260), "lowpass", 9000) * np.clip(t / sharp, 0, 1)
+        out[-t.size :, side] = x
+    return out / np.sqrt(np.sum(out**2, 0))
+
+
+def ring(x, ir):
+    """원처럼 이어지는 울림. 끝에서 넘친 소리가 처음으로 돌아온다."""
+    n = len(x)
+    return np.stack([np.fft.irfft(np.fft.rfft(x[:, s]) * np.fft.rfft(ir[:, s], n), n) for s in range(2)], 1)
+
+
+def loudness(x):
+    """사람 귀에 맞춘 크기(LUFS). 영상 플랫폼이 쓰는 방법과 같다."""
+    y = lfilter([1.53512485958697, -2.69169618940638, 1.19839281085285], [1, -1.69065929318241, 0.73248077421585], x, axis=0)
+    y = lfilter([1, -2, 1], [1, -1.99004745483398, 0.99007225036621], y, axis=0)
+    n, hop = round(0.4 * SR), round(0.1 * SR)
+    power = np.array([np.sum(np.mean(y[i : i + n] ** 2, 0)) for i in range(0, len(y) - n, hop)])
+    lufs = lambda p: -0.691 + 10 * np.log10(np.mean(p) + 1e-12)
+    power = power[power > 10 ** ((-70 + 0.691) / 10)]
+    return lufs(power[power > 10 ** ((lufs(power) - 10 + 0.691) / 10)])
+
+
+def master(x, target):
+    """마무리: 저음은 가운데로 모으고, 살짝 눌러 한 덩어리로 만들고, 튀는 꼭대기만 낮춘다."""
+    side = (x[:, 0] - x[:, 1]) / 2; mid = (x[:, 0] + x[:, 1]) / 2
+    turn = np.concatenate([side, side]); side = filt(turn, "highpass", 180)[len(side) :]
+    x = np.stack([mid + side, mid - side], 1)
+    step, n = 64, len(x)
+    rms = np.sqrt(np.mean(np.max(np.abs(x), 1).reshape(-1, step) ** 2, 1)); rms = np.concatenate([rms, rms])
+    env, gain = 0.0, np.ones(rms.size); threshold = np.percentile(rms, 75)
+    for i, r in enumerate(rms):
+        env += (r - env) * (0.06 if r > env else 0.008)
+        gain[i] = min(1, (threshold / (env + 1e-9)) ** 0.33)
+    grid = np.arange(2 * n)
+    x = x * np.interp(grid, np.arange(rms.size) * step, gain)[n:, None]
+    for _ in range(4):
+        x = x * 10 ** ((target - loudness(x)) / 20)
+        need = np.minimum(1, 0.82 / (np.max(np.abs(x), 1) + 1e-9))      # 꼭대기를 미리 보고 부드럽게 낮춘다
+        look = 240
+        low = np.concatenate([need[-look:], need, need[:look]])
+        held = np.min(np.lib.stride_tricks.sliding_window_view(np.min(low[: low.size // 16 * 16].reshape(-1, 16), 1), 31), 1)
+        smooth = np.convolve(np.pad(held, 15, mode="edge"), np.hanning(17) / np.hanning(17).sum(), "same")
+        x = x * np.interp(np.arange(n) + look, np.arange(smooth.size) * 16 + 8, smooth)[:, None]
+    return np.clip(x, -0.86, 0.86)
+
+
+def render(tl):
+    story, per_frame = tl["story"], SR // tl["fps"]
+    total = tl["totalFrames"] * per_frame
+    if tl["sampleRate"] != SR:
+        raise SystemExit("studio 믹싱은 48000Hz만 지원해요.")
+    rng = np.random.default_rng(21)
+    bus = {name: np.zeros((total, 2)) for name in ("drums", "bass", "music", "fx", "room", "plate", "echo")}
+    for cue in tl["sounds"]:
+        make, where, base, room, plate, echo = KIT[cue["kind"]]
+        v = cue.get("gain", 1)
+        options = {k: x for k, x in cue.items() if k not in ("frame", "kind", "gain", "pan", "shift")}
+        x = make(rng, min(1, v), **options)
+        if x.ndim == 1:
+            x = np.stack([x, x], 1)
+        angle = (cue.get("pan", 0) + 1) * np.pi / 4
+        x = x * base * v * np.array([np.cos(angle), np.sin(angle)]) * np.sqrt(2)
+        start = cue["frame"] * per_frame + round(cue.get("shift", 0) * SR / 1000)
+        if cue["kind"] == "swell":
+            start -= len(x)  # 거꾸로 커지는 소리는 적은 박자에서 끝난다
+        at = (start + np.arange(len(x))) % total
+        for name, amount in ((where, 1), ("room", room), ("plate", plate), ("echo", echo)):
+            if amount:
+                np.add.at(bus[name], at, x * amount)
+
+    # 킥이 칠 때마다 베이스와 화음이 잠깐 비켜선다. 울림은 더 깊게 비켜서 숨 쉬듯 출렁인다.
+    duck = np.zeros(total); t = T(0.26)
+    for cue in tl["sounds"]:
+        if cue["kind"] == "kick":
+            at = (cue["frame"] * per_frame + np.arange(t.size)) % total
+            duck[at] = np.maximum(duck[at], min(1, cue.get("gain", 1)) * np.clip(t / 0.002, 0, 1) * np.clip(1 - t / 0.26, 0, 1) ** 1.6)
+    duck = duck[:, None]
+
+    # 메아리: 3/4박마다 좌우를 오가며 작아진다
+    beat = tl["framesPerBeat"] * per_frame; wet = np.zeros((total, 2)); src = filt(bus["echo"], "bandpass", [500, 5000])
+    for k in range(1, 5):
+        hop = np.roll(src, round(0.75 * k * beat), 0) * 0.55**k
+        wet += hop * ([1.5, 0.3] if k % 2 else [0.3, 1.5])
+    plate = ring(bus["plate"] + 0.25 * wet, space(rng, 1.5, 3800, 0.018, 0.006))
+    room = ring(bus["room"], space(rng, 0.28, 6000, 0.004, 0.001))
+    mix = bus["drums"] + room + bus["bass"] * (1 - 0.55 * duck) + (bus["music"] + wet) * (1 - 0.45 * duck) + plate * (1 - 0.7 * duck) + bus["fx"] * (1 - 0.3 * duck)
+
+    # 정적: 남은 울림까지 손으로 잡아 멈춘다
+    fade = round(0.012 * SR)
+    for a, b in story.get("silence", []):
+        a, b = a * per_frame, b * per_frame
+        mix[a : a + fade] *= np.linspace(1, 0, fade)[:, None]; mix[a + fade : b] = 0
+    return master(mix, story.get("lufs", -14.5))

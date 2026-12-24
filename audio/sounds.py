@@ -305,70 +305,7 @@ def sizzle(sr, rng, seconds=1.5, **_):
     return _soften_edges(out * np.clip(p / 0.08, 0, 1) * np.clip((1 - p) / 0.35, 0, 1), sr)
 
 
-def punch(sr, rng, **_):
-    """강한 킥: 짧고 단단한 '딱' 뒤에 묵직한 '쿵'. 살짝 찌그러뜨려 앞으로 튀어나오게 한다."""
-    t = _time(0.36, sr)
-    body = _sweep(t, 260, 48, 34) * np.exp(-t * 9)
-    snap_in = 0.45 * _band(rng.standard_normal(t.size), 1800, 6000, sr) * np.exp(-t * 320)
-    chest = 0.4 * np.sin(2 * np.pi * 185 * t) * np.exp(-t * 38)
-    return _soften_edges(1.15 * np.tanh(2.6 * body + chest) + 0.6 * snap_in, sr)
-
-
-def sub(sr, rng, pitch="A1", seconds=0.6, slide=0, **_):
-    """808 베이스: 길게 울리는 저음. 거친 배음을 섞어 작은 스피커에서도 들린다. slide는 끝에서 미끄러지는 반음 수."""
-    t = _time(seconds, sr)
-    bend = slide * np.clip((t / seconds - 0.45) / 0.3, 0, 1)
-    phase = 2 * np.pi * np.cumsum(note_hz(pitch) * 2 ** (bend / 12)) / sr
-    tone = np.sin(phase) + 0.22 * np.sin(2 * phase)
-    dirty = sosfilt(butter(2, 1400, "lowpass", fs=sr, output="sos"), np.tanh(3.5 * tone))
-    shape = np.exp(-t * 1.6) * np.clip((seconds - t) / 0.06, 0, 1)
-    return _soften_edges((0.55 * tone + 0.5 * dirty) * shape, sr)
-
-
-def clap(sr, rng, **_):
-    """여럿이 치는 박수: 살짝 어긋난 네 번이 하나로 들리고, 꼬리가 넓게 남는다."""
-    t = _time(0.32, sr)
-    shape = 0.16 * np.exp(-np.clip(t - 0.026, 0, None) * 17) * (t >= 0.026)
-    for d, level in [(0, 0.6), (0.009, 0.7), (0.018, 0.8), (0.026, 1.0)]:
-        shape = shape + level * (t >= d) * np.exp(-np.clip(t - d, 0, None) * 170)
-    return _soften_edges(0.42 * (_band(rng.standard_normal(t.size), 900, 3200, sr) + 0.35 * _band(rng.standard_normal(t.size), 3500, 9000, sr)) * shape, sr)
-
-
-def hat(sr, rng, seconds=0.06, **_):
-    """하이햇의 '칫'. seconds를 늘리면 열린 '치익'이 된다."""
-    t = _time(seconds, sr)
-    metal = sum(np.sign(np.sin(2 * np.pi * hz * t)) for hz in [3170, 4430, 5390, 6470, 7910])
-    out = sosfilt(butter(4, [6500, 14000], "bandpass", fs=sr, output="sos"), 0.4 * metal + rng.standard_normal(t.size))
-    return _soften_edges(0.3 * out * np.exp(-t * 3.6 / seconds), sr)
-
-
-def stab(sr, rng, pitch="A3", seconds=0.28, **_):
-    """짧게 끊어 치는 신스 '빰': 톱니 모양 음 세 개를 조금씩 어긋나게 겹쳐 두껍게 만든다."""
-    t = _time(seconds, sr)
-    hz = note_hz(pitch)
-    saw = sum(np.sin(2 * np.pi * hz * d * n * t + n * d) / n for d in (0.994, 1, 1.006) for n in range(1, 15) if hz * n < 9000)
-    bright = sosfilt(butter(2, 3400, "lowpass", fs=sr, output="sos"), saw)
-    dark = sosfilt(butter(2, 700, "lowpass", fs=sr, output="sos"), saw)
-    open_ = np.exp(-t * 16)
-    return _soften_edges(0.2 * (bright * open_ + dark * (1 - open_)) * np.exp(-t * 5) * np.clip((seconds - t) / 0.05, 0, 1), sr)
-
-
-def riser(sr, rng, seconds=1.0, **_):
-    """조여 오는 상승음: 잡음과 음이 함께 올라가다 뚝 끊긴다."""
-    t = _time(seconds, sr)
-    p = t / seconds
-    tone = np.sin(2 * np.pi * np.cumsum(220 * 2 ** (2 * p**1.5)) / sr)
-    air = _band(rng.standard_normal(t.size), 2500, 11000, sr)
-    return _soften_edges((0.16 * tone + 0.12 * air) * p**1.8, sr)
-
-
-def crash(sr, rng, **_):
-    """심벌의 '촤아': 가장 큰 순간을 활짝 연다."""
-    t = _time(1.8, sr)
-    return _soften_edges(0.2 * _band(rng.standard_normal(t.size), 3500, 14000, sr) * (np.exp(-t * 3) + 0.8 * np.exp(-t * 28)), sr)
-
-
-STORY = {f.__name__: f for f in [pluck, clack, tick, whoosh, low, snaps, knock, boing, bell, glug, slosh, rip, crunch, click, tub, strike, split, grit, kick, shaker, sizzle, punch, sub, clap, hat, stab, riser, crash]}
+STORY = {f.__name__: f for f in [pluck, clack, tick, whoosh, low, snaps, knock, boing, bell, glug, slosh, rip, crunch, click, tub, strike, split, grit, kick, shaker, sizzle]}
 
 
 def room(track, sr, amount, seconds=0.5):

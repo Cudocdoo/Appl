@@ -88,6 +88,6 @@ Claude에게 주제나 목적만 말해도 됩니다. 예: "분리수거 잘하�
 videos/이름/scenes.json   영상마다 하나씩 있는 악보 (필요하면 scene.js, score.js 추가)
 scripts/                  박자 계산, 스틸 촬영, 전체 렌더링
 web/                      3D 무대, 물체, 움직임, 자막
-audio/                    소리 합성
+audio/                    소리 합성 (studio.py는 악기마다 자리와 울림을 따로 주는 믹싱)
 out/이름/                 결과물 (Git에 올리지 않음)
 ```
