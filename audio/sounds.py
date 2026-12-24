@@ -41,7 +41,7 @@ def landing(strength, sr, rng):
     touch = noise * np.exp(-t * 230)
 
     mix = 0.95 * strength * body + 0.5 * wood + 0.3 * touch
-    return _soften_edges(mix * (0.3 + 0.7 * strength), sr)
+    return _soften_edges(mix * (0.45 + 0.55 * strength), sr)
 
 
 def jump(sr):
@@ -49,3 +49,42 @@ def jump(sr):
     t = _time(0.2, sr)
     tone = _sweep(t, 170, 520, 16) + 0.25 * _sweep(t, 340, 1040, 16)
     return _soften_edges(0.42 * tone * np.exp(-t * 20), sr)
+
+
+def note_hz(name):
+    """음 이름을 떨림 횟수로 바꾼다. A4 = 1초에 440번, 한 옥타브 올라가면 두 배."""
+    step = {"C": -9, "D": -7, "E": -5, "F": -4, "G": -2, "A": 0, "B": 2}[name[0]]
+    step += {"#": 1, "b": -1}.get(name[1], 0)
+    return 440 * 2 ** (int(name[-1]) - 4 + step / 12)
+
+
+def snap(sr, rng):
+    """손가락 스냅: 아주 짧은 잡음 두 번이 거의 붙어서 나고, 방 안의 울림이 살짝 남는다."""
+    t = _time(0.16, sr)
+    noise = rng.standard_normal(t.size)
+    crisp = sosfilt(butter(2, [1300, 3600], "bandpass", fs=sr, output="sos"), noise)
+    airy = sosfilt(butter(2, [2500, 8000], "bandpass", fs=sr, output="sos"), noise)
+    late = np.clip(t - 0.009, 0, None)
+    shape = 0.4 * np.exp(-t * 700) + (t >= 0.009) * np.exp(-late * 130) + 0.05 * np.exp(-t * 28)
+    ring = 0.35 * np.sin(2 * np.pi * 1750 * t) * np.exp(-t * 120)
+    return _soften_edges((crisp + 0.35 * airy + ring) * shape, sr)
+
+
+def wood(sr, pitch):
+    """나무 두드림: 맑은 음 하나와 정수배가 아닌 높은 음이 순식간에 사라진다."""
+    t = _time(0.12, sr)
+    hz = note_hz(pitch)
+    tone = np.sin(2 * np.pi * hz * t) * np.exp(-t * 55) + 0.4 * np.sin(2 * np.pi * hz * 2.57 * t) * np.exp(-t * 100)
+    return _soften_edges(0.42 * tone, sr)
+
+
+def bass(sr, pitch):
+    """짧은 베이스: 낮은 음에 배음을 섞어, 저음이 약한 휴대폰에서도 음이 들리게 한다."""
+    t = _time(0.3, sr)
+    hz = note_hz(pitch)
+    tone = sum(
+        level * np.sin(2 * np.pi * hz * n * t) * np.exp(-t * decay)
+        for n, level, decay in [(1, 1.0, 7), (2, 0.55, 10), (3, 0.32, 15), (4, 0.16, 22), (5, 0.08, 30)]
+    )
+    release = np.clip((0.3 - t) / 0.08, 0, 1)
+    return _soften_edges(0.75 * np.tanh(1.3 * tone) * release, sr)

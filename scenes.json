@@ -31,5 +31,26 @@
       ],
       "out": [14.5, 15.25]
     }
-  ]
+  ],
+  "music": {
+    "volume": 0.5,
+    "silence": [[13.5, 14.5]],
+    "snap": { "every": 4, "notes": [{ "beat": 1 }, { "beat": 3 }] },
+    "wood": {
+      "every": 4,
+      "notes": [
+        { "beat": 0.5, "pitch": "E5" }, { "beat": 1.75, "pitch": "A5" },
+        { "beat": 2.25, "pitch": "E5" }, { "beat": 3.75, "pitch": "A5" }
+      ]
+    },
+    "bass": {
+      "every": 8,
+      "notes": [
+        { "beat": 0, "pitch": "A1" }, { "beat": 0.75, "pitch": "A1" },
+        { "beat": 2.5, "pitch": "C2" }, { "beat": 3.5, "pitch": "D2" },
+        { "beat": 4, "pitch": "G1" }, { "beat": 4.75, "pitch": "G1" },
+        { "beat": 6.5, "pitch": "E2" }, { "beat": 7.5, "pitch": "D2" }
+      ]
+    }
+  }
 }

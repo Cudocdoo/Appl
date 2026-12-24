@@ -57,11 +57,32 @@ export async function buildTimeline() {
     return caption;
   });
 
+  // 음악: 짧은 무늬(every 박자)를 영상 끝까지 되풀이한다. 벽지를 이어 붙이는 것과 같다.
+  let music = null;
+  if (s.music) {
+    const silence = (s.music.silence ?? []).map((range) => range.map(toFrame));
+    if (silence.some(([a, b]) => !(a >= 0 && a < b && b <= totalFrames)))
+      throw new Error('silence는 [시작, 끝] 순서이고 영상 안에 있어야 해요.');
+    const notes = ['snap', 'wood', 'bass'].flatMap((instrument) => {
+      const pattern = s.music[instrument];
+      if (!pattern) return [];
+      if (!(pattern.every > 0) || s.beats % pattern.every !== 0)
+        throw new Error(`${instrument}의 every는 전체 ${s.beats}박자를 나누어떨어지게 해야 반복이 이어져요.`);
+      if (pattern.notes.some((n) => n.beat < 0 || n.beat >= pattern.every))
+        throw new Error(`${instrument}의 beat는 0 이상, every 미만이어야 해요.`);
+      const result = [];
+      for (let base = 0; base < s.beats; base += pattern.every)
+        for (const n of pattern.notes) result.push({ instrument, frame: toFrame(base + n.beat), pitch: n.pitch });
+      return result;
+    }).filter((n) => !silence.some(([a, b]) => n.frame >= a && n.frame < b));
+    music = { volume: s.music.volume, silence, notes };
+  }
+
   const timeline = {
     fps: s.fps, width: s.width, height: s.height, bpm: s.bpm,
     framesPerBeat, totalFrames,
     sampleRate: SAMPLE_RATE, samplesPerFrame: SAMPLE_RATE / s.fps,
-    object: s.object, hits, hops, captions,
+    object: s.object, hits, hops, captions, music,
   };
   await mkdir(new URL('out/', ROOT), { recursive: true });
   await writeFile(new URL('out/timeline.json', ROOT), JSON.stringify(timeline, null, 2) + '\n');

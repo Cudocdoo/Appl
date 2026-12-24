@@ -1,4 +1,4 @@
-"""공용 시간표(out/timeline.json)를 읽고, 공이 닿는 프레임에 소리를 놓아 out/audio.wav를 만든다."""
+"""공용 시간표(out/timeline.json)를 읽고, 음악과 커피콩 소리를 제 프레임에 놓아 out/audio.wav를 만든다."""
 import json
 from pathlib import Path
 
@@ -9,6 +9,11 @@ import sounds
 
 OUT = Path(__file__).resolve().parent.parent / "out"
 
+# 악기의 자리: -1(왼쪽) ~ 1(오른쪽). 베이스와 커피콩은 가운데에 둔다.
+PAN = {"snap": 0.25, "wood": -0.35, "bass": 0.0}
+# 악기끼리의 균형. 스냅과 나무는 순식간에 사라져서 숫자를 키워야 비슷하게 들린다.
+LEVEL = {"snap": 3.0, "wood": 1.9, "bass": 0.8}
+
 
 def main():
     tl = json.loads((OUT / "timeline.json").read_text(encoding="utf-8"))
@@ -16,22 +21,42 @@ def main():
     per_frame = sr // tl["fps"]
     total = tl["totalFrames"] * per_frame
     rng = np.random.default_rng(7)  # 씨앗을 고정해 매번 같은 소리가 나오게 한다
-    track = np.zeros(total)
 
-    def place(sound, frame):
+    def place(track, sound, frame, pan=0.0):
         # 끝을 넘어간 여운은 맨 앞으로 돌아온다(% total). 그래서 반복해도 끊기지 않는다.
         where = (frame * per_frame + np.arange(sound.size)) % total
-        np.add.at(track, where, sound)
+        np.add.at(track[:, 0], where, sound * min(1, 1 - pan))
+        np.add.at(track[:, 1], where, sound * min(1, 1 + pan))
 
+    # 1) 주인공: 커피콩이 내는 소리
+    bean = np.zeros((total, 2))
     for hit in tl["hits"]:
-        place(sounds.landing(hit["strength"], sr, rng), hit["frame"])
+        place(bean, sounds.landing(hit["strength"], sr, rng), hit["frame"])
     for hop in tl["hops"]:
         if hop["isJump"]:
-            place(sounds.jump(sr) * hop["strength"], hop["start"])
+            place(bean, sounds.jump(sr) * hop["strength"], hop["start"])
 
-    track *= 0.8 / np.max(np.abs(track))  # 가장 큰 소리를 80%로 맞춰 찢어지지 않게 한다
-    pcm = np.round(track * 32767).astype(np.int16)
-    wavfile.write(OUT / "audio.wav", sr, np.column_stack([pcm, pcm]))
+    # 2) 배경: 음악
+    band = np.zeros((total, 2))
+    volume = 0
+    if tl["music"]:
+        volume = tl["music"]["volume"]
+        for note in tl["music"]["notes"]:
+            kind = note["instrument"]
+            sound = sounds.snap(sr, rng) if kind == "snap" else getattr(sounds, kind)(sr, note["pitch"])
+            place(band, LEVEL[kind] * sound, note["frame"], PAN[kind])
+        # 정적 구간은 남은 여운까지 지운다. 손으로 줄을 잡아 울림을 멈추는 것과 같다.
+        fade = round(0.02 * sr)
+        for start, end in tl["music"]["silence"]:
+            a, b = start * per_frame, end * per_frame
+            band[max(0, a - fade) : a] *= np.linspace(1, 0, min(fade, a))[:, None]
+            band[a:b] = 0
+
+    mix = bean + volume * band
+    # 튀어나온 꼭대기만 둥글게 눌러(tanh) 전체를 더 크게 들리게 하고, 최고점은 80%로 맞춘다.
+    mix = np.tanh(2.0 * mix / np.max(np.abs(mix)))
+    mix *= 0.8 / np.max(np.abs(mix))
+    wavfile.write(OUT / "audio.wav", sr, np.round(mix * 32767).astype(np.int16))
     print(f"out/audio.wav  ({total / sr:.2f}초)")
 
 
