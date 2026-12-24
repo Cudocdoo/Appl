@@ -10,6 +10,7 @@ const mix = (a, b, t) => a + (b - a) * t;
 const random = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
 
 const TOP = 0.87;   // 수화기 윗면의 높이. 짐은 여기부터 쌓인다
+const CENTER = 0.05; // 왼쪽으로 나온 줄까지 합쳐 가운데에 오게 하는 만큼
 const YAW = -0.3;   // 전화기가 살짝 돌아선 각도
 const INK = '#8b8e94';
 
@@ -190,7 +191,7 @@ function createTV(color) {
   return g;
 }
 
-export async function createScene({ scene, tl }) {
+export async function createScene({ scene, camera, tl }) {
   await document.fonts.load('700 50px "Pretendard"', '사용설명서기차표울부산증→');
   await document.fonts.load('600 50px "Pretendard"', '사용설명서톡박이음큐브에닷올전화');
   const s = tl.story, N = tl.totalFrames, BEAT = tl.framesPerBeat, color = tl.object.color;
@@ -204,7 +205,7 @@ export async function createScene({ scene, tl }) {
     scene.add(g);
     return { g, x, y, z, roll, yaw, land: s.drops[i], tower: i < 10 };
   });
-  const gifts = [[createTicket(color), -1.13, 0.12], [createPaper(color), 1.02, -0.12]].map(([g, x, yaw], i) => ({ g, x, yaw, side: i ? 1 : -1, land: s.gifts[i] }));
+  const gifts = [[createTicket(color), -1.13, 0.12], [createPaper(color), 1.16, -0.12]].map(([g, x, yaw], i) => ({ g, x, yaw, side: i ? 1 : -1, land: s.gifts[i] }));
   const guests = [[createBubble(color), -1.12, 0.14, 'bubble'], [createTV(color), 1.1, -0.14, 'tv']].map(([g, x, yaw, name], i) =>
     ({ g, x, yaw, name, side: i ? 1 : -1, land: s.guests[i], leave: s.guestsLeave[i] }));
   [...gifts, ...guests].forEach(({ g }) => scene.add(g));
@@ -234,6 +235,11 @@ export async function createScene({ scene, tl }) {
   const phoneHits = [...s.hops.filter((h) => h.who === 'phone' || h.who === 'all').map((h) => [h.frame, 0.07]), [0, 0.07], [N, 0.07], [s.hangUp, 0.07],
     ...s.drops.slice(0, 10).map((d) => [d, 0.06])];
 
+  // 화면 높이: 물체는 카메라를 따라 부드럽게 옮겨 가고, 자막은 줄이 바뀔 때만 자리를 옮긴다
+  const HOME = s.stage.at(-1).level, PIXEL = 180 * Math.cos(13 * Math.PI / 180), eye = camera.position.y;
+  const levelAt = (f) => s.stage.reduce((now, { from, to, level }) => mix(now, level, smooth((f - from) / (to - from))), HOME);
+  const lineLevel = (f) => s.stage.filter(({ from }) => from <= f).at(-1)?.level ?? HOME;
+
   const FALL = 13;
   function placeLoad(f, squash) {
     const sway = swayAt(f);
@@ -242,7 +248,7 @@ export async function createScene({ scene, tl }) {
       g.visible = left < FALL && gone < 40;
       if (!g.visible) return;
       const h = tower ? it.y - TOP : 0;
-      g.position.set(it.x + sway * h * (0.75 + 0.12 * h), it.y - (tower ? 0.5 * sway * sway * h + squash * TOP : 0), it.z);
+      g.position.set(it.x + (tower ? CENTER : 0) + sway * h * (0.75 + 0.12 * h), it.y - (tower ? 0.5 * sway * sway * h + squash * TOP : 0), it.z);
       g.rotation.set(0, it.yaw, it.roll - (tower ? sway : 0));
       if (left > 0) { g.position.y += 6.5 * (1 - (1 - left / FALL) ** 2); g.rotation.z += 0.35 * (random(i, 1) - 0.5) * (left / FALL); }
       g.scale.set(1, 1 - spring(f - land, 0.12), 1);
@@ -262,7 +268,7 @@ export async function createScene({ scene, tl }) {
     const ring = s.rings.filter((b) => b <= f).at(-1);
     const shake = ring === undefined ? 0 : Math.exp(-(f - ring) / 7) * (f < s.answer + 4 ? 1 : 0);
     const twitch = f >= s.twitch && f < s.twitch + 8 ? Math.sin((f - s.twitch) * 1.6) * Math.exp((s.twitch - f) / 3) : 0;
-    phone.position.set(0.03 * shake * Math.sin(f * 2.4) + 0.03 * twitch, hopAt(f, 'phone'), 0);
+    phone.position.set(CENTER + 0.03 * shake * Math.sin(f * 2.4) + 0.03 * twitch, hopAt(f, 'phone'), 0);
     // 셋이 설 때는 자리를 내주려고 조금 작아진다
     const size = 1 - 0.14 * smooth((f - s.guests[0] + 12) / 12) * (1 - smooth((f - s.guestsLeave[1]) / 12));
     phone.scale.set(size * (1 + 0.4 * squash), size * (1 - squash), size * (1 + 0.4 * squash));
@@ -284,6 +290,7 @@ export async function createScene({ scene, tl }) {
 
   function update(frame) {
     const f = ((frame % N) + N) % N;
+    camera.position.y = eye + levelAt(f) / PIXEL;
     placeLoad(f, placePhone(f));
 
     for (const { g, x, yaw, side, land } of gifts) { // 전화기에서 튀어나와 옆에 선다
@@ -329,7 +336,13 @@ export async function createScene({ scene, tl }) {
     [s.guests[0], '카카오톡', '톡톡박사', -1.08], [from, '1532-1000', 'SKT 에이닷올', 0], [s.guests[1], 'TV', 'KT 이음큐브', 1.1],
   ].flatMap(([at, big, small, x]) => [[note(big, 540 + x * 190, 1222, 32, 600, '#1d1d1f'), at], [note(small, 540 + x * 190, 1260, 26, 500, '#6e6e73'), at]]);
   notes.push([note('개인이 만든 소개 영상입니다', 540, 1446, 30, 500, '#6e6e73'), from], [note('출처: 정책브리핑, 2026년 12월 기준', 540, 1488, 26, 500, '#6e6e73'), from]);
+  notes.forEach(([d]) => { d.style.top = `${parseFloat(d.style.top) + lineLevel(from)}px`; });
+  let lines;
   function overlay(frame) {
+    if (!lines) { // 공용 자막 줄을 그 줄이 나오는 장면의 높이에 놓는다
+      lines = [...document.querySelectorAll('.caption')];
+      lines.forEach((line, i) => { line.style.top = `${look.captionTop + lineLevel(tl.captions[i].words[0].frame)}px`; });
+    }
     const f = ((frame % N) + N) % N;
     notes.forEach(([d, at]) => { d.style.opacity = smooth((f - at + 1) / 6) * (1 - smooth((f - to) / 8)); });
   }

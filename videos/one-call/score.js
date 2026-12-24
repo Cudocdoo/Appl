@@ -1,11 +1,13 @@
 // "전화 한 통"의 안무 시간표와 소리. 박자를 프레임 번호로 바꾼다.
 export default function score({ story, toFrame }) {
-  const { hops, ...rest } = story;
+  const { hops, stage, ...rest } = story;
   const frames = Object.fromEntries(Object.entries(rest).map(([name, b]) => [name, Array.isArray(b) ? b.map(toFrame) : toFrame(b)]));
   return {
     ...frames,
     // hops: [바닥에 닿는 박자, 뛰는 물체, 높이]
     hops: hops.map(([beat, who, height]) => ({ frame: toFrame(beat), who, height })),
+    // stage: [옮기기 시작, 도착, 화면 높이(px, 음수면 위로)]. 장면마다 물체와 자막이 화면 가운데에 오게 한다
+    stage: stage.map(([a, b, level]) => ({ from: toFrame(a), to: toFrame(b), level })),
     mixer: 'studio', // audio/studio.py로 섞는다
     silence: [[toFrame(story.freeze), toFrame(story.twitch)], [toFrame(story.twitch + 0.125), toFrame(story.burst)]], // 사이에 달칵 하나만
     lufs: -14.5,
