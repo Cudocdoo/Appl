@@ -1,7 +1,7 @@
 // "백한 번째 망치질": 백 번을 쳐도 멀쩡하던 바위가 갈라지고, 그 안에서 앞선 백 번의 자국이 켜진다.
 import * as THREE from 'three';
 
-export const look = { targetY: 1.15, captionTop: 1330, shadowOpacity: 0.4, environment: 'studio', samples: 40 };
+export const look = { targetY: 1.15, captionTop: 1290, shadowOpacity: 0.4, environment: 'studio', samples: 40 };
 
 const clamp = (x) => Math.min(1, Math.max(0, x));
 const smooth = (x) => { const t = clamp(x); return t * t * t * (t * (6 * t - 15) + 10); };
@@ -9,6 +9,7 @@ const mix = (a, b, t) => a + (b - a) * t;
 const random = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
 const during = (f, [from, to]) => (f - from) / (to - from);
 
+const ZOOM = 0.66;    // 화면을 넓게 잡아 여백을 살린다 (작을수록 물체가 작아진다)
 const TOP = 1.72;      // 바위 윗면의 높이 (망치가 닿는 곳)
 const MIDDLE = 0.7;    // 바위 가운데의 높이
 const ORANGE = '#ff7a1a';
@@ -128,7 +129,7 @@ function traces() {
     for (let k = 0; k < STEPS; k++) {
       const order = (i / 100) * 0.86 + 0.13 * (k / STEPS) + 0.005;
       pen.strokeStyle = `rgb(255,${Math.round(order * 255)},0)`;
-      pen.lineWidth = mix(4.2, 2.4, k / STEPS);
+      pen.lineWidth = mix(5, 3.2, k / STEPS);
       pen.beginPath(); pen.moveTo(...at(k / STEPS)); pen.lineTo(...at((k + 1) / STEPS)); pen.stroke();
     }
   }
@@ -241,7 +242,7 @@ export function createScene({ scene, camera, tl }) {
 
     // 망치
     const away = f < s.crack ? 0 : smooth(during(f, s.leave)) * (1 - smooth(during(f, s.ready)));
-    hammer.position.set(REACH + 1.6 * away, TOP + 0.34 + 5.2 * away, 0);
+    hammer.position.set(REACH + 1.6 * away, TOP + 0.34 + 9 * away, 0);
     hammer.rotation.z = -swing(f);
 
     // 바위
@@ -252,7 +253,7 @@ export function createScene({ scene, camera, tl }) {
     const open = split ? smooth(during(f, s.open)) : 0;                 // 천천히 돌아서며 속을 보여준다
     const part = split ? clamp(during(f, s.part)) ** 2.2 : 0;           // 좌우로 물러난다
     for (const { group, side, center } of sides) {
-      group.position.x = center + side * (snap + 0.78 * open + 4.2 * part);
+      group.position.x = center + side * (snap + 0.78 * open + 5.4 * part);
       group.position.z = -0.1 * open;
       group.rotation.y = side * 1.12 * open;
       group.rotation.z = split ? -side * 0.05 * Math.exp(-t / 9) * Math.sin(t * 0.45) : 0;
@@ -262,7 +263,7 @@ export function createScene({ scene, camera, tl }) {
     rock.position.y = lastHit !== undefined && !split && !fresh ? -0.018 * Math.exp(-(f - lastHit) / 2) : 0;
     if (fresh) {
       const left = s.drop - f, T = s.drop - s.part[1];
-      rock.position.y = left > 0 ? 8.5 * (1 - (1 - left / T) ** 2) : 0.05 * Math.abs(Math.sin((f - s.drop) * 0.6)) * Math.exp((s.drop - f) / 2.6);
+      rock.position.y = left > 0 ? 11 * (1 - (1 - left / T) ** 2) : 0.05 * Math.abs(Math.sin((f - s.drop) * 0.6)) * Math.exp((s.drop - f) / 2.6);
     }
     lit.lit.value = split ? clamp(during(f, s.light)) : 0;
     lit.glow.value = split ? smooth(during(f, s.glow)) : 0;
@@ -283,12 +284,12 @@ export function createScene({ scene, camera, tl }) {
     dust.instanceMatrix.needsUpdate = true;
 
     // 아무 일도 없는 바위를 들여다보듯 다가갔다가, 갈라질 때 물러난다
-    camera.zoom = 1 + 0.13 * smooth(during(f, s.closer)) * (1 - smooth((f - s.crack) / 24));
+    camera.zoom = ZOOM * (1 + 0.13 * smooth(during(f, s.closer)) * (1 - smooth((f - s.crack) / 24)));
   }
 
   const counter = document.createElement('div');
   counter.className = 'counter';
-  Object.assign(counter.style, { left: '215px', top: '700px' });
+  Object.assign(counter.style, { left: '325px', top: '790px', fontSize: '44px' });
   document.body.append(counter);
   function overlay(frame) {
     const f = ((frame % N) + N) % N;
