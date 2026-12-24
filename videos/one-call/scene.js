@@ -326,7 +326,7 @@ export async function createScene({ scene, tl }) {
   };
   const [from, to] = s.labels;
   const notes = [
-    [s.guests[0], '카카오톡', '톡톡박사', -1.08], [from, '1532-1000', 'SKT 에이닷올', 0], [s.guests[1], 'TV · 전화 100', 'KT 이음큐브', 1.1],
+    [s.guests[0], '카카오톡', '톡톡박사', -1.08], [from, '1532-1000', 'SKT 에이닷올', 0], [s.guests[1], 'TV', 'KT 이음큐브', 1.1],
   ].flatMap(([at, big, small, x]) => [[note(big, 540 + x * 190, 1222, 32, 600, '#1d1d1f'), at], [note(small, 540 + x * 190, 1260, 26, 500, '#6e6e73'), at]]);
   notes.push([note('개인이 만든 소개 영상입니다', 540, 1446, 30, 500, '#6e6e73'), from], [note('출처: 정책브리핑, 2026년 12월 기준', 540, 1488, 26, 500, '#6e6e73'), from]);
   function overlay(frame) {

@@ -205,6 +205,50 @@ def air(rng, v, **_):
     return edges(0.2 * x * (np.exp(-t * 4) + 0.6 * np.exp(-t * 30))[:, None])
 
 
+# ── 전화기와 짐: one-call의 물체 소리 ──
+def bell(rng, v, pitches=("B5", "D6"), strikes=4, gap=1 / 15, **_):
+    """따르릉. 작은 망치가 두 종을 번갈아 친다. gap은 치는 간격(초)."""
+    t = T(strikes * gap + 0.55); out = np.zeros((t.size, 2))
+    for i in range(strikes):
+        a = round(i * gap * SR); u = t[: t.size - a]; hz = hz_of(pitches[i % 2])
+        gong = sum(g * np.sin(2 * np.pi * hz * r * u) * np.exp(-u * d) for r, g, d in [(1, 1, 9), (2.01, 0.35, 14), (2.76, 0.42, 20), (5.4, 0.2, 45)])
+        gong = gong + 0.5 * filt(noise(rng, u), "bandpass", [2500, 8000]) * np.exp(-u * 500)
+        side = -0.22 if i % 2 else 0.22
+        out[a:] += (0.3 if i else 0.36) * gong[:, None] * [1 - side, 1 + side]
+    return edges(out, 0.0003, 0.05)
+
+
+def click(rng, v, **_):
+    """수화기가 받침에 내려앉는 '달칵'. 플라스틱 두 번과 속이 빈 몸통."""
+    t = T(0.16); x = np.zeros(t.size)
+    for d, a, hz in [(0, 1, 620), (0.021, 0.55, 880)]:
+        u = np.clip(t - d, 0, None); on = t >= d
+        x += a * on * (0.6 * np.sin(2 * np.pi * hz * u) * np.exp(-u * 120) + 0.5 * filt(noise(rng, t), "bandpass", [1800, 6500]) * np.exp(-u * 330))
+    return edges(x + 0.5 * np.sin(2 * np.pi * 165 * t) * np.exp(-t * 32), 0.0003)
+
+
+def tap(rng, v, pitch="G4", **_):
+    """앱 네모가 얹히는 '톡'. 음이 있는 나무토막."""
+    t = T(0.2); hz = hz_of(pitch)
+    x = np.sin(2 * np.pi * hz * t) * np.exp(-t * 26) + 0.35 * np.sin(2 * np.pi * hz * 3.9 * t) * np.exp(-t * 70)
+    return edges(0.6 * x + 0.25 * v * filt(noise(rng, t), "bandpass", [2000, 7000]) * np.exp(-t * 420), 0.0003)
+
+
+def book(rng, v, pitch="D3", **_):
+    """두꺼운 설명서가 떨어지는 '툭'. 묵직한 몸통과 종이가 눌리는 바람."""
+    t = T(0.26); hz = hz_of(pitch)
+    x = np.sin(2 * np.pi * np.cumsum(hz * (1 + 0.6 * np.exp(-t * 55))) / SR) * np.exp(-t * 21)
+    paper = level(filt(noise(rng, t), "bandpass", [500, 3200])) * np.exp(-t * 60)
+    return edges(0.75 * x + 0.32 * paper, 0.0003)
+
+
+def key(rng, v, pitch="G5", **_):
+    """전화기 숫자 버튼. 두 음이 겹친 짧은 '삐'."""
+    t = T(0.13); hz = hz_of(pitch)
+    x = np.sin(2 * np.pi * hz * t) + 0.6 * np.sin(2 * np.pi * hz * 1.5 * t)
+    return edges(0.4 * np.tanh(1.3 * x) * np.exp(-t * 9), 0.002, 0.03)
+
+
 # 악기: (만드는 함수, 통로, 기본 크기, 방 울림, 큰 울림, 메아리)
 KIT = {
     "kick": (kick, "drums", 0.78, 0, 0, 0), "loaf": (loaf, "drums", 0.75, 0.10, 0, 0), "snap": (snap, "drums", 1.3, 0.16, 0.03, 0),
@@ -212,6 +256,8 @@ KIT = {
     "shake": (shake, "drums", 0.9, 0.06, 0, 0), "bass": (bass, "bass", 0.72, 0.03, 0, 0), "growl": (growl, "bass", 0.42, 0.08, 0.05, 0.05), "chord": (chord, "music", 0.5, 0.05, 0.22, 0.10),
     "guitar": (guitar, "music", 0.8, 0.10, 0.12, 0.20), "glass": (glass, "music", 0.4, 0, 0.35, 0.2),
     "swell": (swell, "fx", 0.7, 0, 0.2, 0), "swish": (swish, "fx", 0.65, 0.1, 0.15, 0), "sizzle": (sizzle, "fx", 0.8, 0.1, 0, 0), "air": (air, "fx", 0.6, 0, 0.15, 0),
+    "bell": (bell, "music", 0.62, 0.08, 0.08, 0), "click": (click, "drums", 0.85, 0.12, 0, 0), "tap": (tap, "drums", 0.62, 0.14, 0.04, 0.06),
+    "book": (book, "drums", 0.8, 0.12, 0, 0), "key": (key, "music", 0.42, 0.08, 0.06, 0.18),
 }
 
 
