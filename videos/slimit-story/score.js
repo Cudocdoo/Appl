@@ -8,7 +8,7 @@ export default function score({ story, toFrame, beats }) {
     moves: moves.map(([a, b, x]) => ({ from: toFrame(a), to: toFrame(b), x })),       // [옮기기 시작, 도착, 개발자의 가로 자리]
     mixer: 'studio',
     silence: [[toFrame(story.freeze), toFrame(story.lastDrop)], [toFrame(story.lastDrop + 0.375), toFrame(story.stick)]], // 사이에 종이 한 장만
-    lufs: -14.5,
+    lufs: -14.8,
     sounds: makeSounds({ story, toFrame, beats }),
   };
 }

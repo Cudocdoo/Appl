@@ -114,7 +114,7 @@ export async function createScene({ scene, tl }) {
     // 갸웃하는 질문, 떨어진 첫 패치를 내려다봄, 실패가 쌓일수록 숙이는 몸
     const wonder = window01(f, s.wonder[0], s.wonder[1] - 10, 10);
     const lookDown = window01(f, s.firstDrop, s.tries[1] - 8, 7);
-    const weary = f < s.stick ? smooth((f - s.tries[4]) / 90) : 0;
+    const weary = f < s.stick - 0.5 ? smooth((f - s.tries[4]) / 90) : 0;
     const giving = window01(f, s.give - 12, s.give + 4, 8);
     const dance = f > s.stick + 60 && f < s.spin[0] ? 0.035 * Math.sin((f / 32) * 2 * Math.PI) * smooth((f - s.stick - 60) / 16) * smooth((s.spin[0] - f) / 10) : 0;
     pose(maker, {
