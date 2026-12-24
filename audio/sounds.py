@@ -278,7 +278,22 @@ def grit(sr, rng, seconds=1.5, grains=40, **_):
     return _soften_edges(0.3 * out, sr)
 
 
-STORY = {f.__name__: f for f in [pluck, clack, tick, whoosh, low, snaps, knock, boing, bell, glug, slosh, rip, crunch, click, tub, strike, split, grit]}
+def kick(sr, rng, **_):
+    """큰북의 '둥': 높은 데서 순식간에 떨어지는 낮은 음. 박자의 발걸음이 된다."""
+    t = _time(0.32, sr)
+    body = _sweep(t, 210, 52, 38) * np.exp(-t * 11)
+    knock = 0.35 * np.sin(2 * np.pi * 330 * t) * np.exp(-t * 85)  # 저음이 약한 휴대폰에서도 들리게 한다
+    return _soften_edges(np.tanh(1.5 * body) + knock, sr)
+
+
+def shaker(sr, rng, **_):
+    """작은 셰이커의 '칙': 박자 사이를 채워 앞으로 나아가게 한다."""
+    t = _time(0.09, sr)
+    shape = np.clip(t / 0.012, 0, 1) * np.exp(-t * 55)
+    return _soften_edges(0.3 * _band(rng.standard_normal(t.size), 4500, 10000, sr) * shape, sr)
+
+
+STORY = {f.__name__: f for f in [pluck, clack, tick, whoosh, low, snaps, knock, boing, bell, glug, slosh, rip, crunch, click, tub, strike, split, grit, kick, shaker]}
 
 
 def room(track, sr, amount, seconds=0.5):
