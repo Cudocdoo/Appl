@@ -249,6 +249,30 @@ def key(rng, v, pitch="G5", **_):
     return edges(0.4 * np.tanh(1.3 * x) * np.exp(-t * 9), 0.002, 0.03)
 
 
+# ── 쪽지와 패치: slimit-patch의 물체 소리 ──
+def paper(rng, v, pitch="A4", **_):
+    """쪽지가 몸에 붙는 '탁'. 손바닥으로 종이를 누르는 소리에 짧은 음이 섞인다."""
+    t = T(0.14); hz = hz_of(pitch)
+    slap = level(filt(noise(rng, t), "bandpass", [900, 4800])) * np.exp(-t * 95)
+    return edges(0.34 * slap + 0.4 * np.sin(2 * np.pi * hz * t) * np.exp(-t * 38), 0.0003)
+
+
+def stick(rng, v, **_):
+    """패치가 붙는 '착!'. 살을 가볍게 치는 손뼉과 아래로 떨어지는 통소리."""
+    t = T(0.3)
+    slap = level(filt(noise(rng, t), "bandpass", [700, 6000])) * (np.exp(-t * 85) + 0.1 * np.exp(-t * 22))
+    body = np.sin(2 * np.pi * np.cumsum(190 + 260 * np.exp(-t * 50)) / SR) * np.exp(-t * 20)
+    return edges(0.42 * slap + 0.6 * body, 0.0002)
+
+
+def peel(rng, v, seconds=0.26, **_):
+    """패치를 떼는 '찌익'. 잘게 끊기는 잡음이 갈수록 높아지다 톡 떨어진다."""
+    t = T(seconds); p = t / seconds
+    ticks = np.sin(2 * np.pi * np.cumsum(90 + 160 * p) / SR) > 0.3
+    x = filt(noise(rng, t), "bandpass", [1200, 4000]) * (1 - p) + filt(noise(rng, t), "bandpass", [2800, 9000]) * p
+    return edges(0.5 * x * (0.25 + 0.75 * ticks) * np.clip(p / 0.08, 0, 1) * (0.5 + 0.5 * p), 0.0005, 0.01)
+
+
 # 악기: (만드는 함수, 통로, 기본 크기, 방 울림, 큰 울림, 메아리)
 KIT = {
     "kick": (kick, "drums", 0.78, 0, 0, 0), "loaf": (loaf, "drums", 0.75, 0.10, 0, 0), "snap": (snap, "drums", 1.3, 0.16, 0.03, 0),
@@ -258,6 +282,7 @@ KIT = {
     "swell": (swell, "fx", 0.7, 0, 0.2, 0), "swish": (swish, "fx", 0.65, 0.1, 0.15, 0), "sizzle": (sizzle, "fx", 0.8, 0.1, 0, 0), "air": (air, "fx", 0.6, 0, 0.15, 0),
     "bell": (bell, "music", 0.62, 0.08, 0.08, 0), "click": (click, "drums", 0.85, 0.12, 0, 0), "tap": (tap, "drums", 0.62, 0.14, 0.04, 0.06),
     "book": (book, "drums", 0.8, 0.12, 0, 0), "key": (key, "music", 0.42, 0.08, 0.06, 0.18),
+    "paper": (paper, "drums", 0.75, 0.12, 0.03, 0), "stick": (stick, "drums", 1.0, 0.14, 0.08, 0), "peel": (peel, "fx", 0.8, 0.1, 0.05, 0),
 }
 
 
