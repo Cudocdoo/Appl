@@ -65,7 +65,7 @@ await run('ffmpeg', [
   '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p',
   '-c:v', 'libx264', '-crf', '16', '-preset', 'slow',
   '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
-  '-c:a', 'aac', '-b:a', '320k', // 192k에서는 one-call의 한 곳이 +3.8dB로 튀었다
+  '-c:a', 'aac', '-aac_coder', 'fast', '-b:a', '320k', // 기본 코더는 가끔 한 곳이 크게 튄다(one-call에서 +3.8dB)
   '-frames:v', String(tl.totalFrames), '-movflags', '+faststart',
   `${folder}/${video}.mp4`,
 ]);
