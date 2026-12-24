@@ -1,0 +1,43 @@
+{
+  "bpm": 112.5, "fps": 30, "width": 1080, "height": 1920,
+  "beats": 36,
+  "scene": "custom",
+  "font": "pretendard",
+  "stills": [0.5, 3.5, 6.75, 11.5, 14.5, 16.25, 18.5, 21.25, 22.75, 25, 28, 31.5, 35.5],
+  "object": { "type": "phone", "color": "#12a05a" },
+  "motion": { "topHeight": 1, "landings": [0] },
+  "story": {
+    "drops": [4, 5, 6, 6.5, 7, 8, 9, 10, 10.5, 11, 12, 12.5, 13, 13.25, 13.5, 13.75],
+    "lookUp": [2.75, 4],
+    "freeze": 14,
+    "twitch": 15,
+    "burst": 16,
+    "rings": [16, 17, 18, 19],
+    "answer": 20,
+    "gifts": [21, 22],
+    "giftsLeave": 23.75,
+    "hangUp": 24,
+    "guests": [26, 27],
+    "guestsLeave": [33, 34],
+    "lift": 34.75,
+    "labels": [26, 33.5],
+    "hops": [[2, "phone", 0.16], [23, "gifts", 0.35], [23, "phone", 0.18], [25, "phone", 0.22],
+      [28, "all", 0.45], [29, "phone", 0.25], [30, "bubble", 0.3], [31, "tv", 0.3], [32, "all", 0.35]]
+  },
+  "captions": [
+    { "in": [35, 35.75], "out": [3.375, 3.8125],
+      "words": [{ "text": "AI,", "beat": 0 }, { "text": "어렵지 않을까?", "beat": 1 }] },
+    { "in": [3.8125, 4], "out": [7.25, 7.75],
+      "words": [{ "text": "앱부터", "beat": 4 }, { "text": "깔고,", "beat": 5 }] },
+    { "in": [7.75, 8], "out": [12.5, 13],
+      "words": [{ "text": "사용법도", "beat": 8 }, { "text": "배우고…", "beat": 9 }] },
+    { "style": "title", "in": [15.9375, 16], "out": [20, 20.5],
+      "words": [{ "text": "전화", "beat": 16 }, { "text": "한 통이면", "beat": 17 }, { "text": "됩니다.", "beat": 18 }] },
+    { "in": [20.5, 20.875], "out": [23.375, 23.75],
+      "words": [{ "text": "기차표도,", "beat": 21 }, { "text": "증명서도.", "beat": 22 }] },
+    { "style": "sub", "in": [20.5, 20.875], "out": [23.375, 23.75],
+      "words": [{ "text": "SKT 에이닷올 기준 · 본인 인증과 승인 필요", "beat": 21 }] },
+    { "style": "title", "in": [23.75, 24], "out": [33.5, 34],
+      "words": [{ "text": "구독료 없이,", "beat": 24 }, { "text": "모두의 AI", "beat": 26 }] }
+  ]
+}
