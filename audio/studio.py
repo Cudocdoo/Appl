@@ -249,6 +249,27 @@ def key(rng, v, pitch="G5", **_):
     return edges(0.4 * np.tanh(1.3 * x) * np.exp(-t * 9), 0.002, 0.03)
 
 
+# ── 심장과 두 손: cpr의 물체 소리 ──
+def heart(rng, v, **_):
+    """심장 박동 '두-둥'. 두 번째는 5프레임 뒤에 조금 높고 작게. 휴대폰에서도 들리게 중간 울림을 섞는다."""
+    t = T(0.42); x = np.zeros(t.size)
+    for d, a, hz in [(0, 1, 58), (5 / 30, 0.6, 72)]:
+        u = np.clip(t - d, 0, None); on = t >= d
+        phase = 2 * np.pi * (hz * u + 1.6 * (1 - np.exp(-u * 45)))
+        body = np.sin(phase) * np.exp(-u * 15) + 0.4 * np.sin(4 * phase) * np.exp(-u * 30)
+        x += a * on * (np.tanh(1.8 * body) + 0.3 * filt(noise(rng, t) * on, "bandpass", [250, 1100]) * np.exp(-u * 60))
+    return edges(0.8 * x, 0.001, 0.03)
+
+
+def push(rng, v, **_):
+    """두 손이 누르는 '꾹'. 단단히 눌리는 몸통, 천이 스치는 소리, 짧게 내쉬는 숨."""
+    t = T(0.24)
+    body = np.sin(2 * np.pi * np.cumsum(118 + 110 * np.exp(-t * 50)) / SR) * np.exp(-t * 24)
+    cloth = level(filt(noise(rng, t), "bandpass", [700, 3000])) * np.exp(-t * 75)
+    breath = level(filt(noise(rng, t), "bandpass", [1800, 5200])) * np.clip(t / 0.03, 0, 1) * np.exp(-t * 26)
+    return edges(0.8 * body + 0.32 * cloth + 0.07 * v * breath, 0.0003)
+
+
 # 악기: (만드는 함수, 통로, 기본 크기, 방 울림, 큰 울림, 메아리)
 KIT = {
     "kick": (kick, "drums", 0.78, 0, 0, 0), "loaf": (loaf, "drums", 0.75, 0.10, 0, 0), "snap": (snap, "drums", 1.3, 0.16, 0.03, 0),
@@ -258,6 +279,7 @@ KIT = {
     "swell": (swell, "fx", 0.7, 0, 0.2, 0), "swish": (swish, "fx", 0.65, 0.1, 0.15, 0), "sizzle": (sizzle, "fx", 0.8, 0.1, 0, 0), "air": (air, "fx", 0.6, 0, 0.15, 0),
     "bell": (bell, "music", 0.62, 0.08, 0.08, 0), "click": (click, "drums", 0.85, 0.12, 0, 0), "tap": (tap, "drums", 0.62, 0.14, 0.04, 0.06),
     "book": (book, "drums", 0.8, 0.12, 0, 0), "key": (key, "music", 0.42, 0.08, 0.06, 0.18),
+    "heart": (heart, "drums", 0.85, 0.08, 0, 0), "push": (push, "drums", 0.8, 0.12, 0, 0),
 }
 
 
