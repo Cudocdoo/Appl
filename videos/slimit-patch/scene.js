@@ -4,22 +4,22 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 
 export const look = { targetY: 0.95, captionTop: 1290, shadowOpacity: 0.36, environment: 'studio', samples: 32 };
 
-const clamp = (x) => Math.min(1, Math.max(0, x));
-const smooth = (x) => { const t = clamp(x); return t * t * (3 - 2 * t); };
-const mix = (a, b, t) => a + (b - a) * t;
-const random = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
+export const clamp = (x) => Math.min(1, Math.max(0, x));
+export const smooth = (x) => { const t = clamp(x); return t * t * (3 - 2 * t); };
+export const mix = (a, b, t) => a + (b - a) * t;
+export const random = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
 
-const plastic = (color, extra) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.36, clearcoat: 0.5, clearcoatRoughness: 0.3, ...extra });
-const matte = (color, extra) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...extra });
-function put(parent, geometry, material, x = 0, y = 0, z = 0) {
+export const plastic = (color, extra) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.36, clearcoat: 0.5, clearcoatRoughness: 0.3, ...extra });
+export const matte = (color, extra) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...extra });
+export function put(parent, geometry, material, x = 0, y = 0, z = 0) {
   const m = new THREE.Mesh(geometry, material);
   m.position.set(x, y, z);
   m.castShadow = m.receiveShadow = true;
   parent.add(m);
   return m;
 }
-const box = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 5, r);
-function drawing(w, h, scale, draw) {
+export const box = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 5, r);
+export function drawing(w, h, scale, draw) {
   const c = document.createElement('canvas');
   c.width = Math.round(w * scale); c.height = Math.round(h * scale);
   const pen = c.getContext('2d');
@@ -33,17 +33,17 @@ function drawing(w, h, scale, draw) {
 // ── 인형: 볼링핀 같은 몸통과 둥근 머리 ──
 const BODY = new THREE.SplineCurve([[0.36, 0], [0.45, 0.06], [0.485, 0.3], [0.455, 0.65], [0.37, 0.98], [0.25, 1.2]].map(([r, y]) => new THREE.Vector2(r, y)));
 const PROFILE = BODY.getPoints(200);
-const HEAD = { y: 1.5, r: 0.4 };
+export const HEAD = { y: 1.5, r: 0.4 };
 const radiusAt = (y) => (PROFILE.find((p) => p.y >= y) ?? PROFILE.at(-1)).x;
 // 겉면의 한 점과 바깥 방향. y가 몸통보다 높으면 머리 위의 점
-function surface(angle, y, lift) {
+export function surface(angle, y, lift) {
   let r, slope;
   if (y > 1.2) { const h = y - HEAD.y; r = Math.sqrt(HEAD.r ** 2 - h * h); slope = Math.asin(h / HEAD.r); }
   else { r = radiusAt(y); slope = Math.atan2(radiusAt(Math.max(0.02, y - 0.03)) - radiusAt(Math.min(1.19, y + 0.03)), 0.06); }
   const n = new THREE.Vector3(Math.sin(angle) * Math.cos(slope), Math.sin(slope), Math.cos(angle) * Math.cos(slope));
   return { at: new THREE.Vector3(Math.sin(angle) * r, y, Math.cos(angle) * r).addScaledVector(n, lift), turn: new THREE.Euler(-slope, angle, 0, 'YXZ') };
 }
-function createDoll() {
+export function createDoll() {
   const doll = new THREE.Group(), skin = plastic('#e9e6e1');
   put(doll, new THREE.LatheGeometry([new THREE.Vector2(0.001, 0), ...BODY.getPoints(48)], 64), skin);
   put(doll, new THREE.SphereGeometry(HEAD.r, 48, 32), skin, 0, HEAD.y, 0);
@@ -86,8 +86,8 @@ function noteShape() { // 몸을 따라 살짝 휘고, 아래쪽은 들뜬다
 }
 
 // ── 패치와 상자. 상자 그림은 실제 상표 그림을 쓰지 않고 새로 그렸다 ──
-const PATCH = 0.2;
-function createPatch(color) {
+export const PATCH = 0.2;
+export function createPatch(color) {
   const g = new THREE.Group();
   const shape = new THREE.CircleGeometry(PATCH, 64);
   const dome = new THREE.SphereGeometry(PATCH, 64, 24, 0, 2 * Math.PI, 0, Math.PI / 2).rotateX(Math.PI / 2);
@@ -100,8 +100,8 @@ function createPatch(color) {
   put(g, shape, matte('#f3d9d2', { side: THREE.DoubleSide }));
   return g;
 }
-const BOX = { w: 0.98, h: 1.36, d: 0.26 };
-function createBox(color) {
+export const BOX = { w: 0.98, h: 1.36, d: 0.26 };
+export function createBox(color) {
   const g = new THREE.Group();
   put(g, box(BOX.w, BOX.h, BOX.d, 0.02), matte('#f4f4f3', { roughness: 0.55 }), 0, BOX.h / 2, 0);
   const map = drawing(BOX.w, BOX.h, 640, (p, w, h) => {
