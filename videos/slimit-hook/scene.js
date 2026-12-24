@@ -167,6 +167,7 @@ export async function createScene({ scene, tl }) {
   const counter = note(610, 84, 700, '#1d1d1f'), source = note(1380, 34, 500, '#6e6e73', '테스트 100회 이상, 상품 페이지 기준 · 장면은 연출');
   const counts = s.tries.map((_, i) => Math.round(100 * ((i + 1) / s.tries.length) ** 1.4));
 
+  // 마지막 세 번은 '100회 이상'으로 보여 읽을 시간을 준다
   let laid = false;
   function overlay(frame) {
     if (!laid) {
@@ -180,7 +181,7 @@ export async function createScene({ scene, tl }) {
       });
     }
     const f = ((frame % N) + N) % N, done = Math.max(1, s.tries.filter((t) => t <= f).length), end = s.pan[0] + 2;
-    counter.textContent = done === s.tries.length ? '테스트 100회 이상' : `테스트 ${counts[done - 1]}회`;
+    counter.textContent = done > s.tries.length - 3 ? '테스트 100회 이상' : `테스트 ${counts[done - 1]}회`;
     const early = f < N / 2;
     counter.style.opacity = early ? 1 - smooth((f - end) / 4) : 0;
     source.style.opacity = early ? 1 - smooth((f - end) / 4) : smooth((f - s.home[1]) / 6);
