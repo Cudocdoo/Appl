@@ -256,7 +256,7 @@ def split(sr, rng, **_):
     """바위가 갈라지는 '쩍': 큰 파열음 뒤로 잔금이 이어지고, 무거운 두 쪽이 낮게 울린다."""
     t = _time(1.3, sr)
     out = 1.0 * _sweep(t, 150, 42, 14) * np.exp(-t * 5)
-    out += 0.55 * _band(rng.standard_normal(t.size), 350, 3500, sr) * np.exp(-t * 32)
+    out += 0.55 * _band(rng.standard_normal(t.size), 350, 2200, sr) * np.exp(-t * 32)
     out += 0.12 * _band(rng.standard_normal(t.size), 120, 700, sr) * np.exp(-t * 6)
     for i in range(26):  # 잔금: 처음엔 촘촘하고 점점 뜸해진다
         n = round((0.012 + 0.6 * (i / 26) ** 1.8 + rng.uniform(0, 0.012)) * sr)

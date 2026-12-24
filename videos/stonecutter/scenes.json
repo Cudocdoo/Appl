@@ -3,7 +3,7 @@
   "beats": 32,
   "scene": "custom",
   "font": "pretendard",
-  "drive": 4.5,
+  "drive": 3.6,
   "stills": [0, 1, 8.375, 13, 16.375, 17, 17.5, 21.5, 27, 30.75],
   "object": { "type": "rock", "color": "#a5a4a1" },
   "motion": { "topHeight": 1, "landings": [31] },

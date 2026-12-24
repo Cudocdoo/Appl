@@ -29,7 +29,7 @@ function makeSounds({ story, toFrame }) {
 
   // 3) 백한 번째: 망치 소리의 크기는 첫 번째와 똑같다. 큰 소리는 바위가 낸다
   add(story.crack, 'strike', { gain: 0.85 });
-  add(story.crack, 'split', { gain: 1.5 });
+  add(story.crack, 'split', { gain: 1.1 });
   add(story.crack + 0.5, 'grit', { seconds: 1.6, grains: 60, gain: 1.3, pan: -0.2 });
 
   // 4) 앞선 자국들이 켜진다: 한 음씩, 점점 촘촘하게 올라간다
