@@ -1,0 +1,30 @@
+{
+  "bpm": 112.5, "fps": 30, "width": 1080, "height": 1920,
+  "beats": 32,
+  "scene": "custom",
+  "font": "pretendard",
+  "stills": [3.5, 7, 9.25, 13.375, 19.75, 21.5, 21.75, 28.875],
+  "object": { "type": "clock", "color": "#8a8a90" },
+  "motion": {
+    "topHeight": 4.5,
+    "landings": [1, 9, 10.5, 12.5, 15, 18, 21.5, 22.5, 23],
+    "jumps": [{ "beat": 8 }, { "beat": 29, "spin": 1 }]
+  },
+  "story": {
+    "alarm": [6.5, 8],
+    "happyRing": [26.5, 27.25],
+    "waves": [9, 10.5, 12.5, 15, 18, 21.5],
+    "spin": [18, 21.5],
+    "drain": [29.25, 31.5]
+  },
+  "captions": [
+    { "in": [31.25, 32], "out": [6, 6.5],
+      "words": [{ "text": "월요일은", "beat": 1 }, { "text": "무겁다.", "beat": 3 }] },
+    { "in": [8.25, 8.75], "out": [14, 14.5],
+      "words": [{ "text": "그런데", "beat": 9 }, { "text": "바닥이", "beat": 10.5 }, { "text": "말랑하다.", "beat": 12.5 }] },
+    { "in": [14.5, 15], "out": [20.5, 21],
+      "words": [{ "text": "한 번 더,", "beat": 15 }, { "text": "더 높이.", "beat": 18 }] },
+    { "style": "title", "in": [21.5, 22], "out": [29.5, 30.25],
+      "words": [{ "text": "월요일도,", "beat": 22.5 }, { "text": "튀어 오른다.", "beat": 24.5 }] }
+  ]
+}

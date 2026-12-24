@@ -46,6 +46,7 @@ const { update, overlay } = await play.createScene({ scene, camera, renderer, tl
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: look.shadowOpacity }));
 floor.rotation.x = -Math.PI / 2;
 floor.receiveShadow = true;
+floor.visible = look.floor !== false; // 영상이 자기 바닥을 직접 만들 때는 끈다
 scene.add(floor);
 
 const sun = new THREE.DirectionalLight('#ffffff', 1.9);

@@ -33,7 +33,7 @@
 - 물체 하나가 튀는 단순한 영상은 `scenes.json`만으로 만든다.
 - 그 밖에는 `scenes.json`에 `"scene": "custom"`을 적고 영상 폴더에 두 파일을 만든다.
   - `score.js`: 그 영상만의 안무를 프레임 번호로 바꾼다. 결과는 시간표의 `story`에 들어간다. `sounds` 목록을 돌려주면 음악과 효과음도 직접 배치한다(쓸 수 있는 소리는 `audio/sounds.py`의 `STORY`).
-  - `scene.js`: `look`(구도, 조명, 자막 위치)과 `createScene()`을 내보낸다. `update(frame)`은 3D, `overlay(frame)`은 화면 글자를 그린다.
+  - `scene.js`: `look`(구도, 조명, 자막 위치)과 `createScene()`을 내보낸다. `update(frame)`은 3D, `overlay(frame)`은 화면 글자를 그린다. 배경색이나 바닥을 직접 만들면 `look.floor: false`로 공용 바닥을 끈다(예: `videos/monday`).
 - 같은 물체를 많이 그릴 때는 `InstancedMesh`를 쓴다. 한 장 촬영이 약 6초를 넘지 않게 한다.
 
 ## 새 영상 만드는 순서
