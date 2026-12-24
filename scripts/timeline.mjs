@@ -37,20 +37,22 @@ export async function buildTimeline(video) {
 
   // 착지마다 다음 착지까지의 비행을 만든다. 마지막 비행은 영상 끝을 넘어 첫 착지로 이어진다.
   // 그 사이에 jumps가 있으면 바닥에서 쉬다가 그 박자에 뛰고, 없으면 닿자마자 튄다.
-  const waiting = jumps.map((j) => ({ frame: toFrame(j.beat), spin: j.spin ?? 0, used: false }));
+  const waiting = jumps.map((j) => ({ frame: toFrame(j.beat), spin: j.spin ?? 0, exit: j.exit ?? false, used: false }));
   if (waiting.some((j) => !Number.isInteger(j.spin)))
     throw new Error('spin은 정수여야 착지할 때 원래 각도로 돌아와요.');
   const flights = land.map((from, i) => {
     const end = land[i + 1] ?? land[0] + totalFrames;
     const jump = waiting.find((j) => !j.used && j.frame > from && j.frame < Math.min(end, totalFrames));
     if (jump) jump.used = true;
-    return { restFrom: from, start: jump?.frame ?? from, end, isJump: Boolean(jump), spin: jump?.spin ?? 0 };
+    return { restFrom: from, start: jump?.frame ?? from, end, isJump: Boolean(jump), spin: jump?.spin ?? 0, ...(jump?.exit && { exit: true }) };
   });
   if (waiting.some((j) => !j.used)) throw new Error('착지와 착지 사이에는 jump를 하나만 넣을 수 있어요.');
 
   // 중력이 일정하면 높이는 "떠 있는 시간의 제곱"에 비례한다. 가장 긴 비행이 topHeight.
-  const longest = Math.max(...flights.map((h) => h.end - h.start));
+  // exit 점프는 화면 밖으로 나가므로 빼고, 그 움직임은 영상의 scene.js가 맡는다.
+  const longest = Math.max(...flights.filter((h) => !h.exit).map((h) => h.end - h.start));
   const hops = flights.map((h) => {
+    if (h.exit) return { ...h, strength: 1, height: 0 };
     const strength = (h.end - h.start) / longest; // 0~1. 찌그러짐과 소리 크기에 함께 쓴다
     return { ...h, strength, height: topHeight * strength ** 2 };
   });
@@ -60,6 +62,7 @@ export async function buildTimeline(video) {
   // 자막은 원형 시계 위에서 in → words → out 순서로 진행된다. in이 앞 바퀴 끝에 있어도 된다.
   const captions = (s.captions ?? []).map((c) => {
     const caption = {
+      ...(c.style && { style: c.style }),
       in: c.in.map(toFrame), out: c.out.map(toFrame),
       words: c.words.map((w) => ({ text: w.text, frame: toFrame(w.beat) })),
     };
@@ -96,7 +99,16 @@ export async function buildTimeline(video) {
     framesPerBeat, totalFrames,
     sampleRate: SAMPLE_RATE, samplesPerFrame: SAMPLE_RATE / s.fps,
     object: s.object, hits, hops, captions, music,
+    ...(s.scene && { scene: s.scene }),
+    ...(s.font && { font: s.font }),
+    ...(s.stills && { stills: s.stills.map(toFrame) }),
   };
+
+  // 영상 폴더에 score.js가 있으면 그 영상만의 안무도 시간표에 넣는다.
+  if (s.story) {
+    const { default: score } = await import(new URL(`videos/${video}/score.js`, ROOT));
+    timeline.story = score({ story: s.story, toFrame });
+  }
   await mkdir(new URL(`out/${video}/`, ROOT), { recursive: true });
   await writeFile(new URL(`out/${video}/timeline.json`, ROOT), JSON.stringify(timeline, null, 2) + '\n');
   return timeline;

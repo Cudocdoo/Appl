@@ -1,6 +1,6 @@
 # beat-shorts
 
-박자에 맞춰 움직이는 미니멀 세로 쇼츠(1080x1920, 30fps, 소리 포함)를 코드로 만드는 프로젝트입니다.
+박자에 맞춰 움직이는 세로 쇼츠(1080x1920, 30fps, 소리 포함)를 코드로 만드는 프로젝트입니다.
 영상마다 악보(`scenes.json`)를 하나씩 두고, 그림과 소리를 만드는 코드는 모든 영상이 함께 씁니다.
 
 ## 영상 목록
@@ -8,6 +8,7 @@
 | 이름 | 주제 | 물체 | 길이 |
 |---|---|---|---|
 | `coffee` | 커피 한 잔의 휴식 | 커피콩 | 16박자, 8.5초 |
+| `coffee-ad` | 원두 70알 (스틸 확인 중, 음악 없음) | 커피콩 70알 | 36박자, 19.2초 |
 
 ## 준비
 
@@ -44,6 +45,8 @@ npm run timeline -- coffee
 3. 새 물체가 필요하면 `web/object.js`에 함수를 만들고 `SHAPES`에 이름을 추가합니다.
 4. `npm run stills`로 확인한 뒤 `npm run render`를 실행합니다.
 
+물체 하나가 튀는 것보다 복잡한 연출은 영상 폴더에 `scene.js`(그림)와 `score.js`(안무 시간표)를 만들어 자유롭게 짭니다. `videos/coffee-ad`를 참고하세요.
+
 ## scenes.json 읽는 법
 
 숫자는 대부분 **박자**이고 0부터 셉니다. 112.5BPM에서 1박자는 16프레임이라, 1/16박자 단위까지 쓸 수 있습니다.
@@ -56,6 +59,10 @@ npm run timeline -- coffee
 | `motion.landings` | 바닥에 닿는 박자 |
 | `motion.jumps` | 바닥에서 쉬다가 뛰는 박자(`beat`)와 도는 바퀴 수(`spin`, 정수) |
 | `motion.topHeight` | 가장 높이 뜨는 높이 (공 지름의 몇 배인지) |
+| `scene` | `custom`이면 영상 폴더의 `scene.js`로 연출합니다 |
+| `font` | `pretendard`를 적으면 광고용 글자 모양을 씁니다 |
+| `stills` | 미리 볼 주요 장면의 박자 |
+| `story` | `score.js`가 읽는 이 영상만의 안무 |
 | `captions` | 자막 줄 목록. 줄마다 아래 세 가지를 적습니다 |
 | `in` | 연하게 나타나기 시작하는 박자와 끝나는 박자 |
 | `words` | 단어(`text`)와 진해지는 박자(`beat`) |
@@ -67,7 +74,7 @@ npm run timeline -- coffee
 ## 폴더 구조
 
 ```
-videos/이름/scenes.json   영상마다 하나씩 있는 악보
+videos/이름/scenes.json   영상마다 하나씩 있는 악보 (필요하면 scene.js, score.js 추가)
 scripts/                  박자 계산, 스틸 촬영, 전체 렌더링
 web/                      3D 무대, 물체, 움직임, 자막
 audio/                    소리 합성

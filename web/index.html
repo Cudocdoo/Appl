@@ -3,13 +3,22 @@
 <meta charset="utf-8">
 <title>beat-shorts</title>
 <link rel="stylesheet" href="/node_modules/@fontsource/noto-sans-kr/500.css">
+<link rel="stylesheet" href="/node_modules/pretendard/dist/web/static/pretendard.css">
 <style>
 html,body{margin:0;background:#fff;overflow:hidden}
 canvas{display:block}
 .caption{
-  position:absolute; left:50%; top:1420px; transform:translate(-50%,-50%);
+  position:absolute; left:50%; top:var(--caption-top, 1420px); transform:translate(-50%,-50%);
   display:flex; gap:.32em; white-space:nowrap;
   font:500 46px/1 "Noto Sans KR"; letter-spacing:-.01em; color:#1a1a1a;
+}
+/* 광고용 글자: 획이 고른 Pretendard를 조금 굵고 촘촘하게 */
+.pretendard .caption{ font:600 50px/1.2 "Pretendard"; letter-spacing:-.025em; gap:.24em; color:#1d1d1f }
+.pretendard .caption.sub{ font-size:30px; font-weight:500; letter-spacing:-.01em; color:#6e6e73; margin-top:66px }
+.pretendard .caption.title{ font-size:68px; letter-spacing:-.035em }
+.counter{
+  position:absolute; left:50%; top:560px; opacity:0;
+  font:600 60px/1 "Pretendard"; letter-spacing:-.03em; font-variant-numeric:tabular-nums; color:#1d1d1f;
 }
 </style>
 <script type="importmap">

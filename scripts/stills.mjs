@@ -12,6 +12,8 @@ if (asked.some((n) => !Number.isInteger(n))) throw new Error('프레임 번호�
 const lastJump = tl.hops.filter((h) => h.isJump).at(-1);
 const shots = asked.length
   ? asked.map((f) => [`frame-${f}`, f])
+  : tl.stills
+  ? tl.stills.map((f, i) => [`scene-${i + 1}`, f])
   : [
       ['start', 0],
       ...tl.captions.flatMap((c, i) => c.words.map((w, j) => [`caption-${i + 1}-${j + 1}`, w.frame + 6])),

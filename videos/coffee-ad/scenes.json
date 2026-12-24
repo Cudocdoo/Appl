@@ -1,0 +1,41 @@
+{
+  "bpm": 112.5, "fps": 30, "width": 1080, "height": 1920,
+  "beats": 36,
+  "scene": "custom",
+  "font": "pretendard",
+  "stills": [2.875, 10.5, 14.75, 18.25, 20.875, 24.75, 32],
+  "object": { "type": "bean", "color": "#54290f" },
+  "motion": {
+    "topHeight": 4.1,
+    "landings": [1, 2.5, 3.5, 4, 28, 29.5, 30.5, 31],
+    "jumps": [
+      { "beat": 4.5, "exit": true },
+      { "beat": 34.5, "spin": 1 }
+    ]
+  },
+  "story": {
+    "beans": 70,
+    "build": [7, 14],
+    "lastBean": 15.5,
+    "sweep": [16, 19],
+    "morph": [20, 21.75],
+    "minutes": [22.5, 23, 23.5, 24, 24.5],
+    "collapse": 26.5
+  },
+  "captions": [
+    { "in": [35.25, 36], "out": [5.5, 6.25],
+      "words": [{ "text": "잠깐", "beat": 1 }, { "text": "쉬어도", "beat": 2.5 }, { "text": "괜찮아.", "beat": 3.5 }] },
+    { "in": [7, 7.75], "out": [14.75, 15.25],
+      "words": [{ "text": "한 알씩,", "beat": 8 }, { "text": "천천히,", "beat": 10 }, { "text": "가득.", "beat": 12 }] },
+    { "in": [15.5, 16], "out": [19.5, 20],
+      "words": [{ "text": "커피 한 잔,", "beat": 16 }, { "text": "원두 70알.", "beat": 17 }] },
+    { "style": "sub", "in": [17, 17.5], "out": [19.5, 20],
+      "words": [{ "text": "원두 10g · 한 알 약 0.14g 기준", "beat": 17.5 }] },
+    { "in": [21.25, 22], "out": [26.25, 26.75],
+      "words": [{ "text": "5분이면", "beat": 22.5 }, { "text": "충분합니다.", "beat": 24.5 }] },
+    { "style": "title", "in": [27.75, 28], "out": [34.5, 35.25],
+      "words": [{ "text": "커피 한 잔의 휴식", "beat": 28 }] },
+    { "style": "sub", "in": [29, 29.5], "out": [34.5, 35.25],
+      "words": [{ "text": "마지막 한 알까지, 천천히.", "beat": 29.5 }] }
+  ]
+}

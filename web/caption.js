@@ -14,7 +14,7 @@ export function wordOpacity(wordFrame, frame, caption, totalFrames) {
 
 async function createLine(caption, tl) {
   const line = document.createElement('div');
-  line.className = 'caption';
+  line.className = `caption ${caption.style ?? ''}`;
   const spans = caption.words.map((word) => {
     const span = document.createElement('span');
     span.textContent = word.text;
@@ -24,7 +24,7 @@ async function createLine(caption, tl) {
   document.body.append(line);
 
   // 글꼴이 다 도착한 뒤에 찍어야 첫 장만 다른 글꼴로 나오는 사고가 없다.
-  const faces = await document.fonts.load('500 46px "Noto Sans KR"', line.textContent);
+  const faces = await document.fonts.load(tl.font === 'pretendard' ? '600 50px "Pretendard"' : '500 46px "Noto Sans KR"', line.textContent);
   if (faces.length === 0) throw new Error('자막 글꼴을 불러오지 못했어요. npm install을 해주세요.');
   if (line.scrollWidth > tl.width * 0.8) throw new Error('자막이 너무 길어요. 한 줄에 들어가게 줄여주세요.');
 
@@ -34,6 +34,7 @@ async function createLine(caption, tl) {
 }
 
 export async function createCaptions(tl) {
+  if (tl.font) document.body.classList.add(tl.font);
   const lines = await Promise.all(tl.captions.map((caption) => createLine(caption, tl)));
   return (frame) => lines.forEach((show) => show(frame));
 }
