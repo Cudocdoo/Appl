@@ -240,7 +240,44 @@ def tub(sr, rng, pitch="G2", **_):
     return _soften_edges(0.75 * tone + 0.22 * knock, sr)
 
 
-STORY = {f.__name__: f for f in [pluck, clack, tick, whoosh, low, snaps, knock, boing, bell, glug, slosh, rip, crunch, click, tub]}
+def strike(sr, rng, **_):
+    """쇠망치로 바위를 치는 '땅': 짧은 쇳소리 아래에 돌의 둔한 울림이 깔린다."""
+    t = _time(0.5, sr)
+    steel = sum(
+        level * np.sin(2 * np.pi * hz * t) * np.exp(-t * decay)
+        for hz, level, decay in [(1180, 0.5, 26), (2470, 0.42, 34), (3890, 0.25, 55), (5630, 0.12, 90)]
+    )
+    stone = 0.9 * _sweep(t, 230, 95, 50) * np.exp(-t * 24) + 0.4 * np.sin(2 * np.pi * 510 * t) * np.exp(-t * 60)
+    touch = _band(rng.standard_normal(t.size), 1200, 7000, sr) * np.exp(-t * 260)
+    return _soften_edges(0.5 * steel + stone + 0.22 * touch, sr)
+
+
+def split(sr, rng, **_):
+    """바위가 갈라지는 '쩍': 큰 파열음 뒤로 잔금이 이어지고, 무거운 두 쪽이 낮게 울린다."""
+    t = _time(1.3, sr)
+    out = 1.0 * _sweep(t, 150, 42, 14) * np.exp(-t * 5)
+    out += 0.55 * _band(rng.standard_normal(t.size), 350, 3500, sr) * np.exp(-t * 32)
+    out += 0.12 * _band(rng.standard_normal(t.size), 120, 700, sr) * np.exp(-t * 6)
+    for i in range(26):  # 잔금: 처음엔 촘촘하고 점점 뜸해진다
+        n = round((0.012 + 0.6 * (i / 26) ** 1.8 + rng.uniform(0, 0.012)) * sr)
+        b = np.arange(min(t.size - n, round(0.05 * sr))) / sr
+        snap_noise = rng.standard_normal(b.size) + 1.5 * np.sin(2 * np.pi * rng.uniform(500, 2200) * b)
+        out[n : n + b.size] += 0.38 * (1 - i / 28) * snap_noise * np.exp(-b * 190)
+    return _soften_edges(out, sr)
+
+
+def grit(sr, rng, seconds=1.5, grains=40, **_):
+    """돌가루가 흘러내리는 '사르르': 아주 작은 알갱이 소리가 드문드문해진다."""
+    t = _time(seconds, sr)
+    out = np.zeros_like(t)
+    for i in range(grains):
+        n = round((seconds - 0.05) * (i / grains) ** 1.7 * sr)
+        b = np.arange(min(t.size - n, round(0.02 * sr))) / sr
+        out[n : n + b.size] += rng.uniform(0.2, 1) * (1 - 0.7 * i / grains) * np.sin(2 * np.pi * rng.uniform(2200, 6500) * b) * np.exp(-b * 420)
+    return _soften_edges(0.3 * out, sr)
+
+
+STORY = {f.__name__: f for f in [pluck, clack, tick, whoosh, low, snaps, knock, boing, bell, glug, slosh, rip, crunch, click, tub, strike, split, grit]}
 
 
 def room(track, sr, amount, seconds=0.5):
