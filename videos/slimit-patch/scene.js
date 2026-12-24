@@ -177,9 +177,10 @@ export async function createScene({ scene, tl }) {
     const air = height > 0.6 ? 16 : height > 0.3 ? 14 : 10, p = (f - frame + air) / air;
     return p > 0 && p < 1 ? Math.max(up, height * 4 * p * (1 - p)) : up;
   }, 0);
-  const spring = (t, power) => (t < 0 || t > 40 ? 0 : power * Math.exp(-t / 3.2) * Math.cos(t * 0.75));
+  // 눌리는 순간을 반 프레임 당겨 프레임과 프레임 사이에 둔다. 한 장 안에서 눌리면 눈이 두 겹으로 찍힌다
+  const spring = (since, power) => { const t = since + 0.5; return t < 0 || t > 40 ? 0 : power * Math.exp(-t / 3.2) * Math.cos(t * 0.75); };
   const landings = (name) => s.hops.filter((h) => h.who === name || h.who === 'all').map((h) => [h.frame, 0.05 + 0.08 * h.height]);
-  const dollHits = [...landings('doll'), [0, 0.11], [s.stick, 0.1], ...s.notes.map((n) => [n, 0.025])];
+  const dollHits = [...landings('doll'), [0, 0.114], [s.stick, 0.1], ...s.notes.map((n) => [n, 0.025])];
   const packHits = [...landings('box'), [s.box, 0.1]];
   const squashAt = (hits, f) => hits.reduce((sum, [at, power]) => sum + spring(f - at, power), 0);
   const placeAt = (f) => s.moves.reduce((x, m) => mix(x, m.x, smooth((f - m.from) / (m.to - m.from))), 0);
@@ -265,7 +266,7 @@ export async function createScene({ scene, tl }) {
       g.visible = p > 0 && out < 1;
       g.position.set(x + side * 2.6 * (1 - p) + side * 3.4 * clamp(out) ** 2, 1.5 * 4 * p * (1 - p) * 0.6 + (f > land ? hopAt(f, 'props') : 0) + 0.4 * clamp(out), 0.1);
       const squash = spring(f - land, 0.12) + squashAt(landings('props'), f);
-      g.scale.set(0.9, 0.9 * (1 - (f >= land ? squash : 0)), 0.9);
+      g.scale.set(0.9, 0.9 * (1 - squash), 0.9);
       g.rotation.set(0, yaw, side * (-0.5 * (1 - p) - 0.4 * clamp(out)));
     }
     for (const g of [pack, ...props.map((p) => p.g)]) { const near = g.position.y < 3.2; g.traverse((o) => { if (o.isMesh) o.castShadow = near && !o.material.map; }); }
