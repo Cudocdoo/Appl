@@ -293,7 +293,19 @@ def shaker(sr, rng, **_):
     return _soften_edges(0.3 * _band(rng.standard_normal(t.size), 4500, 10000, sr) * shape, sr)
 
 
-STORY = {f.__name__: f for f in [pluck, clack, tick, whoosh, low, snaps, knock, boing, bell, glug, slosh, rip, crunch, click, tub, strike, split, grit, kick, shaker]}
+def sizzle(sr, rng, seconds=1.5, **_):
+    """팬 위에서 굽는 '치이익': 고운 김 소리 위로 기름방울이 톡톡 튄다."""
+    t = _time(seconds, sr)
+    p = t / seconds
+    out = 0.09 * _band(rng.standard_normal(t.size), 3500, 9000, sr) * (0.8 + 0.2 * np.sin(2 * np.pi * 13 * t))
+    for _i in range(round(38 * seconds)):
+        n = round(rng.uniform(0, seconds - 0.03) * sr)
+        b = np.arange(min(t.size - n, round(0.012 * sr))) / sr
+        out[n : n + b.size] += rng.uniform(0.08, 0.35) * np.sin(2 * np.pi * rng.uniform(2500, 6500) * b) * np.exp(-b * 600)
+    return _soften_edges(out * np.clip(p / 0.08, 0, 1) * np.clip((1 - p) / 0.35, 0, 1), sr)
+
+
+STORY = {f.__name__: f for f in [pluck, clack, tick, whoosh, low, snaps, knock, boing, bell, glug, slosh, rip, crunch, click, tub, strike, split, grit, kick, shaker, sizzle]}
 
 
 def room(track, sr, amount, seconds=0.5):
