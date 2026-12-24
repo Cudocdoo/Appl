@@ -1,0 +1,57 @@
+// 전체 공정: 시간표 → 소리 → 그림 → MP4
+import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { mkdir, rm } from 'node:fs/promises';
+import { availableParallelism } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { buildTimeline } from './timeline.mjs';
+import { openStudio } from './studio.mjs';
+
+process.chdir(fileURLToPath(new URL('../', import.meta.url)));
+
+const run = (cmd, args) => new Promise((ok, fail) => {
+  spawn(cmd, args, { stdio: 'inherit' })
+    .on('error', (e) => fail(new Error(`${cmd}을(를) 실행할 수 없어요: ${e.message}`)))
+    .on('close', (code) => (code === 0 ? ok() : fail(new Error(`${cmd} 실패 (코드 ${code})`))));
+});
+
+const started = performance.now();
+const tl = await buildTimeline();
+
+console.log('1/3 소리 만들기');
+const python = ['.venv/bin/python', '.venv/Scripts/python.exe'].find((p) => existsSync(p)) ?? 'python3';
+await run(python, ['audio/make_audio.py']);
+
+console.log(`2/3 그림 ${tl.totalFrames}장 찍기`);
+await rm('out/frames', { recursive: true, force: true }); // 지난번 그림이 섞이지 않게
+await mkdir('out/frames', { recursive: true });
+const workers = Math.min(4, availableParallelism());
+let next = 0;
+let done = 0;
+// 촬영팀 여러 개가 "다음 번호표"를 뽑아 가며 나눠 찍는다.
+await Promise.all(Array.from({ length: workers }, async () => {
+  const studio = await openStudio(tl);
+  try {
+    while (next < tl.totalFrames) {
+      const frame = next++;
+      await studio.shoot(frame, `out/frames/${String(frame).padStart(5, '0')}.png`);
+      if (++done % 16 === 0 || done === tl.totalFrames) console.log(`  ${done}/${tl.totalFrames}`);
+    }
+  } finally {
+    await studio.close();
+  }
+}));
+
+console.log('3/3 MP4로 합치기');
+await run('ffmpeg', [
+  '-v', 'error', '-y',
+  '-framerate', String(tl.fps), '-i', 'out/frames/%05d.png',
+  '-i', 'out/audio.wav',
+  '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p',
+  '-c:v', 'libx264', '-crf', '16', '-preset', 'slow',
+  '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
+  '-c:a', 'aac', '-b:a', '192k',
+  '-frames:v', String(tl.totalFrames), '-movflags', '+faststart',
+  'out/beat-shorts.mp4',
+]);
+console.log(`완성: out/beat-shorts.mp4  (${Math.round((performance.now() - started) / 1000)}초 걸림)`);

@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "timeline": "node scripts/timeline.mjs",
-    "stills": "node scripts/stills.mjs"
+    "stills": "node scripts/stills.mjs",
+    "render": "node scripts/render.mjs"
   },
   "dependencies": {
     "playwright": "1.63.0",

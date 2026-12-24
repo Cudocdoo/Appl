@@ -2,13 +2,17 @@
 
 박자에 맞춰 움직이는 미니멀 세로 쇼츠(1080x1920, 30fps)를 코드로 만드는 프로젝트입니다.
 
-> 진행 상황: 2단계(공 튀기기) 중 **스틸 촬영**까지 됩니다. 소리와 MP4 만들기는 아직 없습니다.
+> 진행 상황: 2단계(공 튀기기) 완성. 소리가 있는 3.2초 MP4가 나옵니다. 자막과 배경 음악은 다음 단계입니다.
 
 ## 준비
+
+Node.js, Python 3, ffmpeg가 먼저 설치되어 있어야 합니다.
 
 ```bash
 npm install
 npx playwright install chromium   # 촬영용 브라우저 (컴퓨터마다 처음 한 번)
+python3 -m venv .venv            # 이 프로젝트 전용 Python 공간
+.venv/bin/pip install -r requirements.txt   # Windows: .venv\Scripts\pip
 ```
 
 ## 주요 장면 미리 보기
@@ -19,6 +23,14 @@ npm run stills -- 0 72   # 원하는 프레임 번호만
 ```
 
 결과는 `out/stills/`에 저장됩니다.
+
+## 영상 만들기
+
+```bash
+npm run render
+```
+
+소리, 그림 96장, MP4를 차례로 만들어 `out/beat-shorts.mp4`에 저장합니다.
 
 ## 박자 고치기
 
