@@ -334,14 +334,21 @@ export async function createScene({ scene, camera, tl }) {
   const [from, to] = s.labels;
   const notes = [
     [s.guests[0], '카카오톡', '톡톡박사', -1.08], [from, '1532-1000', 'SKT 에이닷올', 0], [s.guests[1], 'TV', 'KT 이음큐브', 1.1],
-  ].flatMap(([at, big, small, x]) => [[note(big, 540 + x * 190, 1222, 32, 600, '#1d1d1f'), at], [note(small, 540 + x * 190, 1260, 26, 500, '#6e6e73'), at]]);
-  notes.push([note('개인이 만든 소개 영상입니다', 540, 1446, 30, 500, '#6e6e73'), from], [note('출처: 정책브리핑, 2026년 12월 기준', 540, 1488, 26, 500, '#6e6e73'), from]);
+  ].flatMap(([at, big, small, x]) => [[note(big, 540 + x * 190, 1222, 40, 600, '#1d1d1f'), at], [note(small, 540 + x * 190, 1267, 32, 500, '#6e6e73'), at]]);
+  notes.push([note('개인이 만든 소개 영상입니다', 540, 1482, 34, 500, '#6e6e73'), from], [note('출처: 정책브리핑, 2026년 12월 기준', 540, 1528, 28, 500, '#6e6e73'), from]);
   notes.forEach(([d]) => { d.style.top = `${parseFloat(d.style.top) + lineLevel(from)}px`; });
   let lines;
   function overlay(frame) {
     if (!lines) { // 공용 자막 줄을 그 줄이 나오는 장면의 높이에 놓는다
       lines = [...document.querySelectorAll('.caption')];
-      lines.forEach((line, i) => { line.style.top = `${look.captionTop + lineLevel(tl.captions[i].words[0].frame)}px`; });
+      lines.forEach((line, i) => {
+        // 휴대폰에서 잘 읽히도록 이 영상만 글자를 키운다
+        const { style } = tl.captions[i];
+        line.style.fontSize = `${{ title: 84, sub: 34 }[style] ?? 64}px`;
+        if (style === 'sub') line.style.marginTop = '78px';
+        // 마지막 줄은 위의 서비스 이름과 붙지 않게 조금 내린다
+        line.style.top = `${look.captionTop + (i === lines.length - 1 ? 26 : 0) + lineLevel(tl.captions[i].words[0].frame)}px`;
+      });
     }
     const f = ((frame % N) + N) % N;
     notes.forEach(([d, at]) => { d.style.opacity = smooth((f - at + 1) / 6) * (1 - smooth((f - to) / 8)); });
