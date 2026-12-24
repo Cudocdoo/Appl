@@ -147,7 +147,27 @@ def knock(sr, rng, pitch="E5", **_):
     return wood(sr, pitch)
 
 
-STORY = {f.__name__: f for f in [pluck, clack, tick, whoosh, low, snaps, knock]}
+def boing(sr, rng, pitch="C3", seconds=0.55, **_):
+    """물렁한 바닥에 닿는 '뿌웅': 눌리며 낮아졌다가 튕기며 올라가고, 끝이 출렁인다."""
+    t = _time(seconds, sr)
+    bend = -5 * np.exp(-((t / 0.035) ** 2)) + 7 * (1 - np.exp(-t * 7)) + 0.7 * np.sin(2 * np.pi * 11 * t) * np.exp(-t * 5)
+    phase = 2 * np.pi * np.cumsum(note_hz(pitch) * 2 ** (bend / 12)) / sr
+    tone = np.sin(phase) + 0.4 * np.sin(2 * phase) * np.exp(-t * 9) + 0.2 * np.sin(3 * phase) * np.exp(-t * 16)
+    return _soften_edges(0.5 * tone * np.exp(-t * 7), sr)
+
+
+def bell(sr, rng, pitch="E6", seconds=0.35, **_):
+    """작은 쇠 종을 한 번 치는 소리. 정수배가 아닌 높은 음들이 섞여 쇳소리가 난다."""
+    t = _time(seconds, sr)
+    hz = note_hz(pitch)
+    tone = sum(
+        level * np.sin(2 * np.pi * hz * n * t) * np.exp(-t * decay)
+        for n, level, decay in [(1, 1.0, 14), (1.51, 0.45, 18), (2.32, 0.4, 26), (3.1, 0.2, 45)]
+    )
+    return _soften_edges(0.35 * tone, sr)
+
+
+STORY = {f.__name__: f for f in [pluck, clack, tick, whoosh, low, snaps, knock, boing, bell]}
 
 
 def room(track, sr, amount, seconds=0.5):
