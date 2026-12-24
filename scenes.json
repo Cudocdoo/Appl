@@ -4,7 +4,7 @@
   "width": 1080,
   "height": 1920,
   "beats": 6,
-  "object": { "color": "#ff5a36" },
+  "object": { "type": "bean", "color": "#54290f" },
   "motion": {
     "landings": [1, 2.5, 3.5, 4],
     "jump": 4.5,

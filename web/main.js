@@ -1,8 +1,9 @@
-// 가상 촬영장: 흰 무대, 공 하나, 조명, 카메라.
+// 가상 촬영장: 흰 무대, 물체 하나, 조명, 카메라.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { ballAt } from '/web/motion.js';
+import { createObject } from '/web/object.js';
 import { createCaption } from '/web/caption.js';
 
 const tl = await (await fetch('/out/timeline.json')).json();
@@ -23,7 +24,7 @@ scene.background = new THREE.Color('#ffffff');
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.75;
 
-// 공의 지름이 1. 화면 폭이 6이 되게 카메라를 놓아 공이 폭의 1/6이 된다.
+// 물체의 폭이 약 1. 화면 폭이 6이 되게 카메라를 놓아 물체가 폭의 1/6이 된다.
 const VIEW_WIDTH = 6;
 const viewHeight = VIEW_WIDTH * H / W;
 const FOV = 20;
@@ -34,12 +35,8 @@ const target = new THREE.Vector3(0, 1.75, 0);
 camera.position.set(0, target.y + distance * Math.sin(pitch), distance * Math.cos(pitch));
 camera.lookAt(target);
 
-const ball = new THREE.Mesh(
-  new THREE.SphereGeometry(0.5, 96, 64),
-  new THREE.MeshPhysicalMaterial({ color: tl.object.color, roughness: 0.5, clearcoat: 0.25, clearcoatRoughness: 0.35 }),
-);
-ball.castShadow = true;
-scene.add(ball);
+const object = createObject(tl.object);
+scene.add(object);
 
 // 바닥은 그림자만 보이는 투명판이라 배경이 완전한 흰색으로 남는다.
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.42 }));
@@ -90,8 +87,8 @@ window.renderFrame = (frame) => {
   for (let i = 0; i < SAMPLES; i++) {
     // 시간을 조금씩 옮긴다 → 모션 블러
     const { height, scaleY, scaleXZ } = ballAt(frame + ((i + 0.5) / SAMPLES - 0.5) * SHUTTER, tl);
-    ball.scale.set(scaleXZ, scaleY, scaleXZ);
-    ball.position.y = height + 0.5 * scaleY;
+    object.scale.set(scaleXZ, scaleY, scaleXZ);
+    object.position.y = height;
 
     // 조명 위치를 조금씩 옮긴다 → 부드러운 그림자
     const r = LIGHT_SIZE * spread(i, 0.7548777) ** 0.8;

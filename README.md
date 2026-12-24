@@ -42,6 +42,7 @@ npm run render
 | `motion.landings` | 공이 바닥에 닿는 박자 |
 | `motion.jump` | 크게 튀어 올라 다음 바퀴로 이어지는 박자 |
 | `motion.topHeight` | 가장 높이 뜨는 높이 (공 지름의 몇 배인지) |
-| `object.color` | 공 색깔 |
+| `object.type` | 물체 종류: `bean`(커피콩), `ball`(공) |
+| `object.color` | 물체 색깔 |
 | `caption.words` | 자막 단어(`text`)와 진해지는 박자(`beat`) |
 | `caption.fadeOut` | 자막이 다시 연해지기 시작하는 박자와 끝나는 박자 |
