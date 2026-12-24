@@ -198,7 +198,7 @@ export function createScene({ scene, camera, tl }) {
       group.add(mesh);
     }
     rock.add(group);
-    return { group, side, center };
+    return { group, side, center, name };
   });
 
   const hammer = createHammer();
@@ -208,6 +208,7 @@ export function createScene({ scene, camera, tl }) {
   const chips = [];
   const burst = (frame, count, power) => { for (let i = 0; i < count; i++) chips.push({ frame, power, id: chips.length }); };
   s.blows.forEach((b) => burst(b.frame, 9, 0.8));
+  s.bob.forEach((b) => burst(b, 6, 0.45)); // 아무 일 없는 듯해도 가루는 흘러내린다
   burst(s.crack, 70, 1.25);
   const dust = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: '#a19f9b', roughness: 1 }), chips.length);
   dust.castShadow = true;
@@ -222,7 +223,8 @@ export function createScene({ scene, camera, tl }) {
     if (f >= s.crack - FALL) return HIGH * (1 - ((f - s.crack + FALL) / FALL) ** 2.2);
     if (f >= LAST) { // 튕겨 오른 채 멈췄다가, 천천히 다시 올라간다
       const rest = 0.3 * (1 - Math.exp(-(f - LAST) / 4));
-      return mix(rest, HIGH, smooth(during(f, s.raise)));
+      const nod = s.bob.reduce((sum, b) => sum + 0.13 * Math.exp(-(((f - b) / 3) ** 2)), 0); // 박자마다 까딱
+      return mix(rest - nod, HIGH, smooth(during(f, s.raise)));
     }
     const next = hits.find((h) => h > f);
     const from = hits.filter((h) => h <= f).at(-1);
@@ -246,6 +248,23 @@ export function createScene({ scene, camera, tl }) {
     sun.shadow.mapSize.set(2048, 2048);
   }
 
+  // 박자에 "닿도록" 거꾸로 계산해 미리 뛰어오른다. 위로 뜬 높이와, 닿은 뒤의 흔들림을 돌려준다.
+  const HOP = 10; // 떠 있는 프레임 수
+  function hopAt(f, name) {
+    let up = 0, shake = 0;
+    for (const { frame: land, who, height } of s.hops) {
+      if (who !== name && who !== 'both') continue;
+      const air = Math.min(HOP + 8 * (height > 0.5), 16);
+      const p = (f - land + air) / air;
+      if (p > 0 && p < 1) up = Math.max(up, height * 4 * p * (1 - p));
+      if (f >= land && f < land + 14) shake += height * 0.16 * Math.exp((land - f) / 3.5) * Math.sin((f - land) * 0.9);
+    }
+    return { up, shake };
+  }
+  const beatGlow = (f) => { const b = s.pulse.filter((x) => x <= f).at(-1); return b === undefined ? 0 : 0.6 * Math.exp((b - f) / 6); };
+  // 앞 단계에서 다음 단계로 박자마다 한 칸씩 켜진다
+  const lightAt = (f) => s.light.reduce((sum, b) => sum + smooth((f - b + 3) / 6), 0) / s.light.length;
+
   function update(frame) {
     if (!sun) widenShadow();
     const f = ((frame % N) + N) % N;
@@ -262,12 +281,13 @@ export function createScene({ scene, camera, tl }) {
     const snap = split ? 0.09 * (1 - Math.exp(-t / 1.2)) : 0;           // 쩍: 순간적으로 벌어지고
     const open = split ? smooth(during(f, s.open)) : 0;                 // 천천히 돌아서며 속을 보여준다
     const part = split ? clamp(during(f, s.part)) ** 2.2 : 0;           // 좌우로 물러난다
-    for (const { group, side, center } of sides) {
+    for (const { group, side, center, name } of sides) {
+      const { up, shake } = split ? hopAt(f, name) : { up: 0, shake: 0 };
       group.position.x = center + side * (snap + 0.78 * open + 7.8 * part);
       group.position.z = -0.1 * open;
       group.rotation.y = side * 1.12 * open;
-      group.rotation.z = split ? -side * 0.05 * Math.exp(-t / 9) * Math.sin(t * 0.45) : 0;
-      group.position.y = Math.abs(group.rotation.z) * 0.5 - 0.045; // 바닥에 살짝 묻어 떠 보이지 않게 한다
+      group.rotation.z = split ? -side * 0.05 * Math.exp(-t / 9) * Math.sin(t * 0.45) + side * shake : 0;
+      group.position.y = Math.abs(group.rotation.z) * 0.5 + up - 0.045; // 바닥에 살짝 묻어 떠 보이지 않게 한다
     }
     const lastHit = hits.filter((h) => h <= f).at(-1);
     rock.position.y = lastHit !== undefined && !split && !fresh ? -0.018 * Math.exp(-(f - lastHit) / 2) : 0;
@@ -275,8 +295,8 @@ export function createScene({ scene, camera, tl }) {
       const left = s.drop - f, T = s.drop - s.part[1];
       rock.position.y = left > 0 ? 14 * (1 - (1 - left / T) ** 2) : 0.05 * Math.abs(Math.sin((f - s.drop) * 0.6)) * Math.exp((s.drop - f) / 2.6);
     }
-    lit.lit.value = split ? clamp(during(f, s.light)) : 0;
-    lit.glow.value = split ? smooth(during(f, s.glow)) : 0;
+    lit.lit.value = split ? lightAt(f) : 0;
+    lit.glow.value = split ? smooth(during(f, s.glow)) * (0.8 + beatGlow(f)) : 0;
 
     // 부스러기
     chips.forEach(({ frame: start, power, id }, i) => {
