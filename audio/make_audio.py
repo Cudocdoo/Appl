@@ -65,15 +65,29 @@ def main():
     # 3) 이야기 소리: 영상의 score.js가 직접 적은 소리들
     if tl.get("sounds"):
         story = np.zeros((total, 2))
+        front = np.zeros((total, 2))  # 비켜서지 않는 소리 (pump를 켠 영상만)
+        pump = tl.get("story", {}).get("pump")
         for cue in tl["sounds"]:
             options = {k: v for k, v in cue.items() if k not in ("frame", "kind", "gain", "pan")}
             sound = sounds.STORY[cue["kind"]](sr, rng, **options)
-            place(story, cue.get("gain", 1) * sound, cue["frame"], cue.get("pan", 0))
+            track = front if pump and cue["kind"] in pump["front"] else story
+            place(track, cue.get("gain", 1) * sound, cue["frame"], cue.get("pan", 0))
+        if pump:
+            # 사이드체인: 킥이 칠 때마다 나머지 소리가 잠깐 비켜섰다 돌아온다. 그래서 킥이 또렷하고 음악이 출렁인다.
+            duck = np.ones(total)
+            t = np.arange(round(0.3 * sr)) / sr
+            for cue in tl["sounds"]:
+                if cue["kind"] == pump["by"]:
+                    where = (cue["frame"] * per_frame + np.arange(t.size)) % total
+                    depth = pump["depth"] * min(1, cue.get("gain", 1))
+                    duck[where] = np.minimum(duck[where], 1 - depth * np.clip(t / 0.003, 0, 1) * np.clip(1 - t / 0.24, 0, 1) ** 1.3)
+            story = story * duck[:, None] + front
         mix = sounds.room(mix + story, sr, 0.16)
 
     # 튀어나온 꼭대기만 둥글게 눌러(tanh) 전체를 더 크게 들리게 하고, 최고점은 80%로 맞춘다.
     mix = np.tanh(tl.get("drive", 2.0) * mix / np.max(np.abs(mix)))
     mix *= 0.8 / np.max(np.abs(mix))
+    mix *= (tl.get("story", {}).get("pump") or {}).get("level", 1)
     wavfile.write(OUT / "audio.wav", sr, np.round(mix * 32767).astype(np.int16))
     print(f"out/{VIDEO}/audio.wav  ({total / sr:.2f}초)")
 
