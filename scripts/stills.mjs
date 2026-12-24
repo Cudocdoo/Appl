@@ -4,13 +4,17 @@ import { buildTimeline } from './timeline.mjs';
 import { openStudio } from './studio.mjs';
 
 const tl = await buildTimeline();
-const [first, second] = tl.hits.map((h) => h.frame);
 const asked = process.argv.slice(2).map(Number);
 if (asked.some((n) => !Number.isInteger(n))) throw new Error('프레임 번호는 정수로 적어주세요.');
+// 기본: 첫 장면, 자막 단어가 진해진 순간들, 마지막 점프 직전의 정적
+const lastJump = tl.hops.filter((h) => h.isJump).at(-1);
 const shots = asked.length
   ? asked.map((f) => [`frame-${f}`, f])
-  : [['1-fall', first - 5], ['2-hit', first], ['3-bounce', Math.round((first + second) / 2)],
-    ...(tl.caption?.words ?? []).map((w, i) => [`caption-${i + 1}`, w.frame + 6])];
+  : [
+      ['start', 0],
+      ...tl.captions.flatMap((c, i) => c.words.map((w, j) => [`caption-${i + 1}-${j + 1}`, w.frame + 6])),
+      ...(lastJump ? [['silence', lastJump.start - 8]] : []),
+    ];
 
 await mkdir('out/stills', { recursive: true });
 const studio = await openStudio(tl);

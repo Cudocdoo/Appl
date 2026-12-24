@@ -16,47 +16,52 @@ export async function buildTimeline() {
     return Math.round(frame);
   };
 
-  const { landings, jump, topHeight, spin = 0 } = s.motion;
-  if (!Number.isInteger(spin)) throw new Error('spin은 정수여야 착지할 때 원래 각도로 돌아와요.');
-  const order = [...landings, jump];
-  if (landings.length === 0 || order.some((b, i) => b < 0 || b >= s.beats || (i > 0 && b <= order[i - 1])))
-    throw new Error('landings와 jump는 0 이상, beats 미만이고 작은 순서여야 해요.');
-
   const totalFrames = toFrame(s.beats);
+  const { landings, jumps = [], topHeight } = s.motion;
   const land = landings.map(toFrame);
-  const jumpFrame = toFrame(jump);
+  if (land.length === 0 || land.some((f, i) => f < 0 || f >= totalFrames || (i > 0 && f <= land[i - 1])))
+    throw new Error('landings는 0 이상, beats 미만이고 작은 순서여야 해요.');
 
-  // 공중에 뜨는 구간들. 마지막 큰 점프는 영상 끝을 넘어 다음 바퀴의 첫 착지로 이어진다.
-  const spans = land.slice(1).map((end, i) => [land[i], end]);
-  spans.push([jumpFrame, land[0] + totalFrames]);
+  // 착지마다 다음 착지까지의 비행을 만든다. 마지막 비행은 영상 끝을 넘어 첫 착지로 이어진다.
+  // 그 사이에 jumps가 있으면 바닥에서 쉬다가 그 박자에 뛰고, 없으면 닿자마자 튄다.
+  const waiting = jumps.map((j) => ({ frame: toFrame(j.beat), spin: j.spin ?? 0, used: false }));
+  if (waiting.some((j) => !Number.isInteger(j.spin)))
+    throw new Error('spin은 정수여야 착지할 때 원래 각도로 돌아와요.');
+  const flights = land.map((from, i) => {
+    const end = land[i + 1] ?? land[0] + totalFrames;
+    const jump = waiting.find((j) => !j.used && j.frame > from && j.frame < Math.min(end, totalFrames));
+    if (jump) jump.used = true;
+    return { restFrom: from, start: jump?.frame ?? from, end, isJump: Boolean(jump), spin: jump?.spin ?? 0 };
+  });
+  if (waiting.some((j) => !j.used)) throw new Error('착지와 착지 사이에는 jump를 하나만 넣을 수 있어요.');
 
-  // 중력이 일정하면 높이는 "떠 있는 시간의 제곱"에 비례한다. 가장 긴 점프가 topHeight.
-  const longest = Math.max(...spans.map(([a, b]) => b - a));
-  const heightOf = (frames) => topHeight * (frames / longest) ** 2;
-  const hops = spans.map(([start, end]) => ({ start, end, height: heightOf(end - start) }));
+  // 중력이 일정하면 높이는 "떠 있는 시간의 제곱"에 비례한다. 가장 긴 비행이 topHeight.
+  const longest = Math.max(...flights.map((h) => h.end - h.start));
+  const hops = flights.map((h) => {
+    const strength = (h.end - h.start) / longest; // 0~1. 찌그러짐과 소리 크기에 함께 쓴다
+    return { ...h, strength, height: topHeight * strength ** 2 };
+  });
+  // 착지 세기는 바로 앞 비행이 길수록 세다. (첫 착지의 앞 비행은 마지막 비행)
+  const hits = land.map((frame, i) => ({ frame, strength: hops.at(i - 1).strength }));
 
-  // 착지 세기(0~1): 직전에 오래 떨어졌을수록 세다. 찌그러짐과 소리 크기에 함께 쓴다.
-  const hits = land.map((frame, i) => ({
-    frame,
-    strength: (i === 0 ? totalFrames + frame - jumpFrame : frame - land[i - 1]) / longest,
-  }));
-
-  let caption = null;
-  if (s.caption) {
-    const [fadeStart, fadeEnd] = s.caption.fadeOut;
-    if (!(fadeStart < fadeEnd && fadeEnd <= s.beats) || s.caption.words.some((w) => w.beat < 0 || w.beat >= fadeStart))
-      throw new Error('자막 단어는 fadeOut이 시작되기 전에 나오고, fadeOut은 beats 안에서 끝나야 해요.');
-    caption = {
-      words: s.caption.words.map((w) => ({ text: w.text, frame: toFrame(w.beat) })),
-      fadeStart: toFrame(fadeStart), fadeEnd: toFrame(fadeEnd),
+  // 자막은 원형 시계 위에서 in → words → out 순서로 진행된다. in이 앞 바퀴 끝에 있어도 된다.
+  const captions = (s.captions ?? []).map((c) => {
+    const caption = {
+      in: c.in.map(toFrame), out: c.out.map(toFrame),
+      words: c.words.map((w) => ({ text: w.text, frame: toFrame(w.beat) })),
     };
-  }
+    const order = [...caption.in, ...caption.words.map((w) => w.frame), ...caption.out]
+      .map((f) => (f - caption.in[0] + totalFrames) % totalFrames);
+    if (order.some((f, i) => i > 0 && f < order[i - 1]))
+      throw new Error(`자막 "${c.words.map((w) => w.text).join(' ')}"은 in → words → out 순서여야 해요.`);
+    return caption;
+  });
 
   const timeline = {
     fps: s.fps, width: s.width, height: s.height, bpm: s.bpm,
     framesPerBeat, totalFrames,
     sampleRate: SAMPLE_RATE, samplesPerFrame: SAMPLE_RATE / s.fps,
-    object: s.object, hits, jump: { frame: jumpFrame, spin }, hops, caption,
+    object: s.object, hits, hops, captions,
   };
   await mkdir(new URL('out/', ROOT), { recursive: true });
   await writeFile(new URL('out/timeline.json', ROOT), JSON.stringify(timeline, null, 2) + '\n');

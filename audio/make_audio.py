@@ -25,7 +25,9 @@ def main():
 
     for hit in tl["hits"]:
         place(sounds.landing(hit["strength"], sr, rng), hit["frame"])
-    place(sounds.jump(sr), tl["jump"]["frame"])
+    for hop in tl["hops"]:
+        if hop["isJump"]:
+            place(sounds.jump(sr) * hop["strength"], hop["start"])
 
     track *= 0.8 / np.max(np.abs(track))  # 가장 큰 소리를 80%로 맞춰 찢어지지 않게 한다
     pcm = np.round(track * 32767).astype(np.int16)

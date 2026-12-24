@@ -4,7 +4,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { ballAt } from '/web/motion.js';
 import { createObject } from '/web/object.js';
-import { createCaption } from '/web/caption.js';
+import { createCaptions } from '/web/caption.js';
 
 const tl = await (await fetch('/out/timeline.json')).json();
 const { width: W, height: H } = tl;
@@ -74,11 +74,11 @@ const showPass = new FullScreenQuad(new THREE.ShaderMaterial({
 // 골고루 흩어진 0~1 숫자. 진짜 무작위가 아니라서 매번 같은 그림이 나온다.
 const spread = (i, step) => (0.5 + i * step) % 1;
 
-const showCaption = await createCaption(tl);
+const showCaptions = await createCaptions(tl);
 
 // 촬영 로봇(Playwright)이 부르는 셔터 버튼.
 window.renderFrame = (frame) => {
-  showCaption(frame);
+  showCaptions(frame);
   renderer.setRenderTarget(sum);
   renderer.setClearColor(0x000000, 1);
   renderer.clear();
