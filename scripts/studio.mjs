@@ -8,7 +8,7 @@ import { chromium } from 'playwright';
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.woff2': 'font/woff2' };
 
-export async function openStudio({ width, height }) {
+export async function openStudio(video, { width, height }) {
   const server = createServer(async (req, res) => {
     try {
       const file = resolve(ROOT, '.' + decodeURIComponent(new URL(req.url, 'http://x').pathname));
@@ -28,7 +28,7 @@ export async function openStudio({ width, height }) {
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
     page.on('pageerror', (e) => console.error('[무대 오류]', e.message));
     page.on('console', (m) => { if (m.type() === 'error') console.error('[무대]', m.text()); });
-    await page.goto(`http://127.0.0.1:${server.address().port}/web/index.html`);
+    await page.goto(`http://127.0.0.1:${server.address().port}/web/index.html?video=${video}`);
     await page.waitForFunction(() => window.ready, null, { timeout: 60000 });
     return {
       close,

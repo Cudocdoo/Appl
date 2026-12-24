@@ -6,7 +6,8 @@ import { ballAt } from '/web/motion.js';
 import { createObject } from '/web/object.js';
 import { createCaptions } from '/web/caption.js';
 
-const tl = await (await fetch('/out/timeline.json')).json();
+const video = new URLSearchParams(location.search).get('video');
+const tl = await (await fetch(`/out/${video}/timeline.json`)).json();
 const { width: W, height: H } = tl;
 
 const SAMPLES = 48;       // 한 장을 몇 번 겹쳐 그릴지 (많을수록 곱고 느리다)

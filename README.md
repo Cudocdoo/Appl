@@ -1,8 +1,13 @@
 # beat-shorts
 
-박자에 맞춰 움직이는 미니멀 세로 쇼츠(1080x1920, 30fps)를 코드로 만드는 프로젝트입니다.
+박자에 맞춰 움직이는 미니멀 세로 쇼츠(1080x1920, 30fps, 소리 포함)를 코드로 만드는 프로젝트입니다.
+영상마다 악보(`scenes.json`)를 하나씩 두고, 그림과 소리를 만드는 코드는 모든 영상이 함께 씁니다.
 
-> 진행 상황: 자막과 음악까지 완성. 소리가 있는 8.5초 MP4가 나옵니다. 커피콩이 튀며 자막이 박자에 맞춰 진해집니다. 음악도 같은 박자표를 따릅니다.
+## 영상 목록
+
+| 이름 | 주제 | 물체 | 길이 |
+|---|---|---|---|
+| `coffee` | 커피 한 잔의 휴식 | 커피콩 | 16박자, 8.5초 |
 
 ## 준비
 
@@ -15,39 +20,56 @@ python3 -m venv .venv            # 이 프로젝트 전용 Python 공간
 .venv/bin/pip install -r requirements.txt   # Windows: .venv\Scripts\pip
 ```
 
-## 주요 장면 미리 보기
+## 명령어
+
+`coffee` 자리에 영상 이름을 적습니다.
 
 ```bash
-npm run stills           # 첫 장면, 자막이 진해지는 순간, 점프 직전
-npm run stills -- 0 72   # 원하는 프레임 번호만
+npm run stills -- coffee         # 주요 장면만 미리 보기 → out/coffee/stills/
+npm run stills -- coffee 0 72    # 원하는 프레임 번호만
+npm run render -- coffee         # 전체 만들기 → out/coffee/coffee.mp4
 ```
 
-결과는 `out/stills/`에 저장됩니다.
-
-## 영상 만들기
+소리만 다시 만들어 들어보기:
 
 ```bash
-npm run render
+npm run timeline -- coffee
+.venv/bin/python audio/make_audio.py coffee   # → out/coffee/audio.wav
 ```
 
-소리, 그림 256장, MP4를 차례로 만들어 `out/beat-shorts.mp4`에 저장합니다.
+## 새 영상 만들기
 
-## 박자 고치기
+1. `videos/coffee` 폴더를 복사해 새 이름을 붙입니다. 이름은 영어 소문자, 숫자, `-`만 씁니다.
+2. 새 폴더의 `scenes.json`에서 문구, 박자, 물체를 고칩니다.
+3. 새 물체가 필요하면 `web/object.js`에 함수를 만들고 `SHAPES`에 이름을 추가합니다.
+4. `npm run stills`로 확인한 뒤 `npm run render`를 실행합니다.
 
-`scenes.json`의 숫자는 **박자**입니다. 112.5BPM에서 1박자는 16프레임입니다.
+## scenes.json 읽는 법
+
+숫자는 대부분 **박자**이고 0부터 셉니다. 112.5BPM에서 1박자는 16프레임이라, 1/16박자 단위까지 쓸 수 있습니다.
 
 | 항목 | 뜻 |
 |---|---|
 | `beats` | 영상 전체 길이 |
-| `motion.landings` | 공이 바닥에 닿는 박자 |
-| `motion.jumps` | 바닥에서 쉬다가 뛰는 박자(`beat`)와 도는 바퀴 수(`spin`, 정수) |
-| `motion.topHeight` | 가장 높이 뜨는 높이 (공 지름의 몇 배인지) |
-| `music` | `snap`(스냅), `wood`(나무), `bass`(베이스). `every`박자짜리 무늬를 되풀이합니다 |
-| `music.volume` | 커피콩 소리에 견준 음악 크기 |
-| `music.silence` | 음악이 완전히 멈추는 구간 |
 | `object.type` | 물체 종류: `bean`(커피콩), `ball`(공) |
 | `object.color` | 물체 색깔 |
+| `motion.landings` | 바닥에 닿는 박자 |
+| `motion.jumps` | 바닥에서 쉬다가 뛰는 박자(`beat`)와 도는 바퀴 수(`spin`, 정수) |
+| `motion.topHeight` | 가장 높이 뜨는 높이 (공 지름의 몇 배인지) |
 | `captions` | 자막 줄 목록. 줄마다 아래 세 가지를 적습니다 |
 | `in` | 연하게 나타나기 시작하는 박자와 끝나는 박자 |
 | `words` | 단어(`text`)와 진해지는 박자(`beat`) |
 | `out` | 사라지기 시작하는 박자와 끝나는 박자 |
+| `music` | `snap`(스냅), `wood`(나무), `bass`(베이스). `every`박자짜리 무늬를 되풀이합니다 |
+| `music.volume` | 물체 소리에 견준 음악 크기 |
+| `music.silence` | 음악이 완전히 멈추는 구간 |
+
+## 폴더 구조
+
+```
+videos/이름/scenes.json   영상마다 하나씩 있는 악보
+scripts/                  박자 계산, 스틸 촬영, 전체 렌더링
+web/                      3D 무대, 물체, 움직임, 자막
+audio/                    소리 합성
+out/이름/                 결과물 (Git에 올리지 않음)
+```

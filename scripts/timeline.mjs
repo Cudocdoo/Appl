@@ -1,13 +1,26 @@
-// 악보(scenes.json)의 "박자"를 "프레임 번호"로 바꿔 공용 시간표(out/timeline.json)를 만든다.
+// 악보(videos/이름/scenes.json)의 "박자"를 "프레임 번호"로 바꿔 공용 시간표(out/이름/timeline.json)를 만든다.
 // 그림(web/)과 소리(audio/)는 모두 이 시간표만 읽으므로 서로 어긋나지 않는다.
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = new URL('../', import.meta.url);
 const SAMPLE_RATE = 48000; // 소리를 1초에 48,000칸으로 기록
 
-export async function buildTimeline() {
-  const s = JSON.parse(await readFile(new URL('scenes.json', ROOT), 'utf8'));
+// 명령어에 적은 영상 이름을 확인한다. 없거나 틀리면 쓸 수 있는 이름을 알려준다.
+export async function pickVideo(name) {
+  const entries = await readdir(new URL('videos/', ROOT), { withFileTypes: true });
+  const names = entries.filter((e) => e.isDirectory()).map((e) => e.name);
+  if (!names.includes(name)) {
+    console.error(`${name ? `"${name}" 영상이 없어요.` : '영상 이름을 적어주세요.'} 예: npm run stills -- ${names[0]}`);
+    console.error(`지금 있는 영상: ${names.join(', ')}`);
+    process.exit(1);
+  }
+  if (!/^[a-z0-9-]+$/.test(name)) throw new Error('영상 폴더 이름은 영어 소문자, 숫자, -만 써주세요.');
+  return name;
+}
+
+export async function buildTimeline(video) {
+  const s = JSON.parse(await readFile(new URL(`videos/${video}/scenes.json`, ROOT), 'utf8'));
   const framesPerBeat = (60 / s.bpm) * s.fps; // 112.5BPM, 30fps → 16
   const toFrame = (beat) => {
     const frame = beat * framesPerBeat;
@@ -84,9 +97,13 @@ export async function buildTimeline() {
     sampleRate: SAMPLE_RATE, samplesPerFrame: SAMPLE_RATE / s.fps,
     object: s.object, hits, hops, captions, music,
   };
-  await mkdir(new URL('out/', ROOT), { recursive: true });
-  await writeFile(new URL('out/timeline.json', ROOT), JSON.stringify(timeline, null, 2) + '\n');
+  await mkdir(new URL(`out/${video}/`, ROOT), { recursive: true });
+  await writeFile(new URL(`out/${video}/timeline.json`, ROOT), JSON.stringify(timeline, null, 2) + '\n');
   return timeline;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) console.log(await buildTimeline());
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const video = await pickVideo(process.argv[2]);
+  await buildTimeline(video);
+  console.log(`out/${video}/timeline.json`);
+}

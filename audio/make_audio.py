@@ -1,5 +1,8 @@
-"""공용 시간표(out/timeline.json)를 읽고, 음악과 커피콩 소리를 제 프레임에 놓아 out/audio.wav를 만든다."""
+"""공용 시간표(out/이름/timeline.json)를 읽고, 음악과 커피콩 소리를 제 프레임에 놓아 out/이름/audio.wav를 만든다.
+
+쓰는 법: python audio/make_audio.py coffee"""
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -7,7 +10,12 @@ from scipy.io import wavfile
 
 import sounds
 
-OUT = Path(__file__).resolve().parent.parent / "out"
+if len(sys.argv) != 2:
+    sys.exit("영상 이름을 적어주세요. 예: python audio/make_audio.py coffee")
+VIDEO = sys.argv[1]
+OUT = Path(__file__).resolve().parent.parent / "out" / VIDEO
+if not (OUT / "timeline.json").exists():
+    sys.exit(f"시간표가 없어요. 먼저 실행하세요: npm run timeline -- {VIDEO}")
 
 # 악기의 자리: -1(왼쪽) ~ 1(오른쪽). 베이스와 커피콩은 가운데에 둔다.
 PAN = {"snap": 0.25, "wood": -0.35, "bass": 0.0}
@@ -57,7 +65,7 @@ def main():
     mix = np.tanh(2.0 * mix / np.max(np.abs(mix)))
     mix *= 0.8 / np.max(np.abs(mix))
     wavfile.write(OUT / "audio.wav", sr, np.round(mix * 32767).astype(np.int16))
-    print(f"out/audio.wav  ({total / sr:.2f}초)")
+    print(f"out/{VIDEO}/audio.wav  ({total / sr:.2f}초)")
 
 
 main()
