@@ -129,9 +129,21 @@ def bass(rng, v, pitch="A1", seconds=0.2, slide=0, bite=1.0, **_):
     cutoff = 260 + (900 + 2300 * v * bite) * np.exp(-t * (13 + 6 * (1 - v)))
     x = additive(hz, t, cutoff, 0.75, square=0.55)
     x = np.tanh(1.5 * x)
-    x = 0.55 * x + 0.6 * filt(x, "highpass", 220) + 0.22 * np.sin(2 * np.pi * np.cumsum(hz) / SR)
-    x += 0.05 * v * filt(noise(rng, t), "bandpass", [1500, 5000]) * np.exp(-t * 280)
+    x = 0.55 * x + 0.85 * filt(x, "bandpass", [220, 2600]) + 0.22 * np.sin(2 * np.pi * np.cumsum(hz) / SR)
+    x += 0.09 * v * filt(noise(rng, t), "bandpass", [1500, 5000]) * np.exp(-t * 280)
     return edges(x * np.exp(-t * 2.2) * np.clip((seconds + 0.05 - t) / 0.05, 0, 1), 0.002)
+
+
+def growl(rng, v, pitch="A2", seconds=0.2, slide=0, **_):
+    """거친 윗베이스. 한 옥타브 위에서 좌우로 살짝 벌어지고, 필터가 '와웅' 하고 입을 연다."""
+    t = T(seconds + 0.05); out = np.zeros((t.size, 2))
+    hz = hz_of(pitch) * 2 ** (slide * np.exp(-t * 26) / 12)
+    p = np.clip(t / (0.35 * seconds + 0.03), 0, 1)
+    cutoff = 420 + 2300 * v * np.sin(np.pi * np.clip(0.18 + 0.82 * p, 0, 1)) + 350 * np.exp(-t * 9)
+    for side, d in [(0, -0.003), (1, 0.003)]:
+        x = additive(hz, t, cutoff, 1.0, d, square=0.3)
+        out[:, side] = filt(np.tanh(2.2 * x), "highpass", 110)
+    return edges(0.6 * out * (np.exp(-t * 2.5) * np.clip((seconds + 0.05 - t) / 0.05, 0, 1))[:, None], 0.002)
 
 
 def chord(rng, v, pitches=("A3", "C4", "E4"), seconds=0.3, bright=1.0, **_):
@@ -157,24 +169,6 @@ def guitar(rng, v, pitch="A4", seconds=0.4, **_):
     x = lfilter([1.0], a, pluck)
     x = x + 0.5 * filt(x, "bandpass", [180, 420])
     return edges(0.75 * x / (np.max(np.abs(x)) + 1e-9) * np.exp(-t * 3))
-
-
-VOWELS = {"a": [(820, 1), (1250, 0.6), (2800, 0.28), (3900, 0.12)], "o": [(480, 1), (860, 0.55), (2700, 0.1), (3500, 0.06)], "e": [(500, 1), (1850, 0.5), (2600, 0.35), (3800, 0.12)]}
-
-
-def voice(rng, v, pitch="A4", vowel="a", to=None, seconds=0.2, **_):
-    """잘라 붙인 목소리 '아', '오', '에'. 성대의 떨림을 입 모양(공명)으로 거른 것이다."""
-    t = T(seconds + 0.06); p = np.clip(t / seconds, 0, 1); out = np.zeros((t.size, 2))
-    A, B = VOWELS[vowel], VOWELS[to or vowel]
-    for side, d in [(0, 0.997), (1, 1.003)]:
-        hz = hz_of(pitch) * d * 2 ** ((-1.6 * np.exp(-t * 45) + 0.12 * np.sin(2 * np.pi * 5.6 * t) * p) / 12)
-        phase = 2 * np.pi * np.cumsum(hz) / SR
-        for n in range(1, int(7500 / hz_of(pitch)) + 1):
-            f = n * hz_of(pitch)
-            mouth = sum(((1 - p) * a1 + p * a2) * np.exp(-(((f - ((1 - p) * f1 + p * f2)) / (90 + 0.075 * f)) ** 2)) for (f1, a1), (f2, a2) in zip(A, B))
-            out[:, side] += (mouth + 0.06 / n) * np.sin(n * phase) * n**-0.25
-        out[:, side] += 0.05 * filt(noise(rng, t), "bandpass", [2500, 7500]) * (0.4 + np.exp(-t * 50))
-    return edges(0.5 * out * (np.clip((seconds + 0.06 - t) / 0.07, 0, 1) * np.exp(-t * 2))[:, None], 0.006)
 
 
 def glass(rng, v, pitch="A5", seconds=1.1, **_):
@@ -215,8 +209,8 @@ def air(rng, v, **_):
 KIT = {
     "kick": (kick, "drums", 0.78, 0, 0, 0), "loaf": (loaf, "drums", 0.75, 0.10, 0, 0), "snap": (snap, "drums", 1.3, 0.16, 0.03, 0),
     "crisp": (crisp, "drums", 1.2, 0.12, 0.05, 0), "chop": (chop, "drums", 0.75, 0.14, 0.03, 0.08), "hat": (hat, "drums", 1.35, 0.04, 0, 0),
-    "shake": (shake, "drums", 0.9, 0.06, 0, 0), "bass": (bass, "bass", 0.5, 0, 0, 0), "chord": (chord, "music", 0.62, 0.05, 0.22, 0.10),
-    "guitar": (guitar, "music", 0.8, 0.10, 0.12, 0.20), "voice": (voice, "music", 0.55, 0.08, 0.20, 0.24), "glass": (glass, "music", 0.4, 0, 0.35, 0.2),
+    "shake": (shake, "drums", 0.9, 0.06, 0, 0), "bass": (bass, "bass", 0.72, 0.03, 0, 0), "growl": (growl, "bass", 0.42, 0.08, 0.05, 0.05), "chord": (chord, "music", 0.5, 0.05, 0.22, 0.10),
+    "guitar": (guitar, "music", 0.8, 0.10, 0.12, 0.20), "glass": (glass, "music", 0.4, 0, 0.35, 0.2),
     "swell": (swell, "fx", 0.7, 0, 0.2, 0), "swish": (swish, "fx", 0.65, 0.1, 0.15, 0), "sizzle": (sizzle, "fx", 0.8, 0.1, 0, 0), "air": (air, "fx", 0.6, 0, 0.15, 0),
 }
 
@@ -312,7 +306,7 @@ def render(tl):
         wet += hop * ([1.5, 0.3] if k % 2 else [0.3, 1.5])
     plate = ring(bus["plate"] + 0.25 * wet, space(rng, 1.5, 3800, 0.018, 0.006))
     room = ring(bus["room"], space(rng, 0.28, 6000, 0.004, 0.001))
-    mix = bus["drums"] + room + bus["bass"] * (1 - 0.55 * duck) + (bus["music"] + wet) * (1 - 0.45 * duck) + plate * (1 - 0.7 * duck) + bus["fx"] * (1 - 0.3 * duck)
+    mix = bus["drums"] + room + bus["bass"] * (1 - 0.42 * duck) + (bus["music"] + wet) * (1 - 0.45 * duck) + plate * (1 - 0.7 * duck) + bus["fx"] * (1 - 0.3 * duck)
 
     # 정적: 남은 울림까지 손으로 잡아 멈춘다
     fade = round(0.012 * SR)

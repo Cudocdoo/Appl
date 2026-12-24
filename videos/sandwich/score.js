@@ -62,6 +62,7 @@ function makeSounds({ story, toFrame }) {
     for (let base = from; base < to; base += 8) for (const [b, n, long, v, slide = 0] of HOOK)
       if (base + b < to && !skip(base + b)) add(base + b, 'bass', { pitch: noteFromA1(fit(n, root(base + b))), seconds: long * 0.533, gain: v * gain, slide, bite });
   };
+  const growl = (b, pitch, seconds, gain, slide = 0) => add(b, 'growl', { pitch, seconds, gain, slide });
   const hats = (from, to, gain) => { for (let b = from; b < to; b += 0.5) add(b + 0.25, 'hat', { gain: gain * (b % 1 ? 0.75 : 0.45), pan: 0.22 }); };
 
   // 1) 0~4박: 드럼도 신스도 없다. 빵 두 장이 치는 소리와 숨 쉴 자리뿐
@@ -82,7 +83,6 @@ function makeSounds({ story, toFrame }) {
   add(8, 'chord', { pitches: ['G3', 'C4', 'E4', 'B4'], seconds: 0.5, gain: 0.85 });
   add(9.5, 'chord', { pitches: ['G3', 'C4', 'E4', 'B4'], seconds: 0.12, gain: 0.6 });
   each([8.25, 9.25, 10.25, 11.25], 'chop', { gain: 0.6, pan: 0.35 });
-  add(11.5, 'voice', { pitch: 'E4', vowel: 'o', to: 'a', seconds: 0.2, gain: 0.75 });
 
   // 3) 12~20박: 재료 하나에 악기 하나
   hook(12, 20);
@@ -93,14 +93,14 @@ function makeSounds({ story, toFrame }) {
   add(13.5, 'guitar', { pitch: 'A4', gain: 0.9, pan: 0.45 }); add(13.75, 'guitar', { pitch: 'C5', gain: 0.7, pan: 0.45 }); // 토마토 → 기타
   add(14, 'chord', { pitches: ['G3', 'C4', 'E4'], seconds: 0.3, gain: 0.75 });                             // 칠면조 → 화음
   add(14.5, 'loaf', { pitch: 'A2', gain: 1.1 });
-  add(15, 'voice', { pitch: 'A4', vowel: 'a', seconds: 0.13, gain: 0.8 });                                 // 베이컨 → 목소리
+  growl(15, 'A2', 0.3, 1);                                                                                // 베이컨 → 거친 윗베이스
   add(15.25, 'crisp', { gain: 1, pan: 0.3 }); add(15.5, 'guitar', { pitch: 'E5', gain: 0.85, pan: 0.45 });
   add(16, 'loaf', { pitch: 'A2', gain: 1.2 }); add(16, 'air', { gain: 0.5 });
   add(17, 'chop', { gain: 1.2 });
   // 층이 다 쌓이면 서로 묻고 답한다
   add(16, 'chord', { pitches: ['G3', 'C4', 'E4', 'B4'], seconds: 0.4, gain: 0.85 }); add(18.25, 'chord', { pitches: ['F3', 'A3', 'C4', 'E4'], seconds: 0.14, gain: 0.65 });
   [[16.5, 'E5'], [16.75, 'G5'], [17.25, 'E5'], [18.75, 'D5'], [19.25, 'C5']].forEach(([b, pitch]) => add(b, 'guitar', { pitch, gain: 0.75, pan: 0.45 }));
-  add(17.5, 'voice', { pitch: 'A4', vowel: 'a', seconds: 0.12, gain: 0.7 }); add(19.5, 'voice', { pitch: 'G4', vowel: 'e', to: 'o', seconds: 0.2, gain: 0.8 });
+  growl(17.25, 'E2', 0.12, 0.8); growl(19.25, 'G2', 0.12, 0.8); growl(19.5, 'A2', 0.25, 0.95, -5);
   each([17.5, 18.5, 19.5], 'shake', { gain: 0.8, pan: -0.35 });
 
   // 4) 20~22박: 한 겹씩 빠지며 소리도 하나씩 사라진다. 마지막은 칼 소리 하나
@@ -131,10 +131,10 @@ function makeSounds({ story, toFrame }) {
   // 재료가 닿는 자리에만 기타
   [[24.5, 'E5'], [25, 'G5'], [25.5, 'A5'], [26, 'C6'], [26.25, 'B5'], [26.5, 'A5'], [27, 'G5'], [27.25, 'A5'], [27.5, 'E5'], [28, 'C6']].forEach(([b, pitch], i) =>
     add(b, 'guitar', { pitch, gain: 0.85, pan: i % 2 ? 0.5 : -0.5 }));
-  // 목소리가 마지막 문구를 부른다
-  [[28.5, 'A4', 'a', 'a', 0.12], [28.75, 'C5', 'a', 'a', 0.12], [29.5, 'A4', 'e', 'o', 0.24], [30.5, 'G4', 'a', 'a', 0.12], [30.75, 'A4', 'o', 'a', 0.22],
-    [32, 'C5', 'a', 'a', 0.3], [32.75, 'B4', 'a', 'a', 0.12], [33.5, 'G4', 'e', 'o', 0.24], [34.5, 'A4', 'a', 'a', 0.12], [34.75, 'B4', 'o', 'a', 0.22]].forEach(([b, pitch, vowel, to, seconds]) =>
-    add(b, 'voice', { pitch, vowel, to, seconds, gain: 0.95 }));
+  // 소절이 쉬는 자리에서 거친 윗베이스가 대답한다
+  growl(24, 'A2', 0.3, 1); growl(26, 'E2', 0.13, 0.85); growl(27, 'G2', 0.13, 0.85); growl(28, 'F2', 0.3, 1);
+  growl(29, 'C3', 0.13, 0.9); growl(30.5, 'A2', 0.13, 0.85); growl(30.75, 'C3', 0.3, 1, -5); growl(31.5, 'G2', 0.2, 1, 5); // 31.5: 32박으로 끌어올린다
+  growl(32, 'C3', 0.35, 1); growl(33, 'G2', 0.13, 0.85); growl(34, 'G2', 0.3, 1); growl(35, 'D3', 0.13, 0.9); growl(35.25, 'B2', 0.13, 0.85);
   add(30, 'loaf', { pitch: 'C3', gain: 1, pan: -0.45 }); add(31, 'loaf', { pitch: 'E3', gain: 1.2, pan: 0.45 }); add(32, 'loaf', { pitch: 'A2', gain: 1.2 });
   add(33, 'loaf', { pitch: 'C3', gain: 0.8, pan: -0.45 }); add(33.5, 'loaf', { pitch: 'A2', gain: 0.8 }); add(34, 'loaf', { pitch: 'E3', gain: 0.8, pan: 0.45 });
 
