@@ -9,5 +9,13 @@
     "landings": [1, 2.5, 3.5, 4],
     "jump": 4.5,
     "topHeight": 5
+  },
+  "caption": {
+    "words": [
+      { "text": "잠깐", "beat": 1 },
+      { "text": "쉬어도", "beat": 2.5 },
+      { "text": "괜찮아", "beat": 3.5 }
+    ],
+    "fadeOut": [5, 6]
   }
 }

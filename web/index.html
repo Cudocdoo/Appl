@@ -2,7 +2,16 @@
 <html lang="ko">
 <meta charset="utf-8">
 <title>beat-shorts</title>
-<style>html,body{margin:0;background:#fff;overflow:hidden}canvas{display:block}</style>
+<link rel="stylesheet" href="/node_modules/@fontsource/noto-sans-kr/500.css">
+<style>
+html,body{margin:0;background:#fff;overflow:hidden}
+canvas{display:block}
+.caption{
+  position:absolute; left:50%; top:1420px; transform:translate(-50%,-50%);
+  display:flex; gap:.32em; white-space:nowrap;
+  font:500 46px/1 "Noto Sans KR"; letter-spacing:-.01em; color:#1a1a1a;
+}
+</style>
 <script type="importmap">
 { "imports": {
   "three": "/node_modules/three/build/three.module.js",

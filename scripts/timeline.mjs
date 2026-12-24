@@ -40,11 +40,22 @@ export async function buildTimeline() {
     strength: (i === 0 ? totalFrames + frame - jumpFrame : frame - land[i - 1]) / longest,
   }));
 
+  let caption = null;
+  if (s.caption) {
+    const [fadeStart, fadeEnd] = s.caption.fadeOut;
+    if (!(fadeStart < fadeEnd && fadeEnd <= s.beats) || s.caption.words.some((w) => w.beat < 0 || w.beat >= fadeStart))
+      throw new Error('자막 단어는 fadeOut이 시작되기 전에 나오고, fadeOut은 beats 안에서 끝나야 해요.');
+    caption = {
+      words: s.caption.words.map((w) => ({ text: w.text, frame: toFrame(w.beat) })),
+      fadeStart: toFrame(fadeStart), fadeEnd: toFrame(fadeEnd),
+    };
+  }
+
   const timeline = {
     fps: s.fps, width: s.width, height: s.height, bpm: s.bpm,
     framesPerBeat, totalFrames,
     sampleRate: SAMPLE_RATE, samplesPerFrame: SAMPLE_RATE / s.fps,
-    object: s.object, hits, jump: { frame: jumpFrame }, hops,
+    object: s.object, hits, jump: { frame: jumpFrame }, hops, caption,
   };
   await mkdir(new URL('out/', ROOT), { recursive: true });
   await writeFile(new URL('out/timeline.json', ROOT), JSON.stringify(timeline, null, 2) + '\n');
