@@ -1,5 +1,5 @@
 // "왜 아직 안 잘까?": "오늘은 진짜 일찍 잔다"를 쇼츠 성공법칙에 맞춰 다시 짠 판.
-// 새벽 1시 58분에서 시작해 질문을 던지고, 나무늘보가 판을 긁으면 시간이 10시 30분으로 되감긴다. 답은 절반을 넘겨서 나온다.
+// 새벽 1시 58분에서 시작해 질문을 던지고, 시간이 10시 30분으로 되감긴다. 답은 절반을 넘겨서 나온다.
 // 소품은 early-sleep의 것을 함께 쓴다.
 import * as THREE from 'three';
 import { clamp, smooth, mix, matte, put, box, drawing } from '/videos/slimit-patch/scene.js';
@@ -10,8 +10,8 @@ import { createBed, createLamp, createClock, createPhone } from '/videos/early-s
 export const look = { targetY: 1.05, captionTop: 1310, shadowOpacity: 0.3, environment: 'studio', samples: 24 };
 
 const YELLOW = '#ffc93c', GRAY = '#d3d6db', FONT = 'Pretendard';
-// 박자마다의 디제잉 포즈. 4박부터 반 박마다 판을 긁는다
-const SET = [[0, 'drop'], [2, 'cue'], [4, 'scratch'], [4.5, 'double'], [5, 'scratch'], [5.5, 'double'], [6, 'hype'], [72, 'groove'], [74, 'scratch'], [75, 'double'], [76, 'hype'], [78, 'groove']];
+// 디제잉 동작은 한 편에 하나. 새벽에 혼자 음악에 빠진 모습이라 '이제야 내 시간'이라는 답과 맞다
+const SET = [[0, 'groove']];
 
 export async function createScene({ scene, camera, tl }) {
   await Promise.all([700, 800].map((weight) => document.fonts.load(`${weight} 40px ${FONT}`, '0123456789: 알람세탁기청소법무인도집짓기라면물계량고양이의하루돌쌓기시간문어심장은개출근일안내')));
@@ -48,7 +48,7 @@ export async function createScene({ scene, camera, tl }) {
   const MINUTES = [[0, LAY], [s.swipes[1], 100], [s.swipes[2], 170], [s.why, 200], [s.stop, NIGHT]];
   const minutesAt = (f) => {
     const tens = (a, b, k) => (k <= 0 ? a : k >= 1 ? b : Math.min(NIGHT, Math.round(mix(a, b, k) / 10) * 10));
-    if (f < s.bed) return tens(NIGHT, LAY, smooth((f + 0.5 - s.rewind) / (s.lay - s.rewind)));             // 판을 긁으면 시간이 되감긴다
+    if (f < s.bed) return tens(NIGHT, LAY, smooth((f + 0.5 - s.rewind) / (s.lay - s.rewind)));             // 시간이 되감긴다
     if (f >= s.home) return tens(LAY, NIGHT, smooth((f + 0.5 - s.again[0]) / (s.again[1] - s.again[0])));  // 다음 날 밤도 똑같다
     const i = MINUTES.findLastIndex(([at]) => f + 0.5 >= at), [at, now] = MINUTES[i], before = MINUTES[Math.max(0, i - 1)][1];
     const k = clamp((f - at) / 12);
