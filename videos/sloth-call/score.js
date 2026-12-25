@@ -80,6 +80,7 @@ function makeSounds({ story, toFrame, beats }) {
   add(story.bubbles, 'tap', { pitch: 'D4', gain: 1.1 });
   const COUNT = ['D5', 'E5', 'F#5', 'A5', 'B5', 'D6', 'F#6'];
   story.lights.forEach((b, i) => add(b, 'tap', { pitch: COUNT[i], gain: 0.9, pan: -0.4 + 0.1 * i, onGrid: true }));
+  add(story.reply, 'tap', { pitch: 'B5', gain: 1.1, pan: 0.1 }); add(story.reply, 'buzz', { seconds: 0.14, gain: 0.6, pan: 0.1 }); // 답장이 온다
   growl(17.25, 'B2', 0.2, 0.9); growl(19.25, 'F#3', 0.2, 0.95, -2); growl(23, 'G2', 0.2, 0.95); growl(24.25, 'A2', 0.3, 1); growl(25, 'E3', 0.2, 0.95);
 
   // 6) 26~28박: 비트를 끊지 않고 처음으로. 휴대폰이 다시 떤다

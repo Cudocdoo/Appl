@@ -45,6 +45,30 @@ function createPhone() {
       p.fillStyle = '#9a9ea6'; p.fillRect(w * 0.36, h * 0.18, w * 0.42, h * 0.02); p.fillRect(w * 0.36, h * 0.22, w * 0.26, h * 0.02);
     }),
   };
+  // 문자 대화: 한 자씩 찍고 → 보내고 → 상대가 쓰는 중 → 답장. 상태마다 화면을 한 장씩 미리 그려 둔다
+  const MINE = '무슨 일이야?', YOURS = '그냥 ㅋㅋ';
+  const chat = ({ typed = '', sent, dots, reply }) => draw((p, w, h) => {
+    p.fillStyle = '#ffffff'; p.fillRect(0, 0, w, h);
+    p.font = `700 ${w * 0.205}px Pretendard`;
+    const line = h * 0.135;
+    const bubble = (lines, y, mine) => {
+      const wide = lines.length ? Math.max(...lines.map((t) => p.measureText(t).width)) + w * 0.16 : w * 0.42, tall = line * Math.max(1, lines.length) + h * 0.05, x = mine ? w * 0.95 - wide : w * 0.05;
+      p.fillStyle = mine ? '#2f8a3a' : '#e6e8ec'; p.beginPath(); p.roundRect(x, y, wide, tall, h * 0.07); p.fill();
+      p.fillStyle = mine ? '#ffffff' : '#1d1d1f';
+      if (lines.length) lines.forEach((t, i) => p.fillText(t, x + wide / 2, y + h * 0.03 + line * (i + 0.5)));
+      else for (const i of [-1, 0, 1]) { p.fillStyle = '#9a9ea6'; p.beginPath(); p.arc(x + wide / 2 + i * w * 0.085, y + tall / 2, w * 0.028, 0, 7); p.fill(); }
+    };
+    if (sent) bubble(MINE.split(' '), h * 0.06, true);
+    if (dots) bubble([], h * 0.45, false);
+    if (reply) bubble([YOURS], h * 0.45, false);
+    // 글을 쓰는 칸
+    p.fillStyle = '#f0f1f4'; p.beginPath(); p.roundRect(w * 0.05, h * 0.8, w * 0.9, h * 0.14, h * 0.05); p.fill();
+    p.fillStyle = '#1d1d1f'; p.textAlign = 'left'; p.font = `700 ${w * 0.15}px Pretendard`; p.fillText(typed, w * 0.1, h * 0.875);
+    if (!sent) { p.fillStyle = '#2f8a3a'; p.fillRect(w * 0.105 + p.measureText(typed).width, h * 0.825, w * 0.014, h * 0.09); }
+    p.textAlign = 'center';
+  });
+  screens.typing = Array.from({ length: MINE.length + 1 }, (_, i) => chat({ typed: MINE.slice(0, i) }));
+  screens.sent = chat({ sent: true }); screens.dots = chat({ sent: true, dots: true }); screens.reply = chat({ sent: true, reply: true });
   const phone = new THREE.Group();
   put(phone, box(0.34, 0.62, 0.05, 0.024), plastic(INK), 0, 0.31, 0);
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: screens.idle, toneMapped: false }));
@@ -65,9 +89,10 @@ function bubbleShape() {
 
 export async function createScene({ scene, camera, tl }) {
   const s = tl.story, N = tl.totalFrames, BEAT = tl.framesPerBeat;
+  await document.fonts.load('700 40px Pretendard', '무슨 일이야? 그냥 ㅋㅋ');   // 휴대폰 화면을 그리기 전에 글꼴부터 불러온다
   const sloth = await createSloth({ scene, camera, tl, small: SMALL, targetY: look.targetY });
   const world = new THREE.Group(), sky = new THREE.Group(), call = new THREE.Group(); // world: 줄인 무대, sky: 말풍선 줄, call: 휴대폰
-  world.scale.setScalar(SMALL); sky.position.y = -0.72;
+  world.scale.setScalar(SMALL); sky.position.y = -0.3;
   scene.add(world, sky, call);
 
   // ── 소품 ──
@@ -75,7 +100,7 @@ export async function createScene({ scene, camera, tl }) {
   deck.position.set(0, 0, 0.62);
   world.add(deck);
   call.add(P.phone, P.stand);
-  const HOME_AT = new THREE.Vector3(1.42, 0, 0.3).multiplyScalar(SMALL), HERO_AT = new THREE.Vector3(0, 0, 0), HERO = 2.2; // 주인공일 때 휴대폰의 폭은 화면의 약 12%
+  const HOME_AT = new THREE.Vector3(1.42, 0, 0.3).multiplyScalar(SMALL), HERO_AT = new THREE.Vector3(0, 0, 0), HERO = 2.9; // 주인공일 때 휴대폰의 폭은 화면의 약 16%. 대화가 읽히는 크기
   const waves = [-1, 1].flatMap((side) => [0, 1].map((ring) => {
     const m = new THREE.Mesh(new THREE.TorusGeometry(0.15 + 0.12 * ring, 0.02, 10, 40, 1.3), new THREE.MeshBasicMaterial({ color: RED, transparent: true }));
     m.rotation.z = side > 0 ? -0.2 : Math.PI - 1.1;
@@ -90,6 +115,19 @@ export async function createScene({ scene, camera, tl }) {
   const pulse = (f, times, fade) => times.reduce((top, t) => (f >= t ? Math.max(top, Math.exp((t - f) / fade)) : top), 0);
   const HOME = s.home[1];
   // 얼굴 캠인 정도: 0 전신, 1 얼굴 캠. 이때 휴대폰이 가운데로 나와 주인공이 된다
+  // 휴대폰 화면: 벨 → 대화 → (무대로 돌아가며) 꺼진 화면 → 새 알림
+  const BACK = (TO_STAGE[0] + TO_STAGE[1]) / 2;
+  const screenAt = (f, loop) => {
+    const g = f + 0.5;
+    if (g >= s.stop && g < s.freeze) return P.screens.ring;
+    if (g >= s.pop && g < BACK) {
+      if (g >= s.reply) return P.screens.reply;
+      if (g >= s.dots) return P.screens.dots;
+      if (g >= s.send) return P.screens.sent;
+      return P.screens.typing[s.types.filter((t) => t <= g).length];
+    }
+    return loop < 22 ? P.screens.alert : P.screens.idle;
+  };
   const camAt = (f) => smooth((f - TO_CAM[0]) / (TO_CAM[1] - TO_CAM[0])) * (1 - smooth((f - TO_STAGE[0]) / (TO_STAGE[1] - TO_STAGE[0])));
 
   // 어느 그림을 쓸지. 바꾸는 순간도 프레임 사이에 둔다
@@ -139,19 +177,19 @@ export async function createScene({ scene, camera, tl }) {
     const ringing = f >= s.stop && f < s.freeze, t = ringing ? f - s.rings.filter((r) => r <= f).at(-1) : 99;
     const shake = t < 14 ? Math.exp(-t / 6) * Math.sin(t * 2.4) : 0;
     P.phone.position.set(0.012 * buzzing, 0.06 + 0.06 * Math.abs(shake), 0);
-    P.phone.rotation.set(-0.28, 0, 0.13 * shake + 0.05 * buzzing);
-    P.screen.material.map = ringing ? P.screens.ring : loop < 22 ? P.screens.alert : P.screens.idle;
+    P.phone.rotation.set(-0.28, 0, 0.13 * shake + 0.05 * buzzing + 0.6 * spring(f - s.reply, 0.05));
+    P.screen.material.map = screenAt(f, loop);
     for (const { m, side, ring } of waves) {
       const u = t - ring * 2;
       m.visible = ringing && u >= 0 && u < 13;
-      m.position.set(side * (0.27 + 0.012 * u), 0.62, -0.08);
-      m.scale.setScalar(0.8 + 0.5 * (1 - Math.exp(-u / 3)));
+      m.position.set(side * (0.2 + 0.008 * u), 0.62, -0.08);
+      m.scale.setScalar(0.65 * (0.8 + 0.5 * (1 - Math.exp(-u / 3))));
       m.material.opacity = 1 - smooth((u - 5) / 8);
     }
     // 가운데 휴대폰에서 문자가 슝 날아간다
     const go = (f - s.send) / 13;
     text.visible = go > -0.1 && go < 1;
-    text.position.set(0.1 + 2.6 * go, 1.0 + 2.6 * go - 0.6 * go * go, 0.5);
+    text.position.set(0.25 + 2.6 * go, 1.45 + 2.4 * go - 0.6 * go * go, 0.5);
     text.rotation.z = -0.5 * go;
     text.scale.setScalar(2.2 * smooth((go + 0.1) * 6));
   }
