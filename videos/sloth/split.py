@@ -26,13 +26,14 @@ up = np.maximum(turn - Y, 0)                                       # 위로 갈�
 out_ = np.clip((520 - X) / 110, 0, 1) * -1.1 + np.clip((X - 530) / 80, 0, 1) * 0.9
 grown = cv2.remap(pre, (X + out_ * up).astype(np.float32), src, cv2.INTER_LINEAR)
 solid = np.maximum(grown[:, :, 3:], 1); grown[:, :, :3] = grown[:, :, :3] / solid * 255
-top = Line([0, 300, 320, 340, 372, 410, 460, 520, 580, 625, 660, 684, 700, 712, 1023], [900, 459, 446, 436, 423, 414, 408, 406, 406, 408, 413, 422, 437, 448, 900])(X[0])
+top = Line([0, 300, 320, 340, 372, 410, 460, 520, 570, 610, 640, 665, 685, 702, 714, 1023], [900, 459, 446, 436, 423, 414, 408, 406, 407, 411, 416, 422, 430, 440, 449, 900])(X[0])
 soft = np.clip((Y - top[None]) / 3 + 0.5, 0, 1)                   # 어깨선을 목 쪽으로 둥글게 잇는다
 grown[:, :, 3] = 255 * soft
-inside = np.clip((X - 326) / 12, 0, 1) * np.clip((706 - X) / 12, 0, 1) * (Y < turn)
+inside = np.clip((X - 326) / 12, 0, 1) * np.clip((716 - X) / 12, 0, 1) * (Y < turn)
 body = open_.copy(); body[:, :, 3] *= np.where(Y < line - 4, 0, 1)
 a, b = body[:, :, 3:] / 255, grown[:, :, 3:] / 255; m = inside[:, :, None]
 alpha = a * (1 - m) + b * m
+alpha *= np.where((X > 600) & (X < 714), soft, 1)[:, :, None]     # 오른쪽 어깨 윗선을 둥글게 다듬는다
 color = (body[:, :, :3] * a * (1 - m) + grown[:, :, :3] * b * m) / np.maximum(alpha, 1e-3)
 body = np.concatenate([color, alpha * 255], 2)
 cv2.imwrite(str(D / "body.png"), body.clip(0, 255).astype(np.uint8))
