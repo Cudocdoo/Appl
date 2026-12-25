@@ -56,7 +56,6 @@ function makeSounds({ story, toFrame, beats }) {
     .forEach(([b, n]) => bass(b, n, 0.14, 0.75, 0, 0.6));
   add(story.peek[0], 'tap', { pitch: 'F#5', gain: 0.8 }); add(story.peek[1], 'book', { pitch: 'B2', gain: 0.8 });
   hats(12, 15, 0.8);
-  each(story.scoots, 'shake', { gain: 1, pan: -0.3 });                                            // 슬금슬금
   add(12, 'chord', { pitches: ['A#3', 'E4', 'F#4', 'C#5'], seconds: 0.35, gain: 0.8 });           // 풀리지 않은 화음
 
   // 4) 15~16박: 한 박만 비운다. 손을 내리고 빼꼼
