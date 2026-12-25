@@ -223,10 +223,12 @@ export async function createScene({ scene, camera, tl }) {
       const come = rise(f, at, 5), k = i - 9, stay = k >= 0;
       m.visible = come > 0 && sink < 1 && (stay || turn < 1);
       const [wx, wy] = stay ? windowAt((k * 7) % 10) : [x, 1.0];
-      m.position.set(mix(x, wx, turn), mix(1.0 + 0.5 * (1 - come), wy, turn) - 2.6 * sink * sink, mix(0, 0.21, turn));
+      const small = 1 - sink;                                            // 나갈 때는 건물과 창문이 한 덩어리로 줄어든다
+      m.position.set(mix(x, wx, turn) * small, mix(1.0 + 0.5 * (1 - come), wy, turn) * small, mix(0, 0.21, smooth(turn * 4)) * small);
       const grow = come * (1 + spring(f - at, 0.16));
       m.scale.set(mix(grow, 2.25, turn), mix(grow, 0.46, turn) , mix(1, 0.35, turn));
       if (!stay) m.scale.multiplyScalar(Math.max(1 - turn, 1e-4));
+      m.scale.multiplyScalar(Math.max(small, 1e-4));
       if (sink >= 1) continue;
       // 노란 넷은 이미 켜져 있고, 셋이 더 켜져 일곱이 된다. 나중에 하나씩 꺼지고 하나만 남는다
       const lit = mine ? 1 : k >= 0 && k < 3 ? smooth((f - s.lights[k] + 1) / 2) : 0;
@@ -237,7 +239,7 @@ export async function createScene({ scene, camera, tl }) {
     labels.forEach(({ m, at }) => { m.material.opacity = smooth((f - at) / 6) * (1 - smooth((f - s.build + 14) / 8)); m.visible = m.material.opacity > 0; });
     house.visible = f > s.build - 6 && sink < 1;
     house.scale.set(1, Math.max(smooth((f - s.build + 5) / 12), 1e-3) * (1 + spring(f - s.build - 8, 0.05)), 1);
-    house.position.set(0, -2.6 * sink * sink, -0.02);
+    house.position.set(0, 0, 0);
     if (sink > 0) house.scale.setScalar(1 - 0.999 * sink);
   }
 
