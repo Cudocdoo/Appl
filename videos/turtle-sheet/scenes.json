@@ -1,2 +1,0 @@
-{ "bpm": 112.5, "fps": 30, "width": 1080, "height": 1920, "beats": 1, "scene": "custom", "font": "pretendard",
-  "stills": [0], "object": { "type": "turtle", "color": "#9db77c" }, "motion": { "topHeight": 1, "landings": [0] }, "story": {}, "captions": [] }
