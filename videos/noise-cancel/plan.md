@@ -37,7 +37,7 @@
 
 - 8~12박: 높은 소리는 덮개가 주로 막아요
 - 48~54박: 실제로는 0이 아니라 크게 줄어들어요 · 낮고 일정한 소음에 가장 효과적
-- 54~62박: 출처 (아래에서 원문까지 확인한 것만 적는다)
+- 54~62박: 출처: BBC Science Focus, Scientific American
 
 ## 소리
 
@@ -57,8 +57,11 @@
 | 화면의 말 | 근거 | 상태 |
 |---|---|---|
 | 크기가 같고 정반대인 소리를 더하면 서로 지워진다 | [Scientific American](https://www.scientificamerican.com/article/how-do-active-noise-canceling-headphones-work/) | 원문 확인 |
-| 마이크로 먼저 듣는다 | [BBC Science Focus](https://www.sciencefocus.com/science/how-do-noise-cancelling-headphones-cancel-sounds/), [Bose](https://www.bose.com/stories/how-do-noise-cancelling-headphones-work) | **확인 필요** (검색 요약만 봄) |
-| 높은 소리는 덮개가, 낮은 소리는 반대 소리가 주로 줄인다 | [미시간대](https://c3.eecs.umich.edu/techbriefs/tb22.pdf), Bose | **확인 필요** (검색 요약만 봄) |
-| 0이 아니라 줄어드는 것이고, 낮고 일정한 소음에 효과적이다 | 위와 같음 | **확인 필요** (검색 요약만 봄) |
+| 마이크로 먼저 듣는다 | [BBC Science Focus](https://www.sciencefocus.com/science/how-do-noise-cancelling-headphones-cancel-sounds/), [Bose](https://www.bose.com/stories/how-do-noise-cancelling-headphones-work) | 원문 확인 |
+| 높은 소리는 덮개가 주로 막고, 낮은 소리에는 덜 듣는다 | [청력검사용 ANC 헤드폰 연구 (PMC12755674)](https://pmc.ncbi.nlm.nih.gov/articles/PMC12755674/) | 원문 확인 |
+| 0이 아니라 줄어드는 것이고, 낮은 소음에 가장 잘 듣는다 | BBC Science Focus | 원문 확인 |
+| 갑작스러운 소리보다 일정한 소리를 줄이기 쉽다 | Bose | 원문 확인 |
 
-"확인 필요"는 스틸을 만들기 전에 해결한다. "듣고 → 따라 그리고 → 뒤집는다"는 이해를 돕는 순서이고, 실제 기기는 거의 동시에 한다.
+화면에 적을 출처: `출처: BBC Science Focus, Scientific American`. 특정 회사 광고처럼 보이지 않게 Bose는 기획서에만 적는다. BBC 글의 "약 70%"는 기기마다 다를 수 있어 쓰지 않는다.
+
+"듣고 → 따라 그리고 → 뒤집는다"는 이해를 돕는 순서이고, 실제 기기는 거의 동시에 한다.
