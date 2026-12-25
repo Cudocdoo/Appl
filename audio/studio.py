@@ -352,6 +352,24 @@ def coin(rng, v, pitch="D6", seconds=0.42, **_):
     return edges(0.34 * x, 0.0003, 0.05)
 
 
+# ── 운동화와 러닝머신: gym의 물체 소리 ──
+def step(rng, v, pitch="B2", **_):
+    """운동화가 벨트를 디디는 '쿵'. 고무 바닥의 짧은 통소리에 밑창이 끌리는 '슥'이 붙는다."""
+    t = T(0.2); hz = hz_of(pitch) * rng.uniform(0.985, 1.015)
+    body = np.sin(2 * np.pi * np.cumsum(hz * (1 + 0.9 * np.exp(-t * 70))) / SR) * np.exp(-t * 26)
+    deck = level(filt(noise(rng, t), "bandpass", [260, 1300])) * np.exp(-t * 75)
+    sole = filt(noise(rng, t), "bandpass", [2600, 7500]) * np.exp(-t * 150)
+    return edges(0.8 * body + 0.3 * deck + 0.35 * v * sole, 0.0003)
+
+
+def belt(rng, v, seconds=0.25, **_):
+    """러닝머신 벨트가 한 번 지나가는 '스륵'. 셰이커 자리를 대신한다."""
+    t = T(seconds); p = t / seconds
+    x = level(filt(noise(rng, t), "bandpass", [600, 3600])) * np.sin(np.pi * p**0.6) ** 2
+    motor = np.sin(2 * np.pi * 220 * t) * np.sin(np.pi * p)
+    return edges(0.16 * x + 0.05 * motor, 0.004, 0.02)
+
+
 # 악기: (만드는 함수, 통로, 기본 크기, 방 울림, 큰 울림, 메아리)
 KIT = {
     "kick": (kick, "drums", 0.78, 0, 0, 0), "loaf": (loaf, "drums", 0.75, 0.10, 0, 0), "snap": (snap, "drums", 1.3, 0.16, 0.03, 0),
@@ -366,6 +384,7 @@ KIT = {
     "tick": (tick, "drums", 0.7, 0.08, 0, 0), "send": (send, "fx", 0.8, 0.05, 0.2, 0.1), "tapestop": (tapestop, "bass", 0.7, 0.03, 0, 0),
     "hum": (hum, "fx", 0.5, 0, 0, 0),
     "pop": (pop, "drums", 0.8, 0.12, 0.03, 0), "coin": (coin, "music", 0.55, 0.06, 0.10, 0.08),
+    "step": (step, "drums", 0.85, 0.10, 0, 0), "belt": (belt, "fx", 0.7, 0.06, 0, 0),
 }
 
 
