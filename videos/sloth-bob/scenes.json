@@ -1,0 +1,11 @@
+{
+  "bpm": 112.5, "fps": 30, "width": 1080, "height": 1920,
+  "beats": 8,
+  "scene": "custom",
+  "font": "pretendard",
+  "stills": [0, 0.5, 1, 5.75],
+  "object": { "type": "sloth", "color": "#b9b08d" },
+  "motion": { "topHeight": 1, "landings": [0] },
+  "story": { "blink": 5.75 },
+  "captions": []
+}
