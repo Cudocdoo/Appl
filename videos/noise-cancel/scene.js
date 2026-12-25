@@ -11,6 +11,7 @@ const CORAL = new THREE.Color('#f0654a'), BLUE = new THREE.Color('#2374f2'), CAL
 const BEADS = 43, STEP = 0.066, R = 0.042;         // 줄 하나의 폭은 약 2.8로 화면 폭(6)의 절반을 넘지 않는다
 const HIGH = 0.25;                                 // 물결의 높이
 const TEXT = 0.75;                                 // 자막 크기. 1이 처음 크기이고, 사용자가 더 작게 해 달라고 했다
+const SWAY = 0.4;                                  // 나무늘보가 머리를 미는 폭. 1이 nod.js의 원래 폭이고, 사용자가 반 이하로 줄여 달라고 했다
 const X = (i) => (i - (BEADS - 1) / 2) * STEP;
 
 // 특정 제품을 닮지 않은 단순한 헤드폰. 바닥이 0, 높이 약 1.15, 폭 약 1.2
@@ -68,7 +69,7 @@ export async function createScene({ scene, camera, tl }) {
   function placeActors(f) {
     const here = f < N / 2 ? 1 - smooth((f - s.leave + 6) / 8) : rise(f, s.home, 8);
     const b = (f / BEAT) % 8;
-    sloth.place({ beat: f / BEAT, scale: here, blink: smooth((b - 5.6) / 0.4) * (1 - smooth((b - 6.6) / 0.6)) });
+    sloth.place({ beat: f / BEAT, energy: SWAY, scale: here, blink: smooth((b - 5.6) / 0.4) * (1 - smooth((b - 6.6) / 0.6)) });
     // 헤드폰: 5박에 떨어져 닿고, 나무늘보가 돌아오면 자리를 비킨다
     const fall = clamp((s.land - f) / 14), gone = smooth((f - s.home + 11) / 7);
     H.group.visible = f > s.land - 14 && gone < 1;
