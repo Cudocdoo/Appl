@@ -4,10 +4,13 @@ import * as THREE from 'three';
 
 const SIZE = 1024, FOOT = 904, MID = 508, WIDE = 600;             // 그림의 크기, 발바닥 높이, 몸 가운데와 폭 (픽셀)
 const REACH = 48;                                                 // 머리가 왼쪽으로 나가는 거리 (픽셀)
-const smooth = (t) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
-// 박자마다 한 번(사용자가 정함). 박자 직전에 4프레임 만에 나가 정박에 왼쪽 끝을 찍고, 6프레임 만에 돌아온 뒤
-// 가운데서 5프레임쯤 멈췄다가 다음 박자로 간다. 멈추는 틈이 있어야 박자를 타는 느낌이 난다. 오른쪽으로는 넘어가지 않는다
-const slip = (beat) => { const b = ((beat % 1) + 1) % 1; return b < 0.6 ? 1 - smooth((b - 0.04) / 0.4) : smooth((b - 0.75) / 0.25); };
+// 컨셉(사용자가 정함): 나무늘보라 눈은 졸리지만 박자는 날렵하게 맞춘다. 박자마다 한 번.
+// 3프레임 만에 점점 빨라지며 나가 정박에 딱 꽂히고, 5프레임 만에 튕기듯 돌아와 다음 박자까지 가만히 멈춘다. 오른쪽으로는 넘어가지 않는다
+const slip = (beat) => {
+  const b = ((beat % 1) + 1) % 1;
+  if (b > 0.5) return Math.max(0, (b - 0.81) / 0.19) ** 1.8;
+  return (1 - Math.min(1, Math.max(0, b - 0.05) / 0.3)) ** 2.4;
+};
 
 // percent: 몸의 폭이 화면 폭에서 차지하는 비율
 export async function createNod({ scene, camera, tl, targetY, percent = 0.22 }) {
