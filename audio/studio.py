@@ -388,6 +388,32 @@ def clock(rng, v, pitch="E6", **_):
     return edges(0.6 * x + 0.35 * filt(noise(rng, t), "bandpass", [2500, 9000]) * np.exp(-t * 480), 0.0002)
 
 
+# ── 마림바와 매장: no-signs의 소리 ──
+def marimba(rng, v, pitch="A4", seconds=0.7, **_):
+    """마림바(나무 실로폰). 둥근 채가 나무 건반을 치는 '통'. 낮은 음은 길게, 높은 음은 짧게 울리고 세게 칠수록 나무 소리가 밝아진다."""
+    t = T(seconds); hz = hz_of(pitch) * rng.uniform(0.999, 1.001); fall = 5.5 * (hz / 440) ** 0.55
+    x = np.sin(2 * np.pi * hz * t) * np.exp(-t * fall)
+    x += (0.10 + 0.26 * v) * np.sin(2 * np.pi * hz * 3.98 * t) * np.exp(-t * fall * 4.2) + 0.12 * v * np.sin(2 * np.pi * hz * 9.6 * t) * np.exp(-t * fall * 13)
+    mallet = level(filt(noise(rng, t), "bandpass", [500, 2600])) * np.exp(-t * 210)
+    return edges(0.72 * x + 0.16 * v * mallet, 0.0006, 0.05)
+
+
+def wheel(rng, v, seconds=0.12, **_):
+    """카트 바퀴가 바닥을 구르며 철망이 가늘게 떠는 '차르'. 셰이커 자리를 대신한다."""
+    t = T(seconds); p = t / seconds
+    roll = level(filt(noise(rng, t), "bandpass", [2600, 8500])) * (0.6 + 0.4 * np.sin(2 * np.pi * 58 * t))
+    wire = sum(np.sin(2 * np.pi * h * rng.uniform(0.99, 1.01) * t) for h in (3150, 4720, 6100)) * np.exp(-t * 60)
+    return edges((0.16 * roll + 0.07 * v * wire) * np.sin(np.pi * p**0.5) ** 2, 0.002, 0.02)
+
+
+def printer(rng, v, seconds=0.1, **_):
+    """영수증이 한 줄 밀려 나오는 '드륵'."""
+    t = T(seconds)
+    teeth = np.clip(np.sin(2 * np.pi * 95 * t), 0, 1) ** 3
+    x = level(filt(noise(rng, t), "bandpass", [1500, 6500])) * teeth + 0.35 * np.sin(2 * np.pi * 880 * t) * teeth
+    return edges(0.4 * x * np.exp(-t * 9), 0.0005, 0.012)
+
+
 # 악기: (만드는 함수, 통로, 기본 크기, 방 울림, 큰 울림, 메아리)
 KIT = {
     "kick": (kick, "drums", 0.78, 0, 0, 0), "loaf": (loaf, "drums", 0.75, 0.10, 0, 0), "snap": (snap, "drums", 1.3, 0.16, 0.03, 0),
@@ -404,6 +430,7 @@ KIT = {
     "pop": (pop, "drums", 0.8, 0.12, 0.03, 0), "coin": (coin, "music", 0.55, 0.06, 0.10, 0.08),
     "step": (step, "drums", 0.85, 0.10, 0, 0), "belt": (belt, "fx", 0.7, 0.06, 0, 0),
     "satchel": (satchel, "drums", 0.85, 0.12, 0, 0), "clock": (clock, "drums", 0.75, 0.14, 0.03, 0),
+    "marimba": (marimba, "drums", 0.62, 0.12, 0.10, 0.10), "wheel": (wheel, "drums", 0.8, 0.06, 0, 0), "printer": (printer, "drums", 0.8, 0.10, 0.02, 0),
 }
 
 
