@@ -13,7 +13,7 @@ const basic = (map) => new THREE.MeshBasicMaterial({ map, toneMapped: false });
 const SET = [[0, 'scratch'], [2, 'groove'], [4, 'double'], [5, 'cue'], [6, 'drop'], [7, 'hype']];
 
 // ── 침대: 옆에서 본 모습. 베개는 왼쪽 ──
-function createBed() {
+export function createBed() {
   const bed = new THREE.Group(), wood = matte(WOOD);
   put(bed, box(0.1, 0.95, 0.9, 0.04), wood, -0.95, 0.475, 0);
   put(bed, box(0.08, 0.5, 0.9, 0.035), wood, 0.95, 0.25, 0);
@@ -29,7 +29,7 @@ function createBed() {
   return { bed, cover };
 }
 
-function createLamp() {
+export function createLamp() {
   const lamp = new THREE.Group(), shade = matte('#fbe9b7', { emissive: YELLOW, emissiveIntensity: 0 });
   put(lamp, box(0.62, 0.44, 0.44, 0.04), matte(WOOD), 0, 0.22, 0);                                // 협탁: 앞에는 시계, 뒤에는 전등
   put(lamp, box(0.4, 0.03, 0.02, 0.008), matte('#b98f63'), 0, 0.3, 0.22);
@@ -39,7 +39,7 @@ function createLamp() {
 }
 
 // ── 탁상시계: 숫자는 화면에 스스로 빛난다 ──
-function createClock() {
+export function createClock() {
   const clock = new THREE.Group();
   put(clock, box(0.78, 0.4, 0.2, 0.09), plastic('#33363b'), 0, 0.23, 0);
   const feet = [-0.24, 0.24].map((x) => put(clock, box(0.1, 0.05, 0.14, 0.02), plastic('#33363b'), x, 0.02, 0));   // 떠 있을 때는 감춘다
@@ -96,7 +96,7 @@ const VIDEOS = [
     for (const k of [-1, 1]) { p.fillStyle = '#fff'; p.beginPath(); p.arc(w * (0.5 + k * 0.11), h * 0.42, w * 0.055, 0, 7); p.fill(); p.fillStyle = INK; p.beginPath(); p.arc(w * (0.5 + k * 0.1), h * 0.422, w * 0.03, 0, 7); p.fill(); }
   }],
 ];
-function createPhone() {
+export function createPhone() {
   const phone = new THREE.Group();
   put(phone, box(0.34, 0.62, 0.045, 0.022), plastic(INK), 0, 0, 0);
   const plane = new THREE.PlaneGeometry(PW, PH);
