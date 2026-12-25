@@ -15,7 +15,7 @@ const SLOTH_X = -0.72, SIDE_X = 0.86;
 const LABEL = [18, 19, 20];                        // 탑 밑에 붙는 이름 (자막 순서)
 
 // 운동화: 발끝이 오른쪽(+x), 바닥이 0, 길이 약 0.92. 가로로 자른 단면을 이어 만든다
-function createShoe() {
+export function createShoe() {
   const group = new THREE.Group(), L = 0.92, ROWS = 48, COLS = 28;
   const lerp = (keys, u) => { const i = Math.max(1, keys.findIndex(([at]) => at >= u)), [a, p] = keys[i - 1], [b, q] = keys[i]; return mix(p, q, smooth((u - a) / (b - a))); };
   const wide = (u) => lerp([[0, 0.085], [0.12, 0.128], [0.42, 0.115], [0.72, 0.162], [0.9, 0.135], [1, 0.05]], u) * Math.min(1, Math.sqrt(Math.min(u, 1 - u) / 0.035 + 0.02));
