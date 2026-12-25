@@ -1,10 +1,10 @@
-// 졸린 눈의 나무늘보. 몸은 가만히 두고 고개만 좌우로 까딱이며 리듬을 탄다.
+// 졸린 눈의 나무늘보. 몸은 가만히, 머리는 높이와 각도를 그대로 둔 채 좌우로만 쓱쓱 밀며 리듬을 탄다(사용자가 정함).
 // 그림 한 장(img/sleepy.png)을 고무판처럼 휘어 움직인다. 눈을 감은 그림은 느린 깜빡임에만 쓴다.
 import * as THREE from 'three';
 import { pose as keyed } from '/videos/sloth/sloth.js';
 
 const SIZE = 1024, FOOT = 904, MID = 508, WIDE = 600, GRID = 96;  // 그림의 크기, 발바닥 높이, 몸 가운데와 폭 (픽셀)
-const NECK = [500, 455], HEAD = [505, 298, 226, 180];              // 고개가 도는 축, 머리 타원(헤드폰 포함)
+const CHIN = 430, SHOULDER = 515, REACH = 42;                     // 턱까지는 통째로 움직이고 어깨에서 멈춘다. 미는 거리 (픽셀)
 const SIDES = [[0, 1], [1, -1], [2, 1], [3, -1], [4, 1], [5, -1], [6, 1], [7, -1]];  // 정박마다 끝에 닿는다
 const smooth = (t) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
 
@@ -26,18 +26,23 @@ export async function createNod({ scene, camera, tl, targetY, percent = 0.22 }) 
   };
   const awake = card(open, 5), shut = card(closed, 6), group = new THREE.Group();
   group.quaternion.copy(camera.quaternion);
-  group.add(awake, shut); scene.add(group);
+  const paint = document.createElement('canvas'); paint.width = 512; paint.height = 128;
+  const pen = paint.getContext('2d'); pen.scale(1, 0.25);
+  const glow = pen.createRadialGradient(256, 256, 0, 256, 256, 256);
+  glow.addColorStop(0, 'rgba(60,50,40,0.4)'); glow.addColorStop(0.45, 'rgba(60,50,40,0.18)'); glow.addColorStop(1, 'rgba(60,50,40,0)');
+  pen.fillStyle = glow; pen.fillRect(0, 0, 512, 512);
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(600 * UNIT, 110 * UNIT), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(paint), transparent: true, depthWrite: false, depthTest: false }));
+  shadow.position.y = 5 * UNIT; shadow.renderOrder = 4;
+  group.add(shadow, awake, shut); scene.add(group);
 
   // beat: 지금 박자, blink: 눈을 감는 정도(0~1)
   function place({ beat, energy = 1, scale = 1, blink = 0, x = 0, y = 0 }) {
-    const side = energy * keyed(SIDES, beat, 0.72), tilt = 0.2 * side, slide = 20 * energy * keyed(SIDES, beat + 0.06, 0.8);
-    const drop = 7 * energy * (0.5 + 0.5 * Math.cos(2 * Math.PI * beat));      // 끝에 닿을 때 고개가 툭 떨어진다
+    const slide = REACH * energy * keyed(SIDES, beat, 0.6);        // 박자 직전에 쓱 밀고, 끝에서 능청스럽게 머문다
     for (let i = 0; i < position.count; i++) {
-      const px = uv.getX(i) * SIZE, py = (1 - uv.getY(i)) * SIZE;
-      const own = 1 - smooth((Math.hypot((px - HEAD[0]) / HEAD[2], (py - HEAD[1]) / HEAD[3]) - 0.95) / 0.7);
-      const a = tilt * own, dx = px - NECK[0], dy = py - NECK[1];
-      const X = NECK[0] + dx * Math.cos(a) - dy * Math.sin(a) + slide * own, Y = NECK[1] + dx * Math.sin(a) + dy * Math.cos(a) + drop * own;
-      position.setXYZ(i, (X - MID) * UNIT, (FOOT - Y) * UNIT, 0);
+      const px = uv.getX(i) * SIZE, py = (1 - uv.getY(i)) * SIZE, below = smooth((py - 405) / 50);
+      // 턱 아래에서는 목만 따라가고 어깨와 팔은 제자리에 있다
+      const own = (1 - smooth((py - CHIN) / (SHOULDER - CHIN))) * (1 - below * smooth((Math.abs(px - MID) - 110) / 110));
+      position.setXYZ(i, (px + slide * own - MID) * UNIT, (FOOT - py) * UNIT, 0);
     }
     position.needsUpdate = true;
     shut.material.opacity = blink; shut.visible = blink > 0.001;
