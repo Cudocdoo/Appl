@@ -332,6 +332,26 @@ def hum(rng, v, pitch="A2", seconds=4.0, fade=0.5, bright=1.0, **_):
     return edges(0.25 * out * (sway * np.clip(t / fade, 0, 1))[:, None], 0.01, 0.02)
 
 
+# ── 팝콘과 동전: popcorn의 물체 소리 ──
+def pop(rng, v, pitch="D5", **_):
+    """팝콘이 튀는 '톡'. 아래로 톡 꺾이는 통소리에 껍질이 터지는 짧은 바람."""
+    t = T(0.11); hz = hz_of(pitch) * rng.uniform(0.985, 1.015)
+    body = np.sin(2 * np.pi * np.cumsum(hz * (1 + 0.9 * np.exp(-t * 160))) / SR) * np.exp(-t * 48)
+    husk = filt(noise(rng, t), "bandpass", [1500, 7000]) * np.exp(-t * 260)
+    return edges(0.75 * body + 0.5 * v * husk, 0.0003)
+
+
+def coin(rng, v, pitch="D6", seconds=0.42, **_):
+    """동전이 얹히는 '짤랑'. 어긋난 높은 음 여럿이 두 번 부딪힌다."""
+    t = T(seconds); hz = hz_of(pitch); x = np.zeros(t.size)
+    for d, a in [(0, 1), (0.034, 0.5)]:
+        u = np.clip(t - d, 0, None); on = t >= d
+        for n, g, fall in [(1, 1, 11), (2.41, 0.5, 17), (3.86, 0.3, 26), (5.2, 0.16, 38)]:
+            x += a * g * on * np.sin(2 * np.pi * hz * n * u) * np.exp(-u * fall)
+        x += 0.35 * a * v * on * filt(noise(rng, t), "highpass", 5000) * np.exp(-u * 420)
+    return edges(0.34 * x, 0.0003, 0.05)
+
+
 # 악기: (만드는 함수, 통로, 기본 크기, 방 울림, 큰 울림, 메아리)
 KIT = {
     "kick": (kick, "drums", 0.78, 0, 0, 0), "loaf": (loaf, "drums", 0.75, 0.10, 0, 0), "snap": (snap, "drums", 1.3, 0.16, 0.03, 0),
@@ -345,6 +365,7 @@ KIT = {
     "scratch": (scratch, "fx", 0.85, 0.1, 0.05, 0), "ring": (ring, "music", 0.5, 0.06, 0.1, 0), "buzz": (buzz, "drums", 0.8, 0.05, 0, 0),
     "tick": (tick, "drums", 0.7, 0.08, 0, 0), "send": (send, "fx", 0.8, 0.05, 0.2, 0.1), "tapestop": (tapestop, "bass", 0.7, 0.03, 0, 0),
     "hum": (hum, "fx", 0.5, 0, 0, 0),
+    "pop": (pop, "drums", 0.8, 0.12, 0.03, 0), "coin": (coin, "music", 0.55, 0.06, 0.10, 0.08),
 }
 
 
