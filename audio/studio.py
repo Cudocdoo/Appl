@@ -413,13 +413,6 @@ def tom(rng, v, pitch="D3", seconds=0.34, **_):
     return edges(np.tanh(1.4 * (0.8 * x + 0.3 * v * skin)), 0.0004, 0.05)
 
 
-def openhat(rng, v, seconds=0.2, **_):
-    """열린 하이햇 '치익'. 엇박에 놓이면 몸이 위로 들린다."""
-    t = T(seconds)
-    x = filt(noise(rng, t), "bandpass", [6500, 14500]) + 0.25 * filt(np.sign(np.sin(2 * np.pi * 5230 * t) * np.sin(2 * np.pi * 7410 * t)), "highpass", 6000)
-    return edges(0.26 * x * np.exp(-t * 11), 0.0006, 0.03)
-
-
 def stab(rng, v, pitches=("B3", "D4", "F#4", "A4"), seconds=0.16, bright=1.0, **_):
     """짧게 끊어 치는 화음 '빱'. 좌우로 벌어지고, bright를 올리면 이불을 걷어 내듯 소리가 열린다."""
     t = T(seconds + 0.06); out = np.zeros((t.size, 2))
@@ -464,7 +457,7 @@ KIT = {
     "step": (step, "drums", 0.85, 0.10, 0, 0), "belt": (belt, "fx", 0.7, 0.06, 0, 0),
     "satchel": (satchel, "drums", 0.85, 0.12, 0, 0), "clock": (clock, "drums", 0.75, 0.14, 0.03, 0),
     "wheel": (wheel, "drums", 0.8, 0.06, 0, 0), "printer": (printer, "drums", 0.8, 0.10, 0.02, 0),
-    "snare": (snare, "drums", 0.8, 0.14, 0.03, 0), "rim": (rim, "drums", 0.6, 0.12, 0.02, 0.05), "tom": (tom, "drums", 0.75, 0.14, 0.04, 0), "openhat": (openhat, "drums", 0.9, 0.05, 0.02, 0),
+    "snare": (snare, "drums", 0.8, 0.14, 0.03, 0), "rim": (rim, "drums", 0.6, 0.12, 0.02, 0.05), "tom": (tom, "drums", 0.75, 0.14, 0.04, 0),
     "stab": (stab, "music", 0.6, 0.06, 0.12, 0.10),
 }
 
