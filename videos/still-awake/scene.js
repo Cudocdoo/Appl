@@ -4,19 +4,18 @@
 import * as THREE from 'three';
 import { clamp, smooth, mix, matte, put, box, drawing } from '/videos/slimit-patch/scene.js';
 import { spring } from '/videos/sloth/sloth.js';
-import { createDJ } from '/videos/sloth/dj.js';
+import { createNod } from '/videos/sloth/nod.js';
 import { createBed, createLamp, createClock, createPhone } from '/videos/early-sleep/scene.js';
 
 export const look = { targetY: 1.05, captionTop: 1310, shadowOpacity: 0.3, environment: 'studio', samples: 24 };
 
 const YELLOW = '#ffc93c', GRAY = '#d3d6db', FONT = 'Pretendard';
-// 디제잉 동작은 한 편에 하나. 새벽에 혼자 음악에 빠진 모습이라 '이제야 내 시간'이라는 답과 맞다
-const SET = [[0, 'groove']];
+const CLOCK = 2.02;   // 나무늘보 머리 위에 뜬 시계의 높이
 
 export async function createScene({ scene, camera, tl }) {
   await Promise.all([700, 800].map((weight) => document.fonts.load(`${weight} 40px ${FONT}`, '0123456789: 알람세탁기청소법무인도집짓기라면물계량고양이의하루돌쌓기시간문어심장은개출근일안내')));
   const s = tl.story, N = tl.totalFrames, BEAT = tl.framesPerBeat;
-  const dj = await createDJ({ scene, camera, tl, targetY: look.targetY });
+  const sloth = await createNod({ scene, camera, tl, targetY: look.targetY });
   const B = createBed(), L = createLamp(), C = createClock(), P = createPhone();
   const room = new THREE.Group();
   room.add(B.bed, L.lamp); L.lamp.position.set(-1.36, 0, 0.05);
@@ -55,12 +54,13 @@ export async function createScene({ scene, camera, tl }) {
     return k >= 1 || i < 1 || i === 4 ? now : Math.round(mix(before, now, k) / 10) * 10;     // 훌쩍 넘어가는 동안 숫자가 휘리릭
   };
 
-  const djAt = (f) => (f < N / 2 ? 1 - smooth((f - s.bed + 9) / 9) : rise(f, s.home + 6, 9));
-  function placeDJ(f) {
-    dj.place({ set: SET, beat: f / BEAT, span: N / BEAT, scale: djAt(f) });
+  const slothAt = (f) => (f < N / 2 ? 1 - smooth((f - s.bed + 9) / 9) : rise(f, s.home + 6, 9));
+  function placeSloth(f) {
+    const b = (f / BEAT) % 8;                                        // 여덟 박에 한 번 스르르 감았다 뜬다
+    sloth.place({ beat: f / BEAT, scale: slothAt(f), blink: smooth((b - 5.6) / 0.4) * (1 - smooth((b - 6.6) / 0.6)) });
   }
   function placeRoom(f) {
-    const hero = show(f, s.rise + 4, s.stop - 5), on = show(f, s.bed, s.leave - 4), top = djAt(f);
+    const hero = show(f, s.rise + 4, s.stop - 5), on = show(f, s.bed, s.leave - 4), top = slothAt(f);
     // 휴대폰이 커지는 동안 침대는 자리를 비켜 준다
     const size = on * (1 - hero) * (1 + spring(f - s.bed, 0.08) + spring(f - s.stop, 0.06));
     room.visible = size > 0.002; room.scale.setScalar(Math.max(size, 1e-4)); room.position.set(0.3, 0, 0);
@@ -77,9 +77,9 @@ export async function createScene({ scene, camera, tl }) {
     const big = rise(f, s.stop, 6), beat = pulse(f, s.toss, 3);
     const x = mix(mix(-1.06, 0.98, hero), 0.3, big), y = mix(mix(0.44, 0.42, hero), 1.42, big);
     const jump = Math.max(pulse(f, [s.swipes[1], s.swipes[2], s.why], 5), f < s.bed ? pulse(f, s.scratches, 4) : pulse(f, [s.again[0], s.again[1]], 5));
-    // 디제잉할 때는 머리 위에 크게 떠 있다가, 침대가 나오면 협탁으로 내려앉는다
+    // 나무늘보가 나올 때는 머리 위에 크게 떠 있다가, 침대가 나오면 협탁으로 내려앉는다
     const fall = f < N / 2 ? smooth((f - s.bed + 8) / 10) : 0, dance = 0.5 + 0.5 * Math.cos((2 * Math.PI * f) / BEAT);   // 부드럽게 까딱여야 첫 프레임의 숫자가 또렷하다
-    if (f < s.bed + 3 || f >= s.home - 4) C.clock.position.set(mix(0, x, fall), mix(1.52, y, fall) + 0.05 * jump + 0.03 * dance * (1 - fall), 0.17);
+    if (f < s.bed + 3 || f >= s.home - 4) C.clock.position.set(mix(0, x, fall), mix(CLOCK, y, fall) + 0.05 * jump + 0.03 * dance * (1 - fall), 0.17);
     else C.clock.position.set(x, y + 0.06 * jump, mix(0.17, 0.25, hero));
     for (const foot of C.feet) foot.visible = hero < 0.01 && big < 0.01 && f >= s.bed - 2 && f < s.leave;
     const above = 1.4 * (f < N / 2 ? 1 : top) * (1 + 0.04 * dance);
@@ -132,7 +132,7 @@ export async function createScene({ scene, camera, tl }) {
 
   function update(frame) {
     const f = ((frame % N) + N) % N;
-    placeDJ(f); placeRoom(f); placePhone(f); placeDay(f);
+    placeSloth(f); placeRoom(f); placePhone(f); placeDay(f);
   }
 
   let laid = false;

@@ -47,7 +47,7 @@ function makeSounds({ story, toFrame, beats }) {
   };
   const chord = (b, pitches, seconds, gain, bright = 1) => add(b, 'chord', { pitches, seconds, gain: BACK * gain, bright });
 
-  // 1) 0~4박: 첫 프레임부터 바로 디제잉. 새벽 1시 58분
+  // 1) 0~4박: 첫 프레임부터 바로 비트. 새벽 1시 58분
   hook(0, 4); groove(0, 4);
   chord(0, Bm, 0.35, 0.8); chord(2.25, Bm, 0.12, 0.65);
   // 4~7박: 시간이 되감긴다. 판 긁는 소리 없이 베이스가 한 계단씩 내려간다
@@ -103,7 +103,7 @@ function makeSounds({ story, toFrame, beats }) {
   add(story.back, 'tap', { pitch: 'F#5', gain: 1 }); add(story.back + 0.25, 'tap', { pitch: 'B5', gain: 0.95 }); // 휴대폰이 켜질 때와 같은 소리
   each([70.5, 71.5], 'kick', { gain: 0.9 }); add(71, 'snap', { gain: 0.9 }); bass(70.5, 0, 0.3, 0.9); bass(71, 3, 0.2, 0.8); bass(71.5, 5, 0.3, 0.9);
 
-  // 7) 72~80박: 다시 디제잉. 다음 날 밤도 시계는 1시 58분으로
+  // 7) 72~80박: 다시 나무늘보. 다음 날 밤도 시계는 1시 58분으로
   add(story.home, 'swish', { gain: 1 });
   hook(72, 80); groove(72, 80, 1);
   range(73, 76, 0.5).forEach((b, i) => add(b, 'tick', { pitch: ['F#4', 'A4', 'B4', 'D5', 'E5', 'F#5'][i], gain: 0.6, onGrid: true }));
