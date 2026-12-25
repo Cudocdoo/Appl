@@ -3,16 +3,14 @@
  "fps": 30,
  "width": 1080,
  "height": 1920,
- "beats": 16,
+ "beats": 8,
  "scene": "custom",
  "font": "pretendard",
  "stills": [
   0,
   0.5,
   1,
-  2,
-  8,
-  9
+  2
  ],
  "object": {
   "type": "sloth",
@@ -27,38 +25,5 @@
  "story": {
   "blink": 6.125
  },
- "captions": [
-  {
-   "in": [
-    15.75,
-    16
-   ],
-   "out": [
-    7.5,
-    7.75
-   ],
-   "words": [
-    {
-     "text": "1. 왼쪽으로만, 더 멀리",
-     "beat": 16
-    }
-   ]
-  },
-  {
-   "in": [
-    7.75,
-    8
-   ],
-   "out": [
-    15.5,
-    15.75
-   ],
-   "words": [
-    {
-     "text": "2. 왼쪽, 오른쪽 번갈아",
-     "beat": 8
-    }
-   ]
-  }
- ]
+ "captions": []
 }
