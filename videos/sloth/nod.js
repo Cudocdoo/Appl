@@ -5,12 +5,9 @@ import * as THREE from 'three';
 const SIZE = 1024, FOOT = 904, MID = 508, WIDE = 600;             // 그림의 크기, 발바닥 높이, 몸 가운데와 폭 (픽셀)
 const REACH = 48;                                                 // 머리가 왼쪽으로 나가는 거리 (픽셀)
 // 컨셉(사용자가 정함): 나무늘보라 눈은 졸리지만 박자는 날렵하게 맞춘다. 박자마다 한 번.
-// 3프레임 만에 점점 빨라지며 나가 정박에 딱 꽂히고, 5프레임 만에 튕기듯 돌아와 다음 박자까지 가만히 멈춘다. 오른쪽으로는 넘어가지 않는다
-const slip = (beat) => {
-  const b = ((beat % 1) + 1) % 1;
-  if (b > 0.5) return Math.max(0, (b - 0.81) / 0.19) ** 1.8;
-  return (1 - Math.min(1, Math.max(0, b - 0.05) / 0.3)) ** 2.4;
-};
+// 5프레임에 걸쳐 나가 정박에 끝을 찍고, 7프레임에 걸쳐 돌아온 뒤 가운데서 4프레임쯤 멈췄다가 다음 박자로 간다. 더 빠르면 급해 보인다(사용자가 정함)
+const ease = (t) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
+const slip = (beat) => { const b = ((beat % 1) + 1) % 1; return b < 0.6 ? 1 - ease((b - 0.03) / 0.44) : ease((b - 0.7) / 0.3); };
 
 // percent: 몸의 폭이 화면 폭에서 차지하는 비율
 export async function createNod({ scene, camera, tl, targetY, percent = 0.22 }) {
@@ -50,8 +47,9 @@ export async function createNod({ scene, camera, tl, targetY, percent = 0.22 }) 
   group.add(shadow, torso, awake, shut); scene.add(group);
 
   // beat: 지금 박자, blink: 눈을 감는 정도(0~1)
-  function place({ beat, energy = 1, scale = 1, blink = 0, x = 0, y = 0 }) {
-    slide.value = -REACH * energy * slip(beat);
+  function place({ beat, reach = REACH, both = false, energy = 1, scale = 1, blink = 0, x = 0, y = 0 }) {
+    const side = both && Math.round(beat) % 2 ? 1 : -1;            // both: 왼쪽과 오른쪽을 번갈아
+    slide.value = side * reach * energy * slip(beat);
     awake.position.x = shut.position.x = (SIZE / 2 - MID + slide.value) * UNIT;
     shut.material.opacity = blink; shut.visible = blink > 0.001;
     group.scale.setScalar(Math.max(scale, 1e-4)); group.visible = scale > 0.001;

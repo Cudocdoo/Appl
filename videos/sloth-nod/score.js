@@ -13,5 +13,7 @@ export default function score({ story, toFrame, beats }) {
   for (const b of [0.5, 1.5, 2.5, 4.5, 5.5, 6.5]) add(b, 'hat', { gain: 0.6, pan: 0.22 });
   for (const b of [3.5, 7.5]) add(b, 'hat', { seconds: 0.14, gain: 0.5, pan: 0.3 });
   for (const b of [0, 2.25, 4]) add(b, 'chord', { pitches: ['A3', 'D4', 'F#4', 'C#5'], seconds: b % 1 ? 0.12 : 0.35, gain: 0.6 });
+  const one = sounds.length;                                       // 같은 두 마디를 끝까지 되풀이한다
+  for (let b = 8; b < beats; b += 8) for (let i = 0; i < one; i++) sounds.push({ ...sounds[i], frame: sounds[i].frame + toFrame(b) });
   return { blink: toFrame(story.blink), mixer: 'studio', lufs: -14.8, sounds };
 }
