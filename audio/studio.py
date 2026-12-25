@@ -370,6 +370,24 @@ def belt(rng, v, seconds=0.25, **_):
     return edges(0.16 * x + 0.05 * motor, 0.004, 0.02)
 
 
+# ── 가방과 시계: late-fee의 물체 소리 ──
+def satchel(rng, v, pitch="A2", **_):
+    """아이 가방이 놓이는 '툭'. 천이 눌리는 바람에 버클이 짧게 잘그락거린다."""
+    t = T(0.26); hz = hz_of(pitch) * rng.uniform(0.99, 1.01)
+    body = np.sin(2 * np.pi * np.cumsum(hz * (1 + 0.8 * np.exp(-t * 60))) / SR) * np.exp(-t * 20)
+    cloth = level(filt(noise(rng, t), "bandpass", [300, 2200])) * np.exp(-t * 55)
+    late = np.clip(t - 0.018, 0, None)
+    buckle = (t >= 0.018) * (np.sin(2 * np.pi * 2900 * late) + 0.6 * np.sin(2 * np.pi * 4350 * late)) * np.exp(-late * 85)
+    return edges(0.75 * body + 0.3 * cloth + 0.16 * v * buckle, 0.0003)
+
+
+def clock(rng, v, pitch="E6", **_):
+    """시곗바늘의 '똑'과 '딱'. 작은 나무 상자 안에서 울린다."""
+    t = T(0.09); hz = hz_of(pitch)
+    x = np.sin(2 * np.pi * hz * t) * np.exp(-t * 105) + 0.5 * np.sin(2 * np.pi * hz * 0.37 * t) * np.exp(-t * 60)
+    return edges(0.6 * x + 0.35 * filt(noise(rng, t), "bandpass", [2500, 9000]) * np.exp(-t * 480), 0.0002)
+
+
 # 악기: (만드는 함수, 통로, 기본 크기, 방 울림, 큰 울림, 메아리)
 KIT = {
     "kick": (kick, "drums", 0.78, 0, 0, 0), "loaf": (loaf, "drums", 0.75, 0.10, 0, 0), "snap": (snap, "drums", 1.3, 0.16, 0.03, 0),
@@ -385,6 +403,7 @@ KIT = {
     "hum": (hum, "fx", 0.5, 0, 0, 0),
     "pop": (pop, "drums", 0.8, 0.12, 0.03, 0), "coin": (coin, "music", 0.55, 0.06, 0.10, 0.08),
     "step": (step, "drums", 0.85, 0.10, 0, 0), "belt": (belt, "fx", 0.7, 0.06, 0, 0),
+    "satchel": (satchel, "drums", 0.85, 0.12, 0, 0), "clock": (clock, "drums", 0.75, 0.14, 0.03, 0),
 }
 
 
