@@ -12,39 +12,21 @@ const FONT = 'Pretendard';
 const basic = (map) => new THREE.MeshBasicMaterial({ map, toneMapped: false });
 const SET = [[0, 'scratch'], [2, 'groove'], [4, 'double'], [5, 'cue'], [6, 'drop'], [7, 'hype']];
 
-// ── 침대: 옆에서 본 모습. 머리는 왼쪽, 얼굴은 보는 사람 쪽 ──
+// ── 침대: 옆에서 본 모습. 베개는 왼쪽 ──
 function createBed() {
   const bed = new THREE.Group(), wood = matte(WOOD);
   put(bed, box(0.1, 0.95, 0.9, 0.04), wood, -0.95, 0.475, 0);
   put(bed, box(0.08, 0.5, 0.9, 0.035), wood, 0.95, 0.25, 0);
   put(bed, box(1.84, 0.14, 0.84, 0.04), wood, 0, 0.23, 0);
   put(bed, box(1.8, 0.22, 0.82, 0.09), matte('#f3f1ec'), 0, 0.38, 0);
-  const pillow = put(bed, box(0.46, 0.2, 0.62, 0.095), matte('#cfdbe8'), -0.63, 0.55, 0.02);
-  pillow.rotation.z = 0.22;
+  const pillow = put(bed, box(0.5, 0.25, 0.7, 0.115), matte('#9fbcd9'), -0.66, 0.63, 0.04);
+  pillow.rotation.z = -0.5;                                          // 통통한 베개를 머리판에 기대 둔다
   const cover = new THREE.Group();                                   // 이불: 숨을 쉬듯 오르내린다
   cover.position.set(0.24, 0.44, 0);
-  put(cover, box(1.3, 0.36, 0.9, 0.17), matte(CORAL), 0, 0.13, 0);
-  put(cover, box(0.2, 0.33, 0.915, 0.15), matte('#fbf4ea'), -0.58, 0.16, 0);
+  put(cover, box(1.32, 0.34, 0.92, 0.12), matte(CORAL), 0.02, 0.12, 0);
+  put(cover, box(0.3, 0.37, 0.95, 0.09), matte('#9fbcd9'), -0.5, 0.13, 0);                        // 접어 넘긴 끝단
   bed.add(cover);
-  const head = new THREE.Group();
-  head.position.set(-0.55, 0.79, 0.16);
-  put(head, new THREE.SphereGeometry(0.23, 48, 32), plastic('#f3d3b8'));
-  const hair = put(head, new THREE.SphereGeometry(0.242, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.44), matte('#4b3a31'));
-  hair.rotation.set(-0.5, 0, 0.35);
-  const white = plastic('#ffffff'), black = plastic(INK);
-  const eyes = [-1, 1].map((side) => {
-    const eye = new THREE.Group(), a = side * 0.36;
-    eye.position.set(Math.sin(a) * 0.222, 0.0, Math.cos(a) * 0.222); eye.rotation.y = a;
-    const open = new THREE.Group(), ball = put(open, new THREE.SphereGeometry(0.058, 24, 16), white), dot = put(open, new THREE.SphereGeometry(0.034, 24, 16), black, 0, 0, 0.034);
-    ball.scale.z = dot.scale.z = 0.5;
-    const shut = put(eye, new THREE.TorusGeometry(0.036, 0.009, 8, 24, Math.PI), black, 0, 0.01, 0.006);
-    shut.rotation.z = Math.PI;
-    eye.add(open); head.add(eye);
-    return { open, ball, shut };
-  });
-  for (const side of [-1, 1]) { const m = put(head, new THREE.SphereGeometry(0.036, 16, 12), matte('#f2a596'), side * 0.135, -0.075, 0.165); m.scale.z = 0.35; m.castShadow = false; }
-  bed.add(head);
-  return { bed, cover, head, eyes };
+  return { bed, cover };
 }
 
 function createLamp() {
@@ -162,8 +144,8 @@ export async function createScene({ scene, camera, tl }) {
   const room = new THREE.Group();
   room.add(B.bed, L.lamp); L.lamp.position.set(-1.36, 0, 0.05);
   scene.add(room, C.clock, P.phone);
-  const cold = new THREE.PointLight('#a9d4ff', 0, 1.6, 1.5);         // 얼굴에 비치는 휴대폰 불빛
-  cold.position.set(-0.3, 0.98, 0.55); B.bed.add(cold);
+  const cold = new THREE.PointLight('#a9d4ff', 0, 1.6, 1.5);         // 베개에 비치는 휴대폰 불빛
+  cold.position.set(-0.25, 0.95, 0.75); B.bed.add(cold);
 
   // ── 하루를 나눈 시간 조각 ──
   const TW = 0.128, GAP = 0.15, tileShape = box(TW, 0.5, 0.1, 0.03), gray = new THREE.Color(GRAY), yellow = new THREE.Color(YELLOW), dark = new THREE.Color('#aab0ba');
@@ -205,14 +187,9 @@ export async function createScene({ scene, camera, tl }) {
     L.shade.color.set('#d9d6cf').lerp(new THREE.Color('#fbe9b7'), lamp);
     L.shade.emissiveIntensity = 0.85 * (1 - smooth(f - s.lampOff + 0.5));
     B.cover.scale.y = 1 + 0.045 * Math.sin((Math.PI * f) / BEAT / 2);
-    const awake = f >= s.stop - 8, shut = f + 0.5 >= s.close && f + 0.5 < s.glow, blink = awake && [47, 49.5, 49.75].some((b) => Math.abs(f - b * BEAT) < 1.6);
-    for (const eye of B.eyes) {
-      const closed = shut || blink;
-      eye.open.visible = !closed; eye.shut.visible = closed;
-      eye.open.scale.setScalar(awake ? 1.18 : 0.92);
-      eye.ball.visible = true;
-    }
-    B.head.rotation.z = awake ? 0.03 * Math.sin((Math.PI * f) / BEAT) : 0.05;
+    // 사람은 나오지 않는다. 13박에 이불이 폭 가라앉고, 새벽에는 박자마다 뒤척인다
+    B.cover.scale.y *= 1 + spring(f - s.close, 0.12);
+    B.cover.rotation.z = f >= s.stop - 24 ? 0.03 * pulse(f, [46, 47, 48, 49, 50, 51].map((b) => b * BEAT), 5) * (Math.floor(f / BEAT) % 2 ? 1 : -1) : 0;
     cold.intensity = f >= s.glow ? 0.9 : 0;
     // 시계: 협탁 옆 바닥 → 휴대폰 옆 → 이불 위에 크게
     const big = rise(f, s.stop, 6), beat = pulse(f, [46, 47, 48, 49, 50, 51].map((b) => b * BEAT), 3);
@@ -229,7 +206,7 @@ export async function createScene({ scene, camera, tl }) {
     const hero = show(f, s.rise + 4, s.stop - 5), on = show(f, s.glow, s.leave - 4);
     P.phone.visible = on > 0.002;
     P.phone.scale.setScalar(Math.max(on * mix(0.62, 2.9, hero), 1e-4) * (1 + spring(f - s.alarm, 0.02)));
-    P.phone.position.set(mix(0.12, -0.42, hero), mix(1.02, 1.12, hero) + 0.25 * Math.sin(Math.PI * hero), mix(0.5, 0.3, hero));
+    P.phone.position.set(mix(-0.02, -0.42, hero), mix(0.98, 1.12, hero) + 0.25 * Math.sin(Math.PI * hero), mix(0.5, 0.3, hero));
     P.phone.rotation.set(mix(-0.1, -0.14, hero), mix(-0.45, 0.1, hero), mix(0.1, 0, hero));
     const turns = s.swipes.reduce((k, t) => k + rise(f, t + 2, 6), 0), octopus = turns > 5.98 && f < s.stop + 1;
     P.screen.material = f + 0.5 < s.alarm ? P.alarms[0] : P.feed;
