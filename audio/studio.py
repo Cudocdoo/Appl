@@ -388,14 +388,47 @@ def clock(rng, v, pitch="E6", **_):
     return edges(0.6 * x + 0.35 * filt(noise(rng, t), "bandpass", [2500, 9000]) * np.exp(-t * 480), 0.0002)
 
 
-# ── 마림바와 매장: no-signs의 소리 ──
-def marimba(rng, v, pitch="A4", seconds=0.7, **_):
-    """마림바(나무 실로폰). 둥근 채가 나무 건반을 치는 '통'. 낮은 음은 길게, 높은 음은 짧게 울리고 세게 칠수록 나무 소리가 밝아진다."""
-    t = T(seconds); hz = hz_of(pitch) * rng.uniform(0.999, 1.001); fall = 5.5 * (hz / 440) ** 0.55
-    x = np.sin(2 * np.pi * hz * t) * np.exp(-t * fall)
-    x += (0.10 + 0.26 * v) * np.sin(2 * np.pi * hz * 3.98 * t) * np.exp(-t * fall * 4.2) + 0.12 * v * np.sin(2 * np.pi * hz * 9.6 * t) * np.exp(-t * fall * 13)
-    mallet = level(filt(noise(rng, t), "bandpass", [500, 2600])) * np.exp(-t * 210)
-    return edges(0.72 * x + 0.16 * v * mallet, 0.0006, 0.05)
+# ── 매장과 비트: no-signs의 소리 ──
+def snare(rng, v, **_):
+    """마른 스네어 '탁'. 짧은 통소리에 철사가 떠는 소리를 겹쳐 박수보다 단단하게 친다."""
+    t = T(0.2)
+    body = np.sin(2 * np.pi * np.cumsum(188 + 130 * np.exp(-t * 90)) / SR) * np.exp(-t * 30)
+    wires = level(filt(noise(rng, t), "bandpass", [1700, 9000])) * (np.exp(-t * 34) + 0.6 * np.exp(-t * 190))
+    return edges(np.tanh(1.3 * (0.75 * body + 0.3 * (0.5 + 0.5 * v) * wires)), 0.0003)
+
+
+def rim(rng, v, **_):
+    """드럼 테두리를 스치는 '틱'. 큰 박자 사이를 잘게 채운다."""
+    t = T(0.06); hz = rng.uniform(1650, 1750)
+    x = np.sin(2 * np.pi * hz * t) * np.exp(-t * 130) + 0.5 * np.sin(2 * np.pi * hz * 0.46 * t) * np.exp(-t * 95)
+    return edges(0.6 * x + 0.25 * v * filt(noise(rng, t), "highpass", 4000) * np.exp(-t * 500), 0.0002)
+
+
+def tom(rng, v, pitch="D3", seconds=0.34, **_):
+    """음이 있는 북 '둥'. 가죽이 맞는 '탁'이 있어 휴대폰에서도 가락이 들린다."""
+    t = T(seconds); hz = hz_of(pitch)
+    glide = 2 * np.pi * np.cumsum(hz * (1 + 0.45 * np.exp(-t * 38))) / SR
+    x = np.sin(glide) * np.exp(-t * 10) + 0.4 * np.sin(1.59 * glide) * np.exp(-t * 17) + 0.25 * np.sin(2.6 * glide) * np.exp(-t * 26)
+    skin = level(filt(noise(rng, t), "bandpass", [700, 4200])) * np.exp(-t * 130)
+    return edges(np.tanh(1.4 * (0.8 * x + 0.3 * v * skin)), 0.0004, 0.05)
+
+
+def openhat(rng, v, seconds=0.2, **_):
+    """열린 하이햇 '치익'. 엇박에 놓이면 몸이 위로 들린다."""
+    t = T(seconds)
+    x = filt(noise(rng, t), "bandpass", [6500, 14500]) + 0.25 * filt(np.sign(np.sin(2 * np.pi * 5230 * t) * np.sin(2 * np.pi * 7410 * t)), "highpass", 6000)
+    return edges(0.26 * x * np.exp(-t * 11), 0.0006, 0.03)
+
+
+def stab(rng, v, pitches=("B3", "D4", "F#4", "A4"), seconds=0.16, bright=1.0, **_):
+    """짧게 끊어 치는 화음 '빱'. 좌우로 벌어지고, bright를 올리면 이불을 걷어 내듯 소리가 열린다."""
+    t = T(seconds + 0.06); out = np.zeros((t.size, 2))
+    cutoff = 300 + 3800 * bright * (0.45 + 0.55 * v) * np.exp(-t * 7) * np.clip(t / 0.003, 0, 1)
+    for p in pitches:
+        for side, d in [(0, -0.006), (1, 0.006), (0, 0.0025), (1, -0.002)]:
+            out[:, side] += additive(hz_of(p), t, cutoff, 0.35, d, rng)
+    out = filt(np.tanh(0.5 * out), "highpass", 160)
+    return edges(0.42 * out * (np.exp(-t * 3) * np.clip((seconds + 0.06 - t) / 0.06, 0, 1))[:, None], 0.0015)
 
 
 def wheel(rng, v, seconds=0.12, **_):
@@ -430,7 +463,9 @@ KIT = {
     "pop": (pop, "drums", 0.8, 0.12, 0.03, 0), "coin": (coin, "music", 0.55, 0.06, 0.10, 0.08),
     "step": (step, "drums", 0.85, 0.10, 0, 0), "belt": (belt, "fx", 0.7, 0.06, 0, 0),
     "satchel": (satchel, "drums", 0.85, 0.12, 0, 0), "clock": (clock, "drums", 0.75, 0.14, 0.03, 0),
-    "marimba": (marimba, "drums", 0.62, 0.12, 0.10, 0.10), "wheel": (wheel, "drums", 0.8, 0.06, 0, 0), "printer": (printer, "drums", 0.8, 0.10, 0.02, 0),
+    "wheel": (wheel, "drums", 0.8, 0.06, 0, 0), "printer": (printer, "drums", 0.8, 0.10, 0.02, 0),
+    "snare": (snare, "drums", 0.8, 0.14, 0.03, 0), "rim": (rim, "drums", 0.6, 0.12, 0.02, 0.05), "tom": (tom, "drums", 0.75, 0.14, 0.04, 0), "openhat": (openhat, "drums", 0.9, 0.05, 0.02, 0),
+    "stab": (stab, "music", 0.6, 0.06, 0.12, 0.10),
 }
 
 
