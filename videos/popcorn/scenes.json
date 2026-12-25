@@ -1,0 +1,33 @@
+{
+ "bpm": 112.5, "fps": 30, "width": 1080, "height": 1920, "beats": 72,
+ "scene": "custom", "font": "pretendard",
+ "stills": [0, 3.5, 7, 11, 15, 18.5, 23, 33.25, 38.5, 46.5, 48.875, 57, 62.5, 67.5, 71.5],
+ "object": { "type": "ball", "color": "#f0654a" },
+ "motion": { "topHeight": 1, "landings": [0] },
+ "story": {
+  "leave": 4, "land": 5, "seat": 5.5, "weigh": 6, "away": 9, "front": 10, "coins": 12, "split": 14, "part": [16, 17, 18],
+  "left": 20, "right": 22, "bounce": [24, 25, 26, 27], "pop": 28, "pops": [30, 31, 32, 33, 34, 35],
+  "back": 36, "seat2": 36.5, "weigh2": 37, "steps": [40, 41, 42, 43], "twitch": [44, 45, 46], "stop": 47, "up": 48, "fall": 50,
+  "pay": [55, 56, 57], "give": [60, 61, 62], "clear": 63.5, "home": 64, "swap": 70.5, "again": 71
+ },
+ "captions": [
+  { "style": "title", "in": [70.5, 71], "out": [3.5, 4], "words": [{ "text": "영화관 팝콘은,", "beat": 71 }] },
+  { "style": "title", "in": [70.5, 71], "out": [3.5, 4], "words": [{ "text": "왜 이렇게 비쌀까?", "beat": 71.5 }] },
+  { "in": [4.5, 5], "out": [7.25, 7.75], "words": [{ "text": "바가지", "beat": 5 }, { "text": "같죠?", "beat": 6 }] },
+  { "in": [7.75, 8], "out": [13.25, 13.75], "words": [{ "text": "그런데,", "beat": 8 }, { "text": "표 값은", "beat": 10 }] },
+  { "in": [13.75, 14], "out": [19.5, 20], "words": [{ "text": "나눠", "beat": 14 }, { "text": "갖습니다.", "beat": 16 }] },
+  { "in": [19.75, 20], "out": [27.5, 28], "words": [{ "text": "극장과,", "beat": 20 }, { "text": "배급사가.", "beat": 22 }] },
+  { "style": "sub", "in": [19.75, 20], "out": [27.5, 28], "words": [{ "text": "나누는 비율은 영화와 극장마다 달라요", "beat": 20 }] },
+  { "in": [27.75, 28], "out": [35.5, 36], "words": [{ "text": "팝콘은,", "beat": 28 }, { "text": "전부 극장 몫.", "beat": 32 }] },
+  { "style": "sub", "in": [27.75, 28], "out": [35.5, 36], "words": [{ "text": "재료비와 인건비를 빼기 전 이야기예요", "beat": 28 }] },
+  { "in": [35.75, 36], "out": [43.5, 44], "words": [{ "text": "그럼,", "beat": 36 }, { "text": "팝콘을 싸게 팔면?", "beat": 38 }] },
+  { "style": "title", "in": [47.9375, 48], "out": [53.25, 53.75], "words": [{ "text": "표가 비싸집니다.", "beat": 48 }] },
+  { "style": "sub", "in": [48.5, 49], "out": [53.25, 53.75], "words": [{ "text": "지금 표 값이 싸다는 뜻은 아니에요", "beat": 49 }] },
+  { "in": [53.75, 54], "out": [57.25, 57.75], "words": [{ "text": "팝콘을", "beat": 54 }, { "text": "산 사람이,", "beat": 55 }] },
+  { "in": [57.75, 58], "out": [63, 63.5], "words": [{ "text": "안 산 사람의", "beat": 58 }, { "text": "표를 돕습니다.", "beat": 60 }] },
+  { "style": "sub", "in": [53.75, 54], "out": [63, 63.5], "words": [{ "text": "출처: Gil · Hartmann 2009, 스페인 극장 자료 · Stanford GSB", "beat": 54 }] },
+  { "in": [63.5, 64], "out": [70, 70.5], "words": [{ "text": "저는,", "beat": 64 }, { "text": "안 샀습니다.", "beat": 66 }] },
+  { "style": "sub", "in": [19.75, 20], "out": [35.25, 35.75], "words": [{ "text": "극장", "beat": 20 }] },
+  { "style": "sub", "in": [21.75, 22], "out": [35.25, 35.75], "words": [{ "text": "배급사", "beat": 22 }] }
+ ]
+}
