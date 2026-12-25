@@ -10,6 +10,7 @@ export const look = { targetY: 1.05, captionTop: 1310, shadowOpacity: 0.3, envir
 const CORAL = new THREE.Color('#f0654a'), BLUE = new THREE.Color('#2374f2'), CALM = new THREE.Color('#5b616c');
 const BEADS = 43, STEP = 0.066, R = 0.042;         // 줄 하나의 폭은 약 2.8로 화면 폭(6)의 절반을 넘지 않는다
 const HIGH = 0.25;                                 // 물결의 높이
+const TEXT = 0.75;                                 // 자막 크기. 1이 처음 크기이고, 사용자가 더 작게 해 달라고 했다
 const X = (i) => (i - (BEADS - 1) / 2) * STEP;
 
 // 특정 제품을 닮지 않은 단순한 헤드폰. 바닥이 0, 높이 약 1.15, 폭 약 1.2
@@ -180,8 +181,9 @@ export async function createScene({ scene, camera, tl }) {
     laid = true;
     const PLACE = { 0: [92, -8], 1: [92, 102], 3: [34, 122], 9: [128, -20], 10: [34, 150], 11: [34, 198], 12: [74, 0], 13: [30, 122] };   // 줄마다 [글자 크기, 내려오는 만큼]
     document.querySelectorAll('.caption').forEach((el, i) => {
-      const [size, down] = PLACE[i] ?? [82, 0];
-      el.style.fontSize = `${size}px`; el.style.marginTop = '0'; el.style.top = `${look.captionTop + down}px`;
+      const [size, down] = PLACE[i] ?? [82, 0], small = size < 40;       // 작은 글씨는 휴대폰에서 읽히게 덜 줄인다
+      el.style.fontSize = `${Math.round(size * (small ? Math.max(TEXT, 0.88) : TEXT))}px`; el.style.marginTop = '0';
+      el.style.top = `${look.captionTop + down * TEXT + (i === 11 ? 48 * (0.88 - TEXT) : 0)}px`;
       if (el.scrollWidth > tl.width * 0.85) throw new Error(`자막이 화면보다 넓어요: ${el.textContent}`);
     });
   }
