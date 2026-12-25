@@ -47,7 +47,7 @@ export async function createScene({ scene, camera, tl }) {
   const NIGHT = 238, LAY = 30;                                       // 밤 10시부터 흐른 분: 1시 58분, 10시 30분
   const MINUTES = [[0, LAY], [s.swipes[1], 100], [s.swipes[2], 170], [s.why, 200], [s.stop, NIGHT]];
   const minutesAt = (f) => {
-    const tens = (a, b, k) => (k <= 0 ? a : k >= 1 ? b : Math.round(mix(a, b, k) / 10) * 10);
+    const tens = (a, b, k) => (k <= 0 ? a : k >= 1 ? b : Math.min(NIGHT, Math.round(mix(a, b, k) / 10) * 10));
     if (f < s.bed) return tens(NIGHT, LAY, smooth((f + 0.5 - s.rewind) / (s.lay - s.rewind)));             // 판을 긁으면 시간이 되감긴다
     if (f >= s.home) return tens(LAY, NIGHT, smooth((f + 0.5 - s.again[0]) / (s.again[1] - s.again[0])));  // 다음 날 밤도 똑같다
     const i = MINUTES.findLastIndex(([at]) => f + 0.5 >= at), [at, now] = MINUTES[i], before = MINUTES[Math.max(0, i - 1)][1];
