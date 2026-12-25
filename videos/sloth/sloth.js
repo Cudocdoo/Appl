@@ -27,7 +27,7 @@ const SLIDE = [[0, 0], [3.5, 0], [4, 1], [4.5, -1], [5, 1], [5.5, -1], [6, 0.35]
 const HIPS = [[0, -1], [1, 1], [2, -1], [3, 1], [4, -0.35], [5, 0.35], [6, 1.1], [7.25, 1.1]];
 
 // camAt: 얼굴 캠이 놓일 화면 위치 [가로 픽셀, 세로 픽셀, 지름 픽셀]. small: 전신일 때의 크기 배율
-export async function createSloth({ scene, camera, tl, camAt = [895, 1695, 220], small = 0.7, targetY = 1.05, ring = '#ee7b5e' }) {
+export async function createSloth({ scene, camera, tl, camAt = [840, 1100, 220], small = 0.7, targetY = 1.05, ring = '#ee7b5e' }) {
   const BEAT = tl.framesPerBeat;
   const maps = Object.fromEntries(await Promise.all(PICTURES.map(async (name) => {
     const map = await new THREE.TextureLoader().loadAsync(`/videos/sloth/img/${name}.png`);
