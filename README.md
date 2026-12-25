@@ -45,6 +45,7 @@ npm run stills -- coffee         # 주요 장면만 미리 보기 → out/coffee
 npm run stills -- coffee 0 72    # 원하는 프레임 번호만
 npm run render -- coffee         # 전체 만들기 → out/coffee/coffee.mp4
 npm run render -- coffee --sound # 찍어둔 그림은 그대로, 소리만 새로 만들어 합치기
+npm run thumb -- popcorn         # 썸네일 → out/popcorn/thumb-a.png … (장면과 문구는 videos/이름/thumb.json)
 ```
 
 소리만 다시 만들어 들어보기:
