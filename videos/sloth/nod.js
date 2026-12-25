@@ -5,8 +5,9 @@ import * as THREE from 'three';
 const SIZE = 1024, FOOT = 904, MID = 508, WIDE = 600;             // 그림의 크기, 발바닥 높이, 몸 가운데와 폭 (픽셀)
 const REACH = 48;                                                 // 머리가 왼쪽으로 나가는 거리 (픽셀)
 const smooth = (t) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
-// 두 박에 한 번. 박수(홀수 박)에 맞춰 빠르게 나가 잠깐 버티고, 다음 킥(짝수 박)까지 느긋하게 돌아온다. 오른쪽으로는 넘어가지 않는다
-const slip = (beat) => { const b = ((beat % 2) + 2) % 2; return smooth((b - 0.62) / 0.38) * (1 - smooth((b - 1.35) / 0.65)); };
+// 박자마다 한 번(사용자가 정함). 박자 직전에 4프레임 만에 나가 정박에 왼쪽 끝을 찍고, 6프레임 만에 돌아온 뒤
+// 가운데서 5프레임쯤 멈췄다가 다음 박자로 간다. 멈추는 틈이 있어야 박자를 타는 느낌이 난다. 오른쪽으로는 넘어가지 않는다
+const slip = (beat) => { const b = ((beat % 1) + 1) % 1; return b < 0.6 ? 1 - smooth((b - 0.04) / 0.4) : smooth((b - 0.75) / 0.25); };
 
 // percent: 몸의 폭이 화면 폭에서 차지하는 비율
 export async function createNod({ scene, camera, tl, targetY, percent = 0.22 }) {
