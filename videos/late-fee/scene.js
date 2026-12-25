@@ -31,6 +31,17 @@ function createBag([main, deep]) {
   return bag;
 }
 
+// 선생님의 퇴근 가방: 바닥이 0, 폭 0.8. 이 가방이 나가지 못하는 것이 퇴근을 못 하는 것이다
+function createTote() {
+  const tote = new THREE.Group(), leather = plastic('#8a7563', { roughness: 0.55, clearcoat: 0.2 }), dark = plastic('#5f4f43', { roughness: 0.5 });
+  put(tote, box(0.82, 0.6, 0.3, 0.07), leather, 0, 0.31, 0);
+  put(tote, box(0.84, 0.13, 0.32, 0.05), dark, 0, 0.08, 0);
+  put(tote, box(0.12, 0.17, 0.03, 0.013), dark, 0, 0.52, 0.155);
+  put(tote, new THREE.SphereGeometry(0.026, 20, 14), plastic('#e6dcc8', { roughness: 0.25 }), 0, 0.475, 0.175);
+  for (const z of [-0.09, 0.09]) { const strap = put(tote, new THREE.TorusGeometry(0.2, 0.024, 12, 48, Math.PI), dark, 0, 0.58, z); strap.scale.y = 1.5; }
+  return tote;
+}
+
 // 벌금표: 손잡이에 끈으로 걸린 산호색 꼬리표. 글자 대신 돈 표시만 넣는다
 function createTag() {
   const hang = new THREE.Group(), W = 0.36, H = 0.5, C = 0.1, shape = new THREE.Shape();
@@ -55,6 +66,7 @@ export async function createScene({ scene, camera, tl }) {
   const coins = createCoins(scene, 1), time = createClock();
   time.materials.shell.color.set('#dfe3ea'); time.materials.bell.color.set('#aab2c0'); time.materials.face.color.set('#ffffff'); scene.add(time.clock);
   const bags = COLORS.map((c) => { const bag = createBag(c), tag = createTag(); bag.add(tag); scene.add(bag); return { bag, tag }; });
+  const tote = createTote(); scene.add(tote);
   const feet = [createShoe(), createShoe()]; scene.add(...feet);
   for (const shoe of feet) shoe.traverse((m) => { if (m.material?.color?.getHexString() === 'cdd4e0') m.material.color.set('#6d7a90'); });   // 흰 배경에 묻히지 않게 진하게
 
@@ -66,8 +78,8 @@ export async function createScene({ scene, camera, tl }) {
   // ── 걸음: [닿는 때, 닿는 곳]. 두 발이 번갈아 디디고, 마지막에 나란히 선다 ──
   const line = (times, to, stride) => times.map((t, i) => [t, to + stride * (times.length - 1 - i)]);
   const WALKS = [
-    { path: line(s.run, 1.02, 0.4), dir: -1, lift: 0.3, until: s.carry[1] },
-    { path: s.carry.map((t, i) => [t, 1.02 + 0.42 * Math.max(0, i - 1)]), dir: 1, lift: 0.22, until: s.first },
+    { path: line(s.run, 1.4, 0.4), dir: -1, lift: 0.3, until: s.carry[1] },
+    { path: s.carry.map((t, i) => [t, 1.4 + 0.42 * Math.max(0, i - 1)]), dir: 1, lift: 0.22, until: s.first },
     { path: line(s.walk, 1.12, 0.62), dir: -1, lift: 0.2, until: s.walkOff + 8, off: s.walkOff },
     { path: line(s.stroll, 1.02, 0.62), dir: -1, lift: 0.2, until: s.home, off: s.home - 8 },
   ];
@@ -130,6 +142,20 @@ export async function createScene({ scene, camera, tl }) {
     });
   }
 
+  // 퇴근 가방: 나가려다 남은 아이 쪽으로 되돌아온다. 아이가 간 뒤에야 따라 나간다
+  function placeTote(f) {
+    const HOP = 8, out = s.carry[1] + 6, jump = (at) => Math.max(0, Math.sin(Math.PI * clamp((f - at + HOP) / HOP)));
+    let x = mix(1, 0.78, rise(f, s.aside + 8, 12)), y = drop(f, s.teacher, 3.6), lean = 0;
+    s.tryLeave.forEach((at, i) => {
+      const go = rise(f, at + 8, 8) * (1 - rise(f, s.comeBack[i], 8));
+      x += 0.5 * go; y += 0.2 * (jump(at + 8) + jump(s.comeBack[i])); lean -= 0.1 * go;
+    });
+    const leave = Math.max(0, f - out) / BEAT; x += 2.6 * leave ** 1.4; y += leave > 0 ? 0.24 * Math.abs(Math.sin(Math.PI * leave * 2)) : 0;
+    tote.visible = f > s.teacher - 9 && f < s.first - 2;
+    const q = hits(f, [s.teacher, ...s.tryLeave.map((t) => t + 8), ...s.comeBack], 0.13) + (y < 0.01 ? pulse(f, 0.02) : 0);
+    tote.position.set(x, y, -0.42 * rise(f, s.aside + 8, 12)); tote.rotation.set(0, -0.14, lean); tote.scale.set(0.95 * (1 + q * 0.4), 0.95 * (1 - q), 0.95);
+  }
+
   function placeCoin(f) {
     const first = f < s.cancel, at = first ? s.coin : s.pay, off = first ? s.walkOff + 4 : s.home - 8, K = 1.15;
     const spin = clamp((f - at + 9) / 9);
@@ -141,20 +167,20 @@ export async function createScene({ scene, camera, tl }) {
     const show = rise(f, s.clock, 7) * (1 - smooth((f - s.carry.at(-1) + 9) / 8)), jolt = spring(f - s.clock, 0.14) + (f > s.clock ? pulse(f, 0.02) : 0);
     time.clock.visible = show > 0.002 && f < N / 2; time.clock.position.set(-1.02, 0, 0); time.clock.rotation.y = 0.2;
     time.clock.scale.set(...[1 + jolt * 0.4, 1 - jolt, 1].map((v) => Math.max(v * show * 0.86, 1e-4)));
-    const beat = f / BEAT, tick = Math.floor(beat) - 1 + smooth((beat % 1) / 0.25), hours = 4 + ((tick - s.four / BEAT + 1) * 5) / 60;     // 한 박에 5분. 8박에 네 시를 넘긴다
+    const beat = f / BEAT, tick = Math.floor(beat) - 1 + smooth((beat % 1) / 0.25), hours = 4 + ((tick - s.four / BEAT + 1) * 3) / 60 + 12 * smooth((f - s.nextDay) / (1.5 * BEAT));   // 한 박에 3분. 8박에 네 시를 넘기고, 16박에 한 바퀴 돌아 다른 날이 된다
     time.minuteHand.rotation.z = -hours * Math.PI * 2; time.hourHand.rotation.z = (-hours * Math.PI) / 6;
   }
 
   function update(frame) {
     const f = ((frame % N) + N) % N, here = f < N / 2 ? 1 - smooth((f - s.leave + 6) / 8) : rise(f, s.home, 8), b = (f / BEAT) % 4;
     sloth.place({ beat: f / BEAT, energy: SWAY, scale: here, x: SLOTH_X, blink: smooth((b - 2.6) / 0.35) * (1 - smooth((b - 3.3) / 0.4)) * (Math.floor(f / BEAT / 4) % 2) });
-    placeFeet(f); placeBags(f); placeCoin(f); placeClock(f);
+    placeFeet(f); placeBags(f); placeTote(f); placeCoin(f); placeClock(f);
   }
 
   let ready = false;
   function overlay() {
     if (ready) return; ready = true;
-    const PLACE = { 0: [92, -8], 1: [92, 102], 10: [128, -20], 11: [82, -8], 12: [82, 102] };          // 줄마다 [글자 크기, 내려오는 만큼]
+    const PLACE = { 0: [92, -8], 1: [92, 102], 12: [128, -20], 13: [82, -8], 14: [82, 102] };          // 줄마다 [글자 크기, 내려오는 만큼]
     document.querySelectorAll('.caption').forEach((el, i) => {
       const [size, down] = PLACE[i] ?? [82, 0];
       el.style.fontSize = `${Math.round(size * TEXT)}px`; el.style.marginTop = '0'; el.style.top = `${look.captionTop + down * TEXT}px`;

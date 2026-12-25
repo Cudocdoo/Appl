@@ -20,7 +20,7 @@ function makeSounds({ story: s, toFrame, beats }) {
   const sounds = [];
   const add = (beat, kind, { gain = 1, onGrid, ...options } = {}) => sounds.push({ frame: toFrame(beat), kind, ...(beat % 0.5 && !onGrid ? { shift: 16 } : {}), ...options, gain });
   const wide = (b) => b >= s.drop && b < s.home;
-  const quiet = (b) => (wide(b) ? 1 : 0.74);                     // 앞을 눌러 두어야 52박이 크게 열린다
+  const quiet = (b) => (wide(b) ? 1 : 0.74);                     // 앞을 눌러 두어야 60박이 크게 열린다
   const bass = (b, n, long, gain, slide = 0) => add(b, 'bass', { pitch: fromA1(n), seconds: long * 0.533 * 1.2, gain: gain * LOW * quiet(b), slide, onGrid: true });
   const loop = (from, to, list, play) => {
     for (let base = Math.floor(from / 8) * 8; base < to; base += 8) for (const [b, ...rest] of list) if (base + b >= from && base + b < to) play(base + b, ...rest);
@@ -52,48 +52,53 @@ function makeSounds({ story: s, toFrame, beats }) {
 
   // 2) 4~12박: 시계 '똑딱'이 하이햇을 대신한다. 8박에 네 시를 넘긴다
   hook(4, 12, 0.92); groove(4, 12, 0.88, 0); add(s.clock, 'book', { pitch: 'E3', gain: 0.6, pan: -0.3 });
-  for (let b = s.clock; b < 13; b += 0.5) add(b, 'clock', { pitch: b % 1 ? 'B5' : 'E6', gain: b % 1 ? 0.7 : 1, pan: -0.3 });
+  for (let b = s.clock; b < 21; b += 0.5) add(b, 'clock', { pitch: b % 1 ? 'B5' : 'E6', gain: b % 1 ? 0.7 : 1, pan: -0.3 });
   add(s.four, 'glass', { pitch: 'E6', gain: 0.8, pan: -0.25 }); chord(8, F, 0.4, 0.6); chord(10.5, G, 0.14, 0.5);
 
-  // 3) 12~20박: 발소리가 멀리서 뛰어와 16박에 쿵. 가방을 들고 다시 뛰어간다
-  hook(12, 20, 0.92); add(12, 'kick', { gain: 0.8 }); add(13, 'snap', { gain: 0.75 }); add(14.5, 'kick', { gain: 0.7 }); add(15, 'snap', { gain: 0.85 }); groove(16, 20, 0.9, 0);
-  feet(s.run, 1.5, 0.75, 0.3); add(s.run.at(-1), 'kick', { gain: 0.6 }); chord(16, Am, 0.45, 0.7);
-  add(17.25, 'swish', { gain: 0.6, pan: 0.2, onGrid: true }); feet(s.carry.slice(1).reverse(), 1.1, 0.8, 0.35);
+  // 3) 12~20박: 선생님의 퇴근 가방. 나가려 할 때마다 음이 오르다 되돌아 내려온다
+  hook(12, 20, 0.92); groove(12, 20, 0.9, 0); add(s.teacher, 'satchel', { pitch: 'E2', gain: 1.5, pan: 0.3 }); chord(12, Am, 0.4, 0.6); chord(16, F, 0.4, 0.65);
+  s.tryLeave.forEach((b, i) => { add(b + 0.5, 'satchel', { pitch: 'A2', gain: 1.1, pan: 0.45 }); pluck([b, b + 0.5], ['C5', 'E5'], 0.75, 0.3); add(s.comeBack[i], 'satchel', { pitch: 'E2', gain: 1.2, pan: 0.3 }); pluck([s.comeBack[i]], ['A4'], 0.75, 0.3); });
+  add(s.nextDay, 'swish', { gain: 0.8, seconds: 0.6, pan: -0.3 });
 
-  // 4) 20~28박: 가방이 놓이고 벌금표가 걸린다. 기타가 들어온다
-  hook(20, 28, 0.92); groove(20, 28, 0.92, 0.7);
+  // 4) 20~28박: 발소리가 멀리서 뛰어와 24박에 쿵. 가방을 들고 다시 뛰어간다
+  hook(20, 28, 0.92); add(20, 'kick', { gain: 0.8 }); add(21, 'snap', { gain: 0.75 }); add(22.5, 'kick', { gain: 0.7 }); add(23, 'snap', { gain: 0.85 }); groove(24, 28, 0.9, 0);
+  feet(s.run, 1.5, 0.75, 0.3); add(s.run.at(-1), 'kick', { gain: 0.6 }); chord(24, Am, 0.45, 0.7);
+  add(25.25, 'swish', { gain: 0.6, pan: 0.2, onGrid: true }); feet(s.carry.slice(1).reverse(), 1.1, 0.8, 0.35);
+
+  // 5) 28~36박: 가방이 놓이고 벌금표가 걸린다. 기타가 들어온다
+  hook(28, 36, 0.92); groove(28, 36, 0.92, 0.7);
   add(s.first, 'satchel', { gain: 1.3 }); tag(s.fine, 'E6'); add(s.second, 'satchel', { pitch: 'C3', gain: 1.3, pan: 0.1 }); tag(s.secondFine, 'G6', 0.1);
-  pluck([22.5, 23.25, 23.5, 24.5, 25.25, 25.5], ['A4', 'C5', 'E5', 'G4', 'B4', 'D5'], 0.75); chord(20, F, 0.4, 0.6); chord(24, G, 0.4, 0.6);
+  pluck([30.5, 31.25, 31.5, 32.5, 33.25, 33.5], ['A4', 'C5', 'E5', 'G4', 'B4', 'D5'], 0.75); chord(28, F, 0.4, 0.6); chord(32, G, 0.4, 0.6);
 
-  // 5) 28~36박: 동전 하나. 발소리가 한 박에 하나로 느려진다
-  hook(28, 36, 0.95); groove(28, 36, 0.9, 0.5);
-  chord(28, Am, 0.4, 0.65); add(s.coin, 'coin', { pitch: 'A5', gain: 1.6, pan: 0.15 }); add(s.coin, 'book', { pitch: 'E3', gain: 0.5 });
-  feet(s.walk.slice(2), 1.6, 0.7, 0.35); pluck([32.5, 34.5], ['E5', 'C5'], 0.7);
+  // 6) 36~44박: 동전 하나. 발소리가 한 박에 하나로 느려진다
+  hook(36, 44, 0.95); groove(36, 44, 0.9, 0.5);
+  chord(36, Am, 0.4, 0.65); add(s.coin, 'coin', { pitch: 'A5', gain: 1.6, pan: 0.15 }); add(s.coin, 'book', { pitch: 'E3', gain: 0.5 });
+  feet(s.walk.slice(2), 1.6, 0.7, 0.35); pluck([40.5, 42.5], ['E5', 'C5'], 0.7);
 
-  // 6) 36~44박: 가방이 더해질 때마다 화음이 하나씩 는다
-  hook(36, 44, 0.95); groove(36, 44, 0.95, 0.85); chord(36, F, 0.4, 0.65);
-  add(s.third, 'satchel', { pitch: 'E3', gain: 1.4, pan: 0.2 }); tag(s.thirdFine, 'A6', 0.2); chord(38, C, 0.6, 0.75, 1.1);
-  add(s.fourth, 'satchel', { pitch: 'G3', gain: 1.4, pan: 0.35 }); tag(s.fourthFine, 'B6', 0.35); chord(40, G, 0.6, 0.8, 1.15);
-  pluck([41.25, 41.5, 42.5, 43.25, 43.5], ['D5', 'G5', 'B4', 'D5', 'E5'], 0.75);
+  // 7) 44~52박: 가방이 더해질 때마다 화음이 하나씩 는다
+  hook(44, 52, 0.95); groove(44, 52, 0.95, 0.85); chord(44, F, 0.4, 0.65);
+  add(s.third, 'satchel', { pitch: 'E3', gain: 1.4, pan: 0.2 }); tag(s.thirdFine, 'A6', 0.2); chord(46, C, 0.6, 0.75, 1.1);
+  add(s.fourth, 'satchel', { pitch: 'G3', gain: 1.4, pan: 0.35 }); tag(s.fourthFine, 'B6', 0.35); chord(48, G, 0.6, 0.8, 1.15);
+  pluck([49.25, 49.5, 50.5, 51.25, 51.5], ['D5', 'G5', 'B4', 'D5', 'E5'], 0.75);
 
-  // 7) 44~50박: 킥이 촘촘해지고, 벌금표가 한 장씩 날아가며 음이 오른다
-  hook(44, 48, 0.88); add(44, 'kick', { gain: 0.8 }); add(45, 'snap', { gain: 0.8 }); add(47, 'snap', { gain: 0.85 }); add(46, 'kick', { gain: 0.7 }); add(46.5, 'kick', { gain: 0.6 });
-  for (let b = 44.5; b < 48; b++) add(b, 'hat', { gain: 0.5 });
-  [[48, 0], [48.5, 3], [49, 5], [49.25, 5], [49.5, 7], [49.75, 10]].forEach(([b, n], i) => { bass(b, n, 0.2, 0.46 + 0.03 * i); add(b, 'kick', { gain: 0.36 + 0.03 * i, onGrid: true }); });
+  // 8) 52~58박: 킥이 촘촘해지고, 벌금표가 한 장씩 날아가며 음이 오른다
+  hook(52, 56, 0.88); add(52, 'kick', { gain: 0.8 }); add(53, 'snap', { gain: 0.8 }); add(55, 'snap', { gain: 0.85 }); add(54, 'kick', { gain: 0.7 }); add(54.5, 'kick', { gain: 0.6 });
+  for (let b = 52.5; b < 56; b++) add(b, 'hat', { gain: 0.5 });
+  [[56, 0], [56.5, 3], [57, 5], [57.25, 5], [57.5, 7], [57.75, 10]].forEach(([b, n], i) => { bass(b, n, 0.2, 0.46 + 0.03 * i); add(b, 'kick', { gain: 0.36 + 0.03 * i, onGrid: true }); });
   add(s.cancel, 'swish', { gain: 0.9, seconds: 0.35 }); [0, 2, 4, 6].forEach((n, i) => add(s.cancel + n / 16, 'coin', { pitch: ['E6', 'G6', 'A6', 'B6'][i], gain: 0.9, pan: -0.4 + 0.27 * i, onGrid: true }));
-  add(49, 'snap', { gain: 0.7 }); add(s.hush, 'swell', { pitches: ['A3', 'C4', 'G4'], seconds: 1, gain: 0.9 });
+  add(57, 'snap', { gain: 0.7 }); add(s.hush, 'swell', { pitches: ['A3', 'C4', 'G4'], seconds: 1, gain: 0.9 });
 
-  // 8) 52~60박: 가방 넷이 한꺼번에 쿵. 가장 풍성한 비트
+  // 9) 60~68박: 가방 넷이 한꺼번에 쿵. 가장 풍성한 비트
   add(s.drop, 'air', { gain: 1 }); ['A2', 'E3'].forEach((pitch, i) => add(s.drop, 'satchel', { pitch, gain: 1.8, pan: i ? 0.4 : -0.4 })); add(s.drop, 'book', { pitch: 'A2', gain: 1 });
-  lift([[52, F, -4, 56], [56, C, 3, 58], [58, G, -2, 60]], 1); groove(52, 60, 1.08, 1.05);
-  [54.5, 55.5, 56.5, 57.5].forEach((b, i) => add(b, 'satchel', { pitch: i % 2 ? 'E3' : 'C3', gain: 0.8, pan: i % 2 ? 0.3 : -0.3 }));   // 번갈아 튄다
+  lift([[60, F, -4, 64], [64, C, 3, 66], [66, G, -2, 68]], 1); groove(60, 68, 1.08, 1.05);
+  [62.5, 63.5, 64.5, 65.5].forEach((b, i) => add(b, 'satchel', { pitch: i % 2 ? 'E3' : 'C3', gain: 0.8, pan: i % 2 ? 0.3 : -0.3 }));   // 번갈아 튄다
 
-  // 9) 60~68박: 값, 동전, 느긋한 걸음. 화음의 진행이 바뀐다
-  lift([[60, Am, 0, 64], [64, F, -4, 66], [66, G, -2, 68]], 0.92); groove(60, 68, 0.98, 0.7);
-  tag(s.price, 'E6', -0.2); add(s.pay, 'coin', { pitch: 'A5', gain: 1.7, pan: 0.1 }); feet(s.stroll.slice(3), 1.6, 0.6, 0.35); pluck([65.25, 65.5, 66.5], ['C5', 'E5', 'D5'], 0.75);
+  // 10) 68~76박: 값, 동전, 느긋한 걸음. 화음의 진행이 바뀐다
+  lift([[68, Am, 0, 72], [72, F, -4, 74], [74, G, -2, 76]], 0.92); groove(68, 76, 0.98, 0.7);
+  tag(s.price, 'E6', -0.2); add(s.pay, 'coin', { pitch: 'A5', gain: 1.7, pan: 0.1 }); feet(s.stroll.slice(3), 1.6, 0.6, 0.35); pluck([73.25, 73.5, 74.5], ['C5', 'E5', 'D5'], 0.75);
 
-  // 10) 68~76박: 나무늘보. 베이스와 킥은 이어지고, 물음이 끝나면 벌금표가 '딸깍' 걸린다
-  hook(68, 76, 0.95); groove(68, 76, 0.9, 0.5); chord(68, Am, 0.4, 0.7); chord(72, F, 0.35, 0.6);
+  // 11) 76~84박: 나무늘보. 베이스와 킥은 이어지고, 물음이 끝나면 벌금표가 '딸깍' 걸린다
+  hook(76, 84, 0.95); groove(76, 84, 0.9, 0.5); chord(76, Am, 0.4, 0.7); chord(80, F, 0.35, 0.6);
   add(s.bag, 'satchel', { gain: 1.3, pan: 0.3 }); tag(s.again, 'E6', 0.3);
 
   for (const c of sounds) if (c.kind === 'coin') c.gain *= 1.35;    // 물체 소리가 베이스에 묻히지 않게
