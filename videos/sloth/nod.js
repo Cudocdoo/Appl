@@ -1,11 +1,12 @@
-// 졸린 눈의 나무늘보. 머리만 높이와 각도를 그대로 둔 채 좌우로 쓱쓱 밀며 리듬을 탄다. 몸은 전혀 움직이지 않는다(사용자가 정함).
+// 졸린 눈의 나무늘보. 머리만 높이와 각도를 그대로 둔 채 보는 사람 기준 왼쪽으로 쓱 밀었다가 가운데로 돌아오며 리듬을 탄다. 몸은 전혀 움직이지 않는다(사용자가 정함).
 // 머리와 몸을 따로 오린 그림(img/head.png, body.png)을 겹쳐 쓴다. 그림은 split.py로 나누었다. 눈을 감은 머리는 느린 깜빡임에만 쓴다.
 import * as THREE from 'three';
-import { pose as keyed } from '/videos/sloth/sloth.js';
 
 const SIZE = 1024, FOOT = 904, MID = 508, WIDE = 600;             // 그림의 크기, 발바닥 높이, 몸 가운데와 폭 (픽셀)
-const REACH = 38;                                                 // 머리가 미끄러지는 거리 (픽셀)
-const SIDES = [[0, 1], [1, -1], [2, 1], [3, -1], [4, 1], [5, -1], [6, 1], [7, -1]];  // 정박마다 끝에 닿는다
+const REACH = 48;                                                 // 머리가 왼쪽으로 나가는 거리 (픽셀)
+const smooth = (t) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
+// 두 박에 한 번. 박수(홀수 박)에 맞춰 빠르게 나가 잠깐 버티고, 다음 킥(짝수 박)까지 느긋하게 돌아온다. 오른쪽으로는 넘어가지 않는다
+const slip = (beat) => { const b = ((beat % 2) + 2) % 2; return smooth((b - 0.62) / 0.38) * (1 - smooth((b - 1.35) / 0.65)); };
 
 // percent: 몸의 폭이 화면 폭에서 차지하는 비율
 export async function createNod({ scene, camera, tl, targetY, percent = 0.22 }) {
@@ -46,7 +47,7 @@ export async function createNod({ scene, camera, tl, targetY, percent = 0.22 }) 
 
   // beat: 지금 박자, blink: 눈을 감는 정도(0~1)
   function place({ beat, energy = 1, scale = 1, blink = 0, x = 0, y = 0 }) {
-    slide.value = REACH * energy * keyed(SIDES, beat, 0.62);       // 박자 직전에 쓱 밀고, 끝에서 능청스럽게 머문다
+    slide.value = -REACH * energy * slip(beat);
     awake.position.x = shut.position.x = (SIZE / 2 - MID + slide.value) * UNIT;
     shut.material.opacity = blink; shut.visible = blink > 0.001;
     group.scale.setScalar(Math.max(scale, 1e-4)); group.visible = scale > 0.001;
