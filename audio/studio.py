@@ -321,6 +321,17 @@ def tapestop(rng, v, pitch="B2", seconds=0.55, **_):
     return edges(0.6 * np.tanh(1.5 * x) * (1 - p) ** 0.6, 0.002)
 
 
+def hum(rng, v, pitch="A2", seconds=4.0, fade=0.5, bright=1.0, **_):
+    """비행기 안에서 끝없이 깔리는 '웅'. noise-cancel의 소음. fade(초) 동안 스며들고, 끝은 정적이 자른다."""
+    t = T(seconds); hz = hz_of(pitch); out = np.zeros((t.size, 2))
+    for side, d in [(0, 0.997), (1, 1.003)]:
+        tone = sum(g * np.sin(2 * np.pi * hz * d * n * t + n) for n, g in [(1, 1), (2, 0.55), (3, 0.32 * bright), (4, 0.16 * bright), (6, 0.08 * bright)])
+        wind = level(filt(noise(rng, t), "bandpass", [140, 520 + 380 * bright]))
+        out[:, side] = tone + 0.55 * wind
+    sway = 1 + 0.12 * np.sin(2 * np.pi * 1.875 / 2 * t)                 # 두 박에 한 번 일렁인다
+    return edges(0.25 * out * (sway * np.clip(t / fade, 0, 1))[:, None], 0.01, 0.02)
+
+
 # 악기: (만드는 함수, 통로, 기본 크기, 방 울림, 큰 울림, 메아리)
 KIT = {
     "kick": (kick, "drums", 0.78, 0, 0, 0), "loaf": (loaf, "drums", 0.75, 0.10, 0, 0), "snap": (snap, "drums", 1.3, 0.16, 0.03, 0),
@@ -333,6 +344,7 @@ KIT = {
     "paper": (paper, "drums", 0.75, 0.12, 0.03, 0), "stick": (stick, "drums", 1.0, 0.14, 0.08, 0), "peel": (peel, "fx", 0.8, 0.1, 0.05, 0),
     "scratch": (scratch, "fx", 0.85, 0.1, 0.05, 0), "ring": (ring, "music", 0.5, 0.06, 0.1, 0), "buzz": (buzz, "drums", 0.8, 0.05, 0, 0),
     "tick": (tick, "drums", 0.7, 0.08, 0, 0), "send": (send, "fx", 0.8, 0.05, 0.2, 0.1), "tapestop": (tapestop, "bass", 0.7, 0.03, 0, 0),
+    "hum": (hum, "fx", 0.5, 0, 0, 0),
 }
 
 
