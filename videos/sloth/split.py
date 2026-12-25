@@ -8,6 +8,27 @@ read = lambda n: cv2.imread(str(D / f"{n}.png"), -1).astype(np.float32)
 X, Y = np.meshgrid(np.arange(1024, dtype=np.float32), np.arange(1024, dtype=np.float32))
 open_, closed = read("sleepy"), read("sleepy-closed")
 
+# 무표정(사용자가 정함): 웃는 입과 입꼬리 주름을 바로 아래 털로 덮고, 짧고 거의 곧은 입을 새로 그린다
+def calm(picture):
+    smile = Line([0, 398, 408, 420, 438, 457, 476, 494, 504, 516, 1023], [358, 358, 363, 370.5, 377, 379, 378, 372, 364, 358, 358])(X)
+    ends = np.minimum(np.hypot(X - 405, Y - 361), np.hypot(X - 510, Y - 359))
+    far = np.minimum(np.where((X > 398) & (X < 516), np.abs(Y - smile) - 7, 99), ends - 13)
+    hide = np.clip(1 - far / 4, 0, 1)[:, :, None]                  # 1이면 지우고, 가장자리 4픽셀에서 부드럽게 섞는다
+    skin = picture[:, :, :3]
+    soft_ = lambda im, r: cv2.GaussianBlur(im.astype(np.float32), (0, 0), r)
+    keep = ((far > 3) & (np.hypot(X - 450, (Y - 325) * 1.2) > 36)).astype(np.float32)   # 입과 코를 뺀 털에서만 색을 가져온다
+    tone = soft_(skin * keep[:, :, None], 7) / np.maximum(soft_(keep, 7), 1e-3)[:, :, None]
+    hair = np.roll(skin - soft_(skin, 5), -32, 0)                 # 털결은 32픽셀 아래에서
+    skin = skin * (1 - hide) + (tone + hair) * hide
+    away = np.abs(X - 452) / 31                                   # 입의 가운데와 반쪽 폭
+    lip = 376 + 1.6 * away ** 2                                   # 입꼬리는 아주 살짝 처진다
+    ink = np.clip((1.7 - 0.5 * away ** 2 - np.abs(Y - lip)) / 1.4 + 0.5, 0, 1) * np.clip((1 - away) * 8, 0, 1)
+    shade = np.exp(-(((Y - lip - 2) / 4.5) ** 2)) * np.clip((1.12 - away) * 4, 0, 1) * 0.16
+    ink = cv2.GaussianBlur(ink.astype(np.float32), (0, 0), 0.7)[:, :, None] * 0.88
+    skin = skin * (1 - shade[:, :, None]) * (1 - ink) + np.array([44, 62, 92], np.float32) * ink
+    return np.concatenate([skin, picture[:, :, 3:]], 2).astype(np.float32)
+open_, closed = calm(open_), calm(closed)
+
 # 머리와 몸의 경계: 턱 털 아래의 어두운 골을 따라간다
 edge = Line([0, 320, 346, 365, 385, 420, 470, 510, 560, 600, 630, 652, 668, 680, 700, 1023], [424, 426, 433, 450, 460, 468, 473, 474, 468, 459, 446, 432, 419, 408, 406, 406])(X[0])
 line = np.tile(edge.astype(np.float32), (1024, 1))
