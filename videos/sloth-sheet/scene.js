@@ -3,7 +3,7 @@ import { createSloth } from '/videos/sloth-call/sloth.js';
 export const look = { targetY: 0.85, captionTop: 1500, shadowOpacity: 0.3, environment: 'studio', samples: 16 };
 export async function createScene({ scene, camera }) {
   const make = (x, turn, pose, options) => { const t = createSloth(options); t.sloth.position.x = x; t.sloth.rotation.y = turn; t.pose(pose); scene.add(t.sloth); return t.sloth; };
-  const hide = { out: -34, fwd: 118, bend: 80 };
+  const hide = { out: 12, fwd: 150, bend: -55 };
   const pages = [
     { zoom: 2.1, list: [make(0, 0.3, {})] },
     { zoom: 1.5, list: [make(-1.35, 0, { sleepy: 0 }), make(0, 0, { sleepy: 0.6 }), make(1.35, 0, { sleepy: 0.5, grin: 1 })] },

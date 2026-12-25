@@ -3,41 +3,22 @@
 import * as THREE from 'three';
 import { clamp, smooth, mix, put, drawing } from '/videos/slimit-patch/scene.js';
 
-export const COLORS = { coat: '#b9b08d', moss: '#9ea582', cream: '#f5ead0', patch: '#8a6746', blush: '#f6a8a4', nose: '#4a3a33', claw: '#eadfc6', phones: '#ee8763', pad: '#fbf3e2', ink: '#1b1918' };
-const DEG = Math.PI / 180, FUR = { layers: 12, length: 0.05 };
+export const COLORS = { coat: '#b3a781', moss: '#8e9b77', cream: '#f8eed8', belly: '#f0e2c0', patch: '#8f6a45', blush: '#f7aca6', nose: '#4a3a33', claw: '#e4d4b3', phones: '#ee8763', pad: '#fbf3e2', ink: '#1b1918' };
+const DEG = Math.PI / 180, LIFT = 0.004;
 
-// ── 털: 같은 살갗을 조금씩 부풀려 여러 겹 그리고, 겹마다 점무늬로 구멍을 낸다. 바깥 겹일수록 구멍이 많아 털끝처럼 보인다 ──
-let strands;
-function strandMap(rx, ry) {
-  strands ??= (() => {
-    const map = drawing(1, 1, 192, (p, w, h) => {
-      const image = p.createImageData(w, h);
-      let seed = 20261225; // 씨앗을 고정한 난수. 고르게 섞이지 않으면 털에 줄무늬가 생긴다
-      const next = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-      for (let i = 0; i < w * h; i++) { const v = 255 * next(); image.data.set([v, v, v, 255], i * 4); }
-      p.putImageData(image, 0, 0);
-    });
-    map.colorSpace = THREE.NoColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping;
-    map.generateMipmaps = false; map.minFilter = map.magFilter = THREE.LinearFilter;
-    return map;
-  })();
-  const map = strands.clone(); map.repeat.set(rx, ry); map.needsUpdate = true;
-  return map;
-}
-// geometry 하나를 여러 겹이 함께 쓴다. 부풀리는 일은 그림 카드(셰이더)가 한다
-function fuzzy(parent, geometry, { color = '#ffffff', map, length = FUR.length, repeat = [3, 2] } = {}) {
-  const root = new THREE.Color(color).multiplyScalar(0.84), tip = new THREE.Color(color).lerp(new THREE.Color('#ffffff'), 0.18), alphaMap = strandMap(...repeat);
-  const mesh = put(parent, geometry, new THREE.MeshStandardMaterial({ color: root, map, roughness: 1 }));
-  mesh.frustumCulled = false; mesh.receiveShadow = false;
-  for (let i = 1; i <= FUR.layers; i++) {
-    const k = i / FUR.layers;
-    const material = new THREE.MeshStandardMaterial({ color: root.clone().lerp(tip, k), map, roughness: 1, alphaMap, alphaTest: 0.1 + 0.82 * k ** 1.25 });
-    material.onBeforeCompile = (shader) => { shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position + normal * ${(length * k).toFixed(5)};`); };
-    material.customProgramCacheKey = () => `fur${(length * k).toFixed(5)}`;
-    const hair = new THREE.Mesh(geometry, material);
-    hair.frustumCulled = false; // 털은 그림자를 받지 않는다. 받으면 겹마다 그림자가 어긋나 줄무늬가 생긴다
-    mesh.add(hair);
-  }
+// ── 천: 번들거리지 않고 가장자리만 은은히 밝다. 잔 요철이 있어 펠트처럼 보인다 (털은 쓰지 않는다) ──
+let grain;
+function felt(parent, geometry, { color = '#ffffff', map, repeat = [6, 4] } = {}) {
+  grain ??= drawing(1, 1, 256, (p, w, h) => {
+    let seed = 20261225; // 씨앗을 고정한 난수
+    const next = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const image = p.createImageData(w, h);
+    for (let i = 0; i < w * h; i++) { const v = 128 + 100 * (next() - 0.5); image.data.set([v, v, v, 255], i * 4); }
+    p.putImageData(image, 0, 0);
+  });
+  const bumpMap = grain.clone(); bumpMap.colorSpace = THREE.NoColorSpace; bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping; bumpMap.repeat.set(...repeat); bumpMap.needsUpdate = true;
+  const mesh = put(parent, geometry, new THREE.MeshPhysicalMaterial({ color, map, roughness: 1, sheen: 0.2, sheenRoughness: 0.7, sheenColor: '#fff6e2', bumpMap, bumpScale: 0.5 }));
+  mesh.frustumCulled = false;
   return mesh;
 }
 
@@ -70,11 +51,11 @@ function createTube(SEG, RING, vOf = (k) => k / SEG) {
 const joint = () => ({ at: new THREE.Vector3(), along: new THREE.Vector3(), side: new THREE.Vector3(), front: new THREE.Vector3(), rx: 0, rz: 0, slope: 0 });
 
 // ── 몸의 옆모습: 높이마다의 반지름. 발치에서 배, 목, 머리, 정수리까지 한 줄로 이어진다 ──
-const FOOT = 0.2, CROWN = 1.72, NECK = 1.0, FACE = 1.33, DEPTH = 0.9;
-const PROFILE = [[0.32, 0.36], [0.6, 0.46], [0.88, 0.42], [1.0, 0.395], [1.13, 0.43], [FACE, 0.475], [1.5, 0.43]];
+const FOOT = 0.2, CROWN = 1.72, FACE = 1.35, DEPTH = 0.92;
+const PROFILE = [[0.32, 0.37], [0.55, 0.435], [0.8, 0.405], [0.95, 0.35], [1.0, 0.335], [1.06, 0.36], [1.2, 0.435], [FACE, 0.455], [1.52, 0.41]];
 function radius(y) {
-  if (y <= 0.32) return 0.36 * Math.sqrt(Math.max(0, 1 - ((0.32 - y) / 0.12) ** 2));
-  if (y >= 1.5) return 0.43 * Math.sqrt(Math.max(0, 1 - ((y - 1.5) / 0.22) ** 2));
+  if (y <= 0.32) return 0.37 * Math.sqrt(Math.max(0, 1 - ((0.32 - y) / 0.12) ** 2));
+  if (y >= 1.52) return 0.41 * Math.sqrt(Math.max(0, 1 - ((y - 1.52) / 0.2) ** 2));
   const i = PROFILE.findIndex(([at]) => at > y), [y0, r0] = PROFILE[i - 1], [y1, r1] = PROFILE[i];
   // 점과 점 사이를 기울기까지 이어지는 곡선으로 잇는다. 점마다 평평해지면 몸에 띠가 생긴다
   const m = (k) => (k <= 0 || k >= PROFILE.length - 1 ? 0 : (PROFILE[k + 1][1] - PROFILE[k - 1][1]) / (PROFILE[k + 1][0] - PROFILE[k - 1][0]));
@@ -82,10 +63,15 @@ function radius(y) {
   return (2 * t3 - 3 * t2 + 1) * r0 + (t3 - 2 * t2 + t) * h * m(i - 1) + (-2 * t3 + 3 * t2) * r1 + (t3 - t2) * h * m(i);
 }
 
+// 팔의 살갗: 어깨는 풀빛, 손으로 갈수록 본래 색
+function sleeve() {
+  return drawing(1, 1, 64, (p, W, H) => { const g = p.createLinearGradient(0, H, 0, 0); g.addColorStop(0, COLORS.moss); g.addColorStop(0.45, COLORS.coat); g.addColorStop(1, COLORS.coat); p.fillStyle = g; p.fillRect(0, 0, W, H); });
+}
+
 // 살갗 그림: 가로는 몸 둘레(가운데가 정면), 세로는 발치에서 정수리. 배, 얼굴, 눈가 무늬, 볼을 번지게 칠한다
 function coat() {
   const C = COLORS;
-  return drawing(1, 1, 1024, (p, W, H) => {
+  return drawing(1, 1, 2048, (p, W, H) => {
     p.fillStyle = C.coat; p.fillRect(0, 0, W, H);
     const yOf = (y) => H * (1 - (y - FOOT) / (CROWN - FOOT));
     const spot = (x, y, w, h, color, blur, turn = 0, alpha = 1) => { // x는 정면에서 옆으로 잰 길이, y는 높이, w와 h는 크기
@@ -93,12 +79,13 @@ function coat() {
       p.translate(W * (0.5 + x / (2 * Math.PI * radius(y))), yOf(y)); p.rotate(turn);
       p.beginPath(); p.ellipse(0, 0, (w / (2 * Math.PI * 0.44)) * W, (h / (CROWN - FOOT)) * H, 0, 0, 7); p.fill(); p.restore();
     };
-    spot(0, 1.63, 0.5, 0.1, C.moss, 50, 0, 0.4);    // 등과 정수리의 풀빛
-    spot(0, 0.62, 0.42, 0.37, C.cream, 16);                                                          // 배
-    spot(0, 1.36, 0.43, 0.2, C.cream, 10); spot(0, 1.27, 0.36, 0.15, C.cream, 10);                   // 얼굴
-    for (const s of [-1, 1]) {
-      spot(s * 0.215, 1.325, 0.135, 0.05, C.patch, 5, s * 0.38);                                       // 눈가 무늬
-      spot(s * 0.2, 1.235, 0.062, 0.037, C.blush, 9, 0, 0.9);                                        // 볼
+    spot(0, 1.66, 0.6, 0.1, C.moss, 60, 0, 0.55);                                                    // 정수리의 풀빛
+    for (const side of [-1, 1]) spot(side * 0.75, 0.95, 0.3, 0.1, C.moss, 60, 0, 0.7);               // 어깨의 풀빛
+    spot(0, 0.63, 0.44, 0.36, C.belly, 10);                                                          // 배
+    spot(0, 1.36, 0.35, 0.165, C.cream, 4); spot(0, 1.25, 0.3, 0.15, C.cream, 4);                      // 얼굴: 위는 넓고 턱은 갸름하다
+    for (const side of [-1, 1]) {
+      spot(side * 0.255, 1.325, 0.11, 0.058, C.patch, 3, side * 0.42); spot(side * 0.2, 1.35, 0.07, 0.06, C.patch, 3); // 눈가 무늬: 눈에서 바깥 아래로 흐른다
+      spot(side * 0.235, 1.215, 0.05, 0.036, C.blush, 14, 0, 0.95);                                  // 볼
     }
   });
 }
@@ -107,25 +94,25 @@ export function createSloth({ headphones = true } = {}) {
   const C = COLORS, sloth = new THREE.Group(), SEG = 80, RING = 56;
   const yOf = (k) => FOOT + (CROWN - FOOT) * (0.5 - 0.5 * Math.cos(Math.PI * (k / SEG)));
   const torso = createTube(SEG, RING, (k) => (yOf(k) - FOOT) / (CROWN - FOOT)), spine = Array.from({ length: SEG + 1 }, joint);
-  fuzzy(sloth, torso.geometry, { map: coat(), repeat: [3.4, 1.9] });
+  felt(sloth, torso.geometry, { map: coat(), repeat: [9, 5] });
 
   // 팔: 어깨에서 늘어진 긴 사슬. 끝에 발톱 셋
-  const ARM = { seg: 30, ring: 24, length: 0.78 };
-  const armR = (t) => (0.105 + 0.02 * Math.sin(Math.PI * Math.min(1, t * 1.3))) * (t > 0.86 ? Math.sqrt(Math.max(0, 1 - ((t - 0.86) / 0.14) ** 2)) : 1) * smooth(t / 0.05 + 0.5);
-  const claw = new THREE.ConeGeometry(0.024, 0.13, 12).translate(0, 0.065, 0), clawSkin = new THREE.MeshStandardMaterial({ color: C.claw, roughness: 0.55 });
+  const ARM = { seg: 30, ring: 28, length: 0.78 };
+  const armR = (t) => (0.115 + 0.022 * Math.sin(Math.PI * Math.min(1, t * 1.3))) * (t > 0.86 ? Math.sqrt(Math.max(0, 1 - ((t - 0.86) / 0.14) ** 2)) : 1) * (t < 0.14 ? Math.sqrt(Math.max(0, 1 - (1 - t / 0.14) ** 2)) : 1); // 양 끝이 둥글다
+  const claw = new THREE.ConeGeometry(0.036, 0.14, 16).translate(0, 0.07, 0), clawSkin = new THREE.MeshStandardMaterial({ color: C.claw, roughness: 0.55 });
   const arms = [-1, 1].map((s) => {
     const tube = createTube(ARM.seg, ARM.ring), chain = Array.from({ length: ARM.seg + 1 }, joint), hand = new THREE.Group();
-    fuzzy(sloth, tube.geometry, { color: C.coat, repeat: [0.9, 1] });
-    [-1, 0, 1].forEach((c) => { const m = put(hand, claw, clawSkin, c * 0.04, -0.02, 0); m.rotation.z = -c * 0.22; });
+    felt(sloth, tube.geometry, { map: sleeve(), repeat: [2.5, 2.5] });
+    [-1, 0, 1].forEach((c) => { const m = put(hand, claw, clawSkin, c * 0.05, -0.04, 0); m.rotation.z = -c * 0.22; });
     sloth.add(hand);
     return { s, tube, chain, hand };
   });
 
   // 다리: 짧고 통통하다. 발톱 셋
   for (const s of [-1, 1]) {
-    const leg = fuzzy(sloth, new THREE.CapsuleGeometry(0.15, 0.1, 12, 28).scale(1, 1, 1.12), { color: '#eadfc2', repeat: [1.2, 0.7] });
+    const leg = felt(sloth, new THREE.CapsuleGeometry(0.16, 0.1, 12, 28).scale(1, 1, 1.12), { color: C.belly, repeat: [3, 2] });
     leg.position.set(s * 0.21, 0.2, 0.02);
-    [-1, 0, 1].forEach((c) => { const m = put(sloth, new THREE.ConeGeometry(0.024, 0.1, 12).rotateX(Math.PI / 2), clawSkin, s * 0.21 + c * 0.065, 0.045, 0.22 - 0.012 * Math.abs(c)); m.castShadow = false; });
+    [-1, 0, 1].forEach((c) => { const m = put(sloth, new THREE.ConeGeometry(0.034, 0.11, 16).rotateX(Math.PI / 2), clawSkin, s * 0.21 + c * 0.07, 0.04, 0.2 - 0.012 * Math.abs(c)); m.castShadow = false; });
   }
 
   // 얼굴: 머리 마디를 따라다니는 눈, 코, 입, 헤드폰
@@ -137,33 +124,33 @@ export function createSloth({ headphones = true } = {}) {
   const stick = (mesh, { p, n }) => { mesh.position.copy(p); mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n); mesh.castShadow = mesh.receiveShadow = false; return mesh; };
   const ink = new THREE.MeshPhysicalMaterial({ color: C.ink, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05 }), line = new THREE.MeshStandardMaterial({ color: '#3d2e22', roughness: 0.7 });
   const eyes = [-1, 1].map((s) => {
-    const eye = stick(put(face, new THREE.SphereGeometry(0.058, 32, 24), ink), on(s * 0.36, 0.005, 0.028));
-    put(eye, new THREE.SphereGeometry(0.013, 12, 8), new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }), -0.02, 0.024, 0.047).castShadow = false;
+    const eye = stick(put(face, new THREE.SphereGeometry(0.052, 32, 24), ink), on(s * 0.44, 0, 0.012));
+    put(eye, new THREE.SphereGeometry(0.011, 12, 8), new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }), -0.018, 0.022, 0.042).castShadow = false;
     return eye;
   });
   const lids = eyes.map((eye) => { // 졸린 눈꺼풀: 눈 위쪽 반을 덮는 반구
-    const lid = put(face, new THREE.SphereGeometry(0.064, 32, 16, 0, 2 * Math.PI, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#7d5d40', roughness: 0.9 }));
+    const lid = put(face, new THREE.SphereGeometry(0.058, 32, 16, 0, 2 * Math.PI, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#86633f', roughness: 0.9 }));
     lid.position.copy(eye.position); lid.quaternion.copy(eye.quaternion); lid.castShadow = false;
     const turn = lid.quaternion.clone();
     return { lid, turn };
   });
-  stick(put(face, new THREE.SphereGeometry(0.05, 32, 24).scale(1.3, 0.85, 0.7), new THREE.MeshPhysicalMaterial({ color: C.nose, roughness: 0.35, clearcoat: 0.4 })), on(0, -0.035, FUR.length - 0.002));
-  const mouth = stick(put(face, new THREE.TorusGeometry(0.1, 0.0095, 8, 32, 1.5).rotateZ(-Math.PI / 2 - 0.75), line), on(0, -0.045, FUR.length + 0.004));
-  const gasp = stick(put(face, new THREE.SphereGeometry(0.032, 16, 12).scale(1, 1.25, 0.5), line), on(0, -0.145, FUR.length + 0.004));
+  stick(put(face, new THREE.SphereGeometry(0.05, 32, 24).scale(1.35, 0.85, 0.75), new THREE.MeshPhysicalMaterial({ color: C.nose, roughness: 0.4, clearcoat: 0.3 })), on(0, -0.03, 0.012));
+  const mouth = stick(put(face, new THREE.TorusGeometry(0.13, 0.0085, 8, 40, 1.1).rotateZ(-Math.PI / 2 - 0.55), line), on(0, 0.02, LIFT));
+  const gasp = stick(put(face, new THREE.SphereGeometry(0.032, 16, 12).scale(1, 1.25, 0.5), line), on(0, -0.13, LIFT));
   gasp.visible = false;
   const phones = new THREE.Group(); face.add(phones);
   if (headphones) {
-    const hard = new THREE.MeshPhysicalMaterial({ color: C.phones, roughness: 0.45, clearcoat: 0.3 }), W = radius(FACE) + FUR.length, TOP = CROWN - FACE + FUR.length + 0.035;
+    const hard = new THREE.MeshPhysicalMaterial({ color: C.phones, roughness: 0.45, clearcoat: 0.3 }), W = radius(FACE) + 0.012, TOP = CROWN - FACE + 0.045;
     put(phones, new THREE.TorusGeometry(W + 0.03, 0.03, 16, 64, Math.PI).scale(1, TOP / (W + 0.03), 1.7), hard, 0, 0.02, 0);
     for (const s of [-1, 1]) {
-      const pad = fuzzy(phones, new THREE.CylinderGeometry(0.15, 0.15, 0.07, 40).rotateZ(Math.PI / 2), { color: C.pad, length: 0.02, repeat: [6, 1] });
+      const pad = felt(phones, new THREE.CylinderGeometry(0.15, 0.15, 0.07, 40).rotateZ(Math.PI / 2), { color: C.pad, repeat: [4, 1] });
       pad.position.set(s * (W + 0.005), -0.01, 0);
       put(phones, new THREE.CylinderGeometry(0.165, 0.15, 0.07, 40).rotateZ(s * -Math.PI / 2), hard, s * (W + 0.07), -0.01, 0);
       put(phones, new THREE.CylinderGeometry(0.075, 0.075, 0.02, 32).rotateZ(Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: C.pad, roughness: 0.5 }), s * (W + 0.11), -0.01, 0);
     }
   }
 
-  const REST = { out: 13, fwd: 4, bend: 12 };
+  const REST = { out: 22, fwd: 3, bend: 8 };
   const spot = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
   // 자세: tilt는 고개 기울기, lean은 몸 기울기(라디안), squash는 눌림, wide는 놀란 눈,
   // left/right는 팔 { out: 옆으로 벌린 각, fwd: 앞으로 든 각, bend: 팔꿈치부터 더 굽는 각 } (도)
@@ -184,16 +171,16 @@ export function createSloth({ headphones = true } = {}) {
     torso.shape(spine);
     const at = (y) => spine.reduce((best, j) => (Math.abs(j.y - y) < Math.abs(best.y - y) ? j : best));
     const head = at(FACE); face.position.copy(head.at); face.rotation.z = head.turn;
-    shoulder = at(0.97);
+    shoulder = at(0.94);
     eyes.forEach((eye) => eye.scale.setScalar(1 + 0.4 * wide));
     gasp.visible = wide > 0.5; mouth.visible = !gasp.visible;
     const droop = sleepy * (1 - wide);
     lids.forEach(({ lid, turn }) => { lid.visible = droop > 0.04; lid.quaternion.copy(turn).multiply(tip.setFromAxisAngle(X, mix(-1.25, 0.3, droop))); });
-    mouth.scale.set(1 + 0.9 * grin, 1 + 0.35 * grin, 1);
+    mouth.scale.set(1 + 0.45 * grin, 1 + 0.5 * grin, 1);
 
     for (const arm of arms) {
       const { s, chain, tube, hand } = arm, { out, fwd, bend } = { ...REST, ...(s < 0 ? left : right) };
-      spot.copy(shoulder.at).addScaledVector(shoulder.side, s * 0.3 * fat).addScaledVector(shoulder.along, 0.02);
+      spot.copy(shoulder.at).addScaledVector(shoulder.side, s * 0.28 * fat).addScaledVector(shoulder.along, 0.06);
       chain.forEach((j, k) => {
         const t = k / ARM.seg, pitch = (fwd + bend * smooth((t - 0.25) / 0.5)) * DEG, o = out * DEG + shoulder.turn * -s;
         j.along.set(s * Math.sin(o) * Math.cos(pitch), -Math.cos(o) * Math.cos(pitch), Math.sin(pitch));
