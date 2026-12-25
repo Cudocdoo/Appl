@@ -273,6 +273,54 @@ def peel(rng, v, seconds=0.26, **_):
     return edges(0.5 * x * (0.25 + 0.75 * ticks) * np.clip(p / 0.08, 0, 1) * (0.5 + 0.5 * p), 0.0005, 0.01)
 
 
+# ── 거북이 DJ: turtle-call의 물체 소리 ──
+def scratch(rng, v, seconds=0.16, **_):
+    """판을 긁는 '치익칙'. 밀었다 당기는 두 번의 획, 음이 올랐다 내린다."""
+    t = T(seconds); p = t / seconds
+    hz = 420 + 2100 * np.sin(np.pi * p) ** 2
+    x = 0.6 * np.sin(2 * np.pi * np.cumsum(hz) / SR) + 0.5 * filt(noise(rng, t), "bandpass", [700, 5200])
+    return edges(0.5 * np.tanh(2 * x) * np.abs(np.sin(2 * np.pi * p)) ** 0.6, 0.001, 0.006)
+
+
+def ring(rng, v, pitches=("E6", "G#6"), seconds=0.34, **_):
+    """휴대폰 벨. 두 음이 빠르게 번갈아 떨린다."""
+    t = T(seconds); a, b = (hz_of(q) for q in pitches)
+    turn = 0.5 + 0.5 * np.tanh(4 * np.sin(2 * np.pi * 21 * t))
+    x = turn * np.sin(2 * np.pi * a * t) + (1 - turn) * np.sin(2 * np.pi * b * t)
+    x = x + 0.25 * np.sin(4 * np.pi * a * t) * turn
+    return edges(0.3 * x * np.clip((seconds - t) / 0.06, 0, 1), 0.003, 0.02)
+
+
+def buzz(rng, v, seconds=0.3, **_):
+    """휴대폰이 책상 위에서 떠는 '지잉'."""
+    t = T(seconds); hum = np.sin(2 * np.pi * 158 * t)
+    rattle = filt(noise(rng, t), "bandpass", [900, 3600]) * (hum > 0.55)
+    x = np.tanh(3 * hum) * (0.65 + 0.35 * np.sin(2 * np.pi * 29 * t))
+    return edges((0.45 * x + 0.3 * rattle) * np.clip((seconds - t) / 0.07, 0, 1), 0.004)
+
+
+def tick(rng, v, pitch="A5", **_):
+    """화면 자판을 누르는 '톡'."""
+    t = T(0.05); hz = hz_of(pitch) * rng.uniform(0.97, 1.03)
+    x = np.sin(2 * np.pi * hz * t) * np.exp(-t * 90) + 0.45 * filt(noise(rng, t), "highpass", 3500) * np.exp(-t * 420)
+    return edges(0.5 * x, 0.0002, 0.004)
+
+
+def send(rng, v, seconds=0.32, **_):
+    """문자가 날아가는 '슝'."""
+    t = T(seconds); p = t / seconds
+    x = np.sin(2 * np.pi * np.cumsum(480 * 2 ** (2.3 * p)) / SR) * np.sin(np.pi * p) ** 1.5
+    return edges(0.4 * x + 0.5 * filt(noise(rng, t), "bandpass", [2000, 8000]) * p * (1 - p), 0.003)
+
+
+def tapestop(rng, v, pitch="B2", seconds=0.55, **_):
+    """돌던 판이 멈추며 음이 주저앉는 소리."""
+    t = T(seconds); p = t / seconds
+    phase = 2 * np.pi * np.cumsum(hz_of(pitch) * 2 * (1 - p) ** 2.2 + 18) / SR
+    x = sum(np.sin(n * phase) / n for n in range(1, 9))
+    return edges(0.6 * np.tanh(1.5 * x) * (1 - p) ** 0.6, 0.002)
+
+
 # 악기: (만드는 함수, 통로, 기본 크기, 방 울림, 큰 울림, 메아리)
 KIT = {
     "kick": (kick, "drums", 0.78, 0, 0, 0), "loaf": (loaf, "drums", 0.75, 0.10, 0, 0), "snap": (snap, "drums", 1.3, 0.16, 0.03, 0),
@@ -283,6 +331,8 @@ KIT = {
     "bell": (bell, "music", 0.62, 0.08, 0.08, 0), "click": (click, "drums", 0.85, 0.12, 0, 0), "tap": (tap, "drums", 0.62, 0.14, 0.04, 0.06),
     "book": (book, "drums", 0.8, 0.12, 0, 0), "key": (key, "music", 0.42, 0.08, 0.06, 0.18),
     "paper": (paper, "drums", 0.75, 0.12, 0.03, 0), "stick": (stick, "drums", 1.0, 0.14, 0.08, 0), "peel": (peel, "fx", 0.8, 0.1, 0.05, 0),
+    "scratch": (scratch, "fx", 0.85, 0.1, 0.05, 0), "ring": (ring, "music", 0.5, 0.06, 0.1, 0), "buzz": (buzz, "drums", 0.8, 0.05, 0, 0),
+    "tick": (tick, "drums", 0.7, 0.08, 0, 0), "send": (send, "fx", 0.8, 0.05, 0.2, 0.1), "tapestop": (tapestop, "bass", 0.7, 0.03, 0, 0),
 }
 
 
