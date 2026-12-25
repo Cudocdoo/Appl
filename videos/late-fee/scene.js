@@ -1,5 +1,5 @@
 // "벌금을 매겼더니, 더 늦게 왔습니다": 가방 하나가 아직 데리러 오지 않은 아이 하나다. 가방이 늘면 지각이 는 것이다.
-// 걸음의 빠르기가 서두르는 마음이다. 벌금 전에는 1/4박마다 뛰고, 벌금 뒤에는 한 박에 한 걸음 걷는다.
+// 걸음의 빠르기가 서두르는 마음이다. 미안할 때는 1/4박마다 뛰고, 돈으로 치른 뒤에는 한 박에 한 걸음 걷는다.
 import * as THREE from 'three';
 import { clamp, smooth, mix, plastic, matte, put, box, drawing } from '/videos/slimit-patch/scene.js';
 import { createShoe } from '/videos/gym/scene.js';
@@ -80,7 +80,6 @@ export async function createScene({ scene, camera, tl }) {
   const WALKS = [
     { path: line(s.run, 1.4, 0.4), dir: -1, lift: 0.3, until: s.carry[1] },
     { path: s.carry.map((t, i) => [t, 1.4 + 0.42 * Math.max(0, i - 1)]), dir: 1, lift: 0.22, until: s.first },
-    { path: line(s.walk, 1.12, 0.62), dir: -1, lift: 0.2, until: s.walkOff + 8, off: s.walkOff },
     { path: line(s.stroll, 1.02, 0.62), dir: -1, lift: 0.2, until: s.home, off: s.home - 8 },
   ];
   function step(path, i, f, lift) {
@@ -118,13 +117,14 @@ export async function createScene({ scene, camera, tl }) {
       const t = smooth((f - s.carry[0]) / BEAT), x = mix(SIDE_X, 0.02, rise(f, s.leave + 8, 12));                // 들려서 운동화와 함께 떠난다
       return { x: mix(x, carryX, t), y: t * (0.62 + carryY) + 0.25 * Math.sin(Math.PI * t), k: f < s.first - 14 ? mix(k, 0.9, t) : 0, squash: 0 };
     }
-    const gone = i ? 1 - smooth((f - s.single + 4) / 8) : 1 - smooth((f - s.home + 9) / 8), solo = i ? 0 : rise(f, s.price - 4, 14);
+    const gone = i ? 1 - smooth((f - s.single + 4) / 8) : 1 - smooth((f - s.home + 9) / 8), solo = i ? 0 : rise(f, s.single + 14, 14);
+    const away = i === 1 && f > s.less && f < s.back - 10 ? (f - s.less) / BEAT : 0;             // 첫 주엔 조금 줄었다: 하나가 통통 뛰어 나갔다가 다시 온다
     const lift = f < s.drop ? 0.62 * smooth((f - s.cancel - 2) / (s.hush - s.cancel)) * (1 - clamp((f - s.drop + 5) / 5) ** 2) : 0;   // 떠날 듯 떠올랐다가, 한꺼번에 쿵
     const nervous = f > s.cancel - 4 * BEAT && f < s.cancel ? 0.05 * Math.abs(Math.sin((Math.PI * f) / BEAT + (i * Math.PI) / 2)) * (1 + (f - s.cancel + 4 * BEAT) / 64) : 0;
     const dance = f > s.drop + 1.8 * BEAT && f < s.single ? 0.14 * Math.max(0, Math.sin(Math.PI * (((f / BEAT + (i % 2)) % 2) - 1))) : 0;    // 번갈아 튄다
     return {
-      x: mix(mix(i ? PAIR[i] ?? ROW[i] : mix(0, PAIR[0], rise(f, s.second - 6, 14)), ROW[i], row), -0.5, solo), y: drop(f, ARRIVE[i], 3.6) + lift + nervous + dance,
-      k: f > ARRIVE[i] - 9 ? mix(MANY, ALONE * 0.95, solo) * gone : 0, squash: spring(f - ARRIVE[i], 0.16) + spring(f - s.drop, 0.26), tilt: lift * [0.16, -0.12, 0.12, -0.16][i],
+      x: mix(mix(i ? PAIR[i] ?? ROW[i] : mix(0, PAIR[0], rise(f, s.second - 6, 14) - rise(f, s.less + 18, 14) + rise(f, s.back - 4, 14)), ROW[i], row), -0.5, solo) + 2.2 * away ** 1.4, y: drop(f, i === 1 && f > s.back - 10 ? s.back : ARRIVE[i], 3.6) + 0.26 * Math.abs(Math.sin(Math.PI * 2 * away)) + lift + nervous + dance,
+      k: f > ARRIVE[i] - 9 ? mix(MANY, ALONE * 0.95, solo) * gone : 0, squash: spring(f - ARRIVE[i], 0.16) + (i === 1 ? spring(f - s.back, 0.16) : 0) + spring(f - s.drop, 0.26), tilt: lift * [0.16, -0.12, 0.12, -0.16][i],
     };
   }
   // 벌금표가 걸려 있는 때: [걸림, 떼어짐]
@@ -157,9 +157,8 @@ export async function createScene({ scene, camera, tl }) {
   }
 
   function placeCoin(f) {
-    const first = f < s.cancel, at = first ? s.coin : s.pay, off = first ? s.walkOff + 4 : s.home - 8, K = 1.15;
-    const spin = clamp((f - at + 9) / 9);
-    coins.place(0, { x: first ? 0.44 : 0.3, z: 0.3, y: (THICK * K) / 2 + drop(f, at, 3.4) + 0.05 * Math.abs(hits(f, [at], 1)), a: (1 - spin) * Math.PI, k: f > at - 9 ? K * (1 - smooth((f - off) / 7)) : 0 });
+    const K = 1.15, spin = clamp((f - s.pay + 9) / 9);
+    coins.place(0, { x: 0.3, z: 0.3, y: (THICK * K) / 2 + drop(f, s.pay, 3.4) + 0.05 * Math.abs(hits(f, [s.pay], 1)), a: (1 - spin) * Math.PI, k: f > s.pay - 9 ? K * (1 - smooth((f - s.home + 8) / 7)) : 0 });
     coins.done();
   }
 
@@ -180,7 +179,7 @@ export async function createScene({ scene, camera, tl }) {
   let ready = false;
   function overlay() {
     if (ready) return; ready = true;
-    const PLACE = { 0: [92, -8], 1: [92, 102], 12: [128, -20], 13: [82, -8], 14: [82, 102] };          // 줄마다 [글자 크기, 내려오는 만큼]
+    const PLACE = { 0: [92, -8], 1: [92, 102], 12: [128, -20], 14: [82, -8], 15: [82, 102] };          // 줄마다 [글자 크기, 내려오는 만큼]
     document.querySelectorAll('.caption').forEach((el, i) => {
       const [size, down] = PLACE[i] ?? [82, 0];
       el.style.fontSize = `${Math.round(size * TEXT)}px`; el.style.marginTop = '0'; el.style.top = `${look.captionTop + down * TEXT}px`;

@@ -1,5 +1,5 @@
 // "벌금" 편의 안무 시간표와 소리. 박자를 프레임 번호로 바꾼다.
-// 발소리가 마음이다: 미안할 때는 1/4박마다 뛰고, 돈을 내면 한 박에 한 걸음 걷는다. 그동안 베이스는 느려지지 않는다.
+// 발소리가 마음이다: 미안할 때는 1/4박마다 뛰고, 돈으로 치르면 한 박에 한 걸음 걷는다. 그동안 베이스는 느려지지 않는다.
 export default function score({ story, toFrame, beats }) {
   const frames = Object.fromEntries(Object.entries(story).map(([name, b]) => [name, Array.isArray(b) ? b.map(toFrame) : toFrame(b)]));
   return { ...frames, mixer: 'studio', silence: [[toFrame(story.hush), toFrame(story.drop)]], lufs: -14.8, sounds: makeSounds({ story, toFrame, beats }) };
@@ -70,10 +70,10 @@ function makeSounds({ story: s, toFrame, beats }) {
   add(s.first, 'satchel', { gain: 1.3 }); tag(s.fine, 'E6'); add(s.second, 'satchel', { pitch: 'C3', gain: 1.3, pan: 0.1 }); tag(s.secondFine, 'G6', 0.1);
   pluck([30.5, 31.25, 31.5, 32.5, 33.25, 33.5], ['A4', 'C5', 'E5', 'G4', 'B4', 'D5'], 0.75); chord(28, F, 0.4, 0.6); chord(32, G, 0.4, 0.6);
 
-  // 6) 36~44박: 동전 하나. 발소리가 한 박에 하나로 느려진다
-  hook(36, 44, 0.95); groove(36, 44, 0.9, 0.5);
-  chord(36, Am, 0.4, 0.65); add(s.coin, 'coin', { pitch: 'A5', gain: 1.6, pan: 0.15 }); add(s.coin, 'book', { pitch: 'E3', gain: 0.5 });
-  feet(s.walk.slice(2), 1.6, 0.7, 0.35); pluck([40.5, 42.5], ['E5', 'C5'], 0.7);
+  // 6) 36~44박: 첫 주엔 조금 줄었다. 하이햇이 빠져 가벼워졌다가, 가방이 돌아오며 다시 찬다
+  hook(36, 44, 0.95); groove(36, 40, 0.9, 0); groove(40, 44, 0.92, 0.6); chord(36, C, 0.4, 0.65); chord(40, Am, 0.4, 0.65);
+  pluck([38, 38.5, 39, 39.5], ['C5', 'E5', 'G5', 'C6'], 0.8, 0.2); [38.5, 39].forEach((b) => add(b, 'satchel', { pitch: 'C3', gain: 0.8, pan: 0.4 }));
+  add(s.back, 'satchel', { pitch: 'C3', gain: 1.4, pan: 0.1 }); add(s.back, 'book', { pitch: 'A2', gain: 0.6 });
 
   // 7) 44~52박: 가방이 더해질 때마다 화음이 하나씩 는다
   hook(44, 52, 0.95); groove(44, 52, 0.95, 0.85); chord(44, F, 0.4, 0.65);
@@ -93,12 +93,12 @@ function makeSounds({ story: s, toFrame, beats }) {
   lift([[60, F, -4, 64], [64, C, 3, 66], [66, G, -2, 68]], 1); groove(60, 68, 1.08, 1.05);
   [62.5, 63.5, 64.5, 65.5].forEach((b, i) => add(b, 'satchel', { pitch: i % 2 ? 'E3' : 'C3', gain: 0.8, pan: i % 2 ? 0.3 : -0.3 }));   // 번갈아 튄다
 
-  // 10) 68~76박: 값, 동전, 느긋한 걸음. 화음의 진행이 바뀐다
-  lift([[68, Am, 0, 72], [72, F, -4, 74], [74, G, -2, 76]], 0.92); groove(68, 76, 0.98, 0.7);
-  tag(s.price, 'E6', -0.2); add(s.pay, 'coin', { pitch: 'A5', gain: 1.7, pan: 0.1 }); feet(s.stroll.slice(3), 1.6, 0.6, 0.35); pluck([73.25, 73.5, 74.5], ['C5', 'E5', 'D5'], 0.75);
+  // 10) 68~80박: 느긋한 걸음, 값, 동전. 화음의 진행이 바뀐다
+  lift([[68, Am, 0, 72], [72, F, -4, 76], [76, C, 3, 78], [78, G, -2, 80]], 0.92); groove(68, 80, 0.98, 0.7);
+  feet(s.stroll.slice(2), 1.6, 0.7, 0.35); tag(s.price, 'E6', -0.2); add(s.pay, 'coin', { pitch: 'A5', gain: 1.7, pan: 0.1 }); pluck([77.25, 77.5, 78.5], ['C5', 'E5', 'D5'], 0.75);
 
-  // 11) 76~84박: 나무늘보. 베이스와 킥은 이어지고, 물음이 끝나면 벌금표가 '딸깍' 걸린다
-  hook(76, 84, 0.95); groove(76, 84, 0.9, 0.5); chord(76, Am, 0.4, 0.7); chord(80, F, 0.35, 0.6);
+  // 11) 80~88박: 나무늘보. 베이스와 킥은 이어지고, 물음이 끝나면 벌금표가 '딸깍' 걸린다
+  hook(80, 88, 0.95); groove(80, 88, 0.9, 0.5); chord(80, Am, 0.4, 0.7); chord(84, F, 0.35, 0.6);
   add(s.bag, 'satchel', { gain: 1.3, pan: 0.3 }); tag(s.again, 'E6', 0.3);
 
   for (const c of sounds) if (c.kind === 'coin') c.gain *= 1.35;    // 물체 소리가 베이스에 묻히지 않게
