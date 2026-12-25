@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { pose as keyed } from '/videos/sloth/sloth.js';
 
 const SIZE = 1024, FOOT = 904, MID = 508, WIDE = 600, GRID = 96;  // 그림의 크기, 발바닥 높이, 몸 가운데와 폭 (픽셀)
-const CHIN = 430, SHOULDER = 515, REACH = 42;                     // 턱까지는 통째로 움직이고 어깨에서 멈춘다. 미는 거리 (픽셀)
+const CHIN = 455, SHOULDER = 590, REACH = 42;                     // 목 밑까지 통째로 움직이고 가슴 윗부분에서 풀린다. 미는 거리 (픽셀)
 const SIDES = [[0, 1], [1, -1], [2, 1], [3, -1], [4, 1], [5, -1], [6, 1], [7, -1]];  // 정박마다 끝에 닿는다
 const smooth = (t) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
 
@@ -40,7 +40,7 @@ export async function createNod({ scene, camera, tl, targetY, percent = 0.22 }) 
     const slide = REACH * energy * keyed(SIDES, beat, 0.6);        // 박자 직전에 쓱 밀고, 끝에서 능청스럽게 머문다
     for (let i = 0; i < position.count; i++) {
       const px = uv.getX(i) * SIZE, py = (1 - uv.getY(i)) * SIZE, below = smooth((py - 405) / 50);
-      // 턱 아래에서는 목만 따라가고 어깨와 팔은 제자리에 있다
+      // 턱 아래에서는 목과 가슴 윗부분만 따라가고 어깨와 팔은 제자리에 있다
       const own = (1 - smooth((py - CHIN) / (SHOULDER - CHIN))) * (1 - below * smooth((Math.abs(px - MID) - 110) / 110));
       position.setXYZ(i, (px + slide * own - MID) * UNIT, (FOOT - py) * UNIT, 0);
     }
