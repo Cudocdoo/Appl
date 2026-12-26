@@ -97,9 +97,9 @@ export async function createScene({ scene, camera, tl }) {
     slips.done();
   }
 
-  // ── 시상대 두 칸 ── 높은 뒤 칸이 1위. 1~6번이 몇 위였는지는 확인하지 못해 낮은 칸에는 순위를 적지 않는다
+  // ── 시상대 두 칸 ── 높은 뒤 칸이 1위, 낮은 앞 칸이 1~6번이 오른 4위
   const LOW = 0.28, HIGH = 1.04, stone = plastic('#dde3ea', { roughness: 0.6, clearcoat: 0.1 });
-  const steps = [['', LOW, 0.35, 0.5, 0.135], ['No.1', HIGH, -0.2, 0.55, 0.85]].map(([text, h, z, d, ty]) => {
+  const steps = [['No.4', LOW, 0.35, 0.5, 0.135], ['No.1', HIGH, -0.2, 0.55, 0.85]].map(([text, h, z, d, ty]) => {
     const g = new THREE.Group(); scene.add(g); put(g, box(2.74, h, d, 0.035), stone, 0, h / 2, 0);
     const map = drawing(1.2, 0.4, 500, (pen, w, hh) => { pen.clearRect(0, 0, w, hh); pen.fillStyle = '#7d8896'; pen.font = `800 ${hh * 0.62}px ${FONT}`; pen.fillText(text, w / 2, hh * 0.54); });
     const m = put(g, new THREE.PlaneGeometry(0.9, 0.3), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false }), 0, ty, d / 2 + 0.004); m.castShadow = m.receiveShadow = false;
