@@ -149,9 +149,10 @@ export async function createScene({ scene, camera, tl }) {
       const t = smooth((f - s.fold[1] - 4) / 14), fold = s.fold.map((at) => rise(f, at, 7));
       return sheet.place({ x: mix(SLIP_X, folded.x + 0.15, t), y: drop(f, 0, 0) + 0.25 * Math.sin(Math.PI * t), z: mix(-0.2, folded.z, t), k: mix(1, folded.k, t) * (1 - rise(f, s.s1 + 4, 8)), fold });
     }
-    if (between(f, s.sheet, s.s6)) {                                             // 세로 한 줄
-      const out = rise(f, s.s6, 9), marks = [];
-      for (const n of [3, 2]) COLS[n].forEach((c, i) => marks.push([c, rise(f, s[`line${n}`] + i * 4, 4), n === 3 && f >= s.line2 ? '#a3adba' : INK]));   // 둘째 줄이 그어지면 첫 줄은 물러난다
+    if (between(f, s.sheet, s.away)) {                                           // 세로 한 줄. 1위도 줄인 줄 알고 그었다가 지운다
+      const out = rise(f, s.away, 9), clear = 1 - rise(f, s.s6 + 4, 6), marks = [];
+      for (const n of [3, 2]) COLS[n].forEach((c, i) => marks.push([c, rise(f, s[`line${n}`] + i * 4, 4) * clear, n === 3 && f >= s.line2 ? '#a3adba' : INK]));   // 둘째 줄이 그어지면 첫 줄은 물러난다
+      [1, 8, 15, 22, 29, 36].forEach((c, i) => marks.push([c, rise(f, s.trace + i * 4, 4) * (1 - rise(f, s.erase + 4 + i * 2, 4)), INK]));
       sheet.place({ x: -0.75, y: drop(f, s.sheet, 2.6), k: (f > s.sheet - 9 ? 1.12 : 0) * (1 - out), marks });
       return;
     }
@@ -170,10 +171,13 @@ export async function createScene({ scene, camera, tl }) {
     if (between(f, s.c5[0], s.s4)) sets[5].forEach((b, i) => ball(b, { x: row(i), y: HIGH[5] + drop(f, s.c5[i], 2.4) + (f > s.past ? shrug(i, 0.07) : 0), z: 0.05, k: (f > s.c5[i] - 9 ? 1 : 0) * (1 - rise(f, s.s4, 8)), q: spring(f - s.c5[i], 0.24) }));
     // 4위: 물음표로 기다리다가 북마다 하나씩 돌아선다. 용지가 쏟아지면 바닥 앞으로 내려온다
     if (between(f, s.guess, s.s5)) sets[4].forEach((b, i) => { const at = s.c4[i], t = smooth((f - s.rain4[0] + 2) / 14); ball(b, { x: row(i), y: mix(HIGH[4], 0, t * t) + 0.2 * Math.sin(Math.PI * t) + drop(f, s.guess + i * 2, 2.4) + hop(f, at, 6, 0.16) + (f < at && f > s.guess + 20 ? shrug(i) : 0), z: mix(0.05, 0.8, t), k: (f > s.guess + i * 2 - 9 ? 1 : 0) * (1 - rise(f, s.s5, 8)), q: spring(f - at, 0.2), turn: 1 - smooth((f - at + 6) / 6) }); });
-    // 3위: 말하는 숫자에 맞춰 놓인다
-    if (between(f, s.say[0], s.sheet)) sets[3].forEach((b, i) => ball(b, { x: row(i), y: HIGH[3] + drop(f, s.say[i], 2.4) + (f > s.say[5] ? shrug(i, 0.03) : 0), z: 0.05, k: (f > s.say[i] - 9 ? 1 : 0) * (1 - rise(f, s.sheet - 2, 8)), q: spring(f - s.say[i], 0.18) }));
-    // 1위
-    if (between(f, s.c1[0], s.s7)) sets[1].forEach((b, i) => { const t = smooth((f - s.rain1[0] + 2) / 14); ball(b, { x: row(i), y: mix(HIGH[1], 0, t * t) + 0.2 * Math.sin(Math.PI * t) + drop(f, s.c1[i], 2.4) + s.cheer.reduce((v, c) => v + hop(f, c, 10, 0.16), 0), z: mix(0.05, 0.85, t), k: (f > s.c1[i] - 9 ? 1 : 0) * (1 - rise(f, s.s7, 8)), q: spring(f - s.c1[i], 0.26) }); });
+    // 3위: 물음표로 올라와, 말하는 숫자에 맞춰 하나씩 돌아선다
+    if (between(f, s.ask3, s.sheet)) sets[3].forEach((b, i) => { const on = s.ask3 + i * 2, at = s.say[i]; ball(b, { x: row(i), y: HIGH[3] + drop(f, on, 2.4) + hop(f, at, 6, 0.14) + (f < at && f > s.ask3 + 20 ? shrug(i, 0.03) : 0), z: 0.05, k: (f > on - 9 ? 1 : 0) * (1 - rise(f, s.sheet - 2, 8)), q: spring(f - on, 0.18) + spring(f - at, 0.16), turn: 1 - smooth((f - at + 6) / 6) }); });
+    // 1위: 물음표로 기다리다가, 정적 속에서 떠오르고, 북마다 숫자로 내리꽂힌다
+    if (between(f, s.ask1, s.s7)) sets[1].forEach((b, i) => {
+      const on = s.ask1 + i * BEAT / 2, at = s.c1[i], t = smooth((f - s.rain1[0] + 2) / 14), fall = clamp((at - f) / 6), lift = 0.62 * smooth((f - s.hush) / (1.6 * BEAT)) * (1 - (1 - fall) ** 2);
+      ball(b, { x: row(i), y: mix(HIGH[1], 0, t * t) + 0.2 * Math.sin(Math.PI * t) + drop(f, on, 2.2) + lift + (f > s.ask1 + 3 * BEAT && f < s.hush ? shrug(i, 0.04) : 0) + s.cheer.reduce((v, c) => v + hop(f, c, 10, 0.16), 0), z: mix(0.05, 0.85, t), k: (f > on - 9 ? 1 : 0) * (1 - rise(f, s.s7, 8)), q: spring(f - on, 0.18) + spring(f - at, 0.28), turn: 1 - smooth((f - at + 6) / 6) });
+    });
     // 확률은 똑같다: 두 무더기가 같은 높이로 번갈아 뛴다
     if (between(f, s.same, s.s9)) [[sets[1], -0.62, 0], [mine, 0.62, 1]].forEach(([set, x, odd]) => set.forEach((b, i) => { const p = PYRAMID[i], jump = f > s.same && Math.floor(f / BEAT) % 2 === odd ? beatHop(f, 0.3) : 0; ball(b, { x: x + p.x * 1.35, y: (p.y * 1.35) + jump + drop(f, s.same, 2.4), z: 0, k: (f > s.same - 9 ? 1.35 : 0) * (1 - rise(f, s.s9 - 2, 8)), q: spring(f - s.same, 0.16) }); }));
     // 나만의 번호인 줄 알았는데
@@ -253,7 +257,7 @@ export async function createScene({ scene, camera, tl }) {
   const BODY = 92, BIG = 130;
   const LOW = 250;                                     // 물체가 낮은 장면은 글자도 내려와 가까이 선다
   const PLACE = { '123억 원': [BIG], '50장': [BIG], '한 장에': [BIG], '1등이었다면,': [BIG], '2022년 6월': [BODY, 50, 480], '보통은 12장': [BODY, 50, LOW], '이미 1등이었던 번호': [BODY, 50, LOW], '만 천 장': [BODY, 50, LOW], '가장 자주 나온': [BODY, 50, LOW], '약 만 6천 장': [BODY, 50, LOW],
-    '나만의 번호인 줄 알았는데,': [BODY, 50, LOW], '다들 고른 번호': [BODY, 50, LOW], '3위': [BODY, 66, 400], '2위': [BODY, 66, 400], '그냥, 한 줄': [BODY, 66, 540], '137만 원': [56, 35, 515] };
+    '나만의 번호인 줄 알았는데,': [BODY, 50, LOW], '다들 고른 번호': [BODY, 50, LOW], '3위': [BODY, 66, 400], '2위': [BODY, 66, 400], '그냥, 한 줄': [BODY, 66, 540], '1위도': [BODY, 66, 470], '137만 원': [56, 35, 515] };
   let ready = false;
   function overlay(frame) {
     document.querySelector('.caption').style.visibility = frame > N / 2 && frame < N ? 'hidden' : 'visible';   // 첫 제목이 마지막 장면에 미리 나오지 않게 한다
