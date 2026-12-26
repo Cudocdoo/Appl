@@ -449,6 +449,40 @@ def ball(rng, v, pitch="A4", **_):
     return edges(0.6 * body + 0.4 * v * skin, 0.0002)
 
 
+def epiano(rng, v, pitch="A4", seconds=0.3, **_):
+    """전자피아노. 작은 쇠막대를 치는 '땡'이 금세 사라지고 둥근 음이 남는다. 세게 칠수록 '깽' 하고 앞이 거칠다."""
+    t = T(seconds + 0.12); hz = hz_of(pitch) * rng.uniform(0.999, 1.001)
+    bark = (0.5 + 1.5 * v) * np.exp(-t * 9) * min(1, 440 / hz + 0.35)
+    x = np.sin(2 * np.pi * hz * t + bark * np.sin(2 * np.pi * hz * t)) + 0.22 * np.sin(4 * np.pi * hz * t) * np.exp(-t * 6)
+    tine = 0.22 * v * np.sin(2 * np.pi * hz * 7.03 * t) * np.exp(-t * 55)
+    return edges(0.5 * (x * np.exp(-t * 3.2) + tine) * np.clip((seconds + 0.1 - t) / 0.09, 0, 1), 0.0012, 0.02)
+
+
+def swipe(rng, v, seconds=0.13, up=1, **_):
+    """카드를 긁는 '지익'. 자기 띠가 홈을 지나며 잡음이 빨라지고 끝에서 딱 걸린다."""
+    t = T(seconds); p = t / seconds; q = p if up > 0 else 1 - p
+    x = filt(noise(rng, t), "bandpass", [1200, 4200]) * (1 - q) + filt(noise(rng, t), "bandpass", [3200, 9500]) * q
+    x *= 0.55 + 0.45 * np.sign(np.sin(2 * np.pi * np.cumsum(90 + 160 * p) / SR))
+    end = np.exp(-(((p - 0.93) / 0.035) ** 2)) * np.sin(2 * np.pi * 1500 * t)
+    return edges(0.62 * x * np.sin(np.pi * p**0.7) + 0.4 * end, 0.002, 0.006)
+
+
+def boing(rng, v, pitch="A4", seconds=0.2, **_):
+    """고무공처럼 튀는 '뿅'. 음이 눌렸다가 위로 휘며 솟는다."""
+    t = T(seconds); hz = hz_of(pitch) * rng.uniform(0.99, 1.01)
+    bend = hz * (0.62 + 0.5 * (1 - np.exp(-t * 26))) * (1 + 0.05 * np.exp(-t * 9) * np.sin(2 * np.pi * 19 * t))
+    x = np.sin(2 * np.pi * np.cumsum(bend) / SR); x = np.tanh(1.5 * x) * 0.7 + 0.2 * np.sin(4 * np.pi * np.cumsum(bend) / SR)
+    return edges(0.6 * x * np.exp(-t * 15), 0.002, 0.02)
+
+
+def gulp(rng, v, pitch="D4", **_):
+    """틈으로 '쏙' 빨려 들어가는 소리. 음이 뚝 떨어졌다가 뚜껑이 닫히며 톡 솟는다."""
+    t = T(0.2); down = hz_of(pitch) * 2.4 * np.exp(-t * 11) + 60
+    x = np.sin(2 * np.pi * np.cumsum(down) / SR) * np.clip(t / 0.01, 0, 1) * np.exp(-t * 11)
+    u = np.clip(t - 0.125, 0, None); lid = np.sin(2 * np.pi * np.cumsum(hz_of(pitch) * (1 + 9 * u)) / SR) * np.exp(-u * 60) * (t > 0.125)
+    return edges(0.8 * x + 0.65 * lid + 0.12 * filt(noise(rng, t), "bandpass", [900, 3500]) * np.exp(-t * 25), 0.001, 0.01)
+
+
 # 악기: (만드는 함수, 통로, 기본 크기, 방 울림, 큰 울림, 메아리)
 KIT = {
     "kick": (kick, "drums", 0.78, 0, 0, 0), "loaf": (loaf, "drums", 0.75, 0.10, 0, 0), "snap": (snap, "drums", 1.3, 0.16, 0.03, 0),
@@ -468,6 +502,7 @@ KIT = {
     "wheel": (wheel, "drums", 0.8, 0.06, 0, 0), "printer": (printer, "drums", 0.8, 0.10, 0.02, 0),
     "snare": (snare, "drums", 0.8, 0.14, 0.03, 0), "rim": (rim, "drums", 0.6, 0.12, 0.02, 0.05), "tom": (tom, "drums", 0.75, 0.14, 0.04, 0),
     "stab": (stab, "music", 0.6, 0.06, 0.12, 0.10), "ball": (ball, "drums", 0.8, 0.14, 0.03, 0),
+    "epiano": (epiano, "music", 0.7, 0.08, 0.12, 0.14), "swipe": (swipe, "drums", 0.75, 0.08, 0.02, 0), "boing": (boing, "drums", 0.7, 0.12, 0.05, 0.05), "gulp": (gulp, "drums", 0.9, 0.12, 0.05, 0),
 }
 
 
