@@ -37,10 +37,6 @@ https://www.stern.nyu.edu/experience-stern/news/hui-mobile-promo-persuasion
 여러분은 하나 사러 갔다가 얼마까지 써 보셨어요?
 ```
 
-## 썸네일
-
-`npm run thumb -- no-signs`로 만든다. 추천은 `out/no-signs/thumb-a.png`("우유 사러 갔다 8만 원"). 컴퓨터의 유튜브 스튜디오에서 올리고, 올리는 칸이 없으면 아래 표지 장면을 고른다.
-
 ## 올릴 때 고를 것
 
 | 항목 | 선택 | 이유 |
