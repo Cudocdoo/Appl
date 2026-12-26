@@ -255,7 +255,8 @@ export async function createScene({ scene, camera, tl }) {
   const PLACE = { '123억 원': [BIG], '50장': [BIG], '한 장에': [BIG], '1등이었다면,': [BIG], '2022년 6월': [BODY, 50, 480], '보통은 12장': [BODY, 50, LOW], '이미 1등이었던 번호': [BODY, 50, LOW], '만 천 장': [BODY, 50, LOW], '가장 자주 나온': [BODY, 50, LOW], '약 만 6천 장': [BODY, 50, LOW],
     '나만의 번호인 줄 알았는데,': [BODY, 50, LOW], '다들 고른 번호': [BODY, 50, LOW], '3위': [BODY, 66, 400], '2위': [BODY, 66, 400], '그냥, 한 줄': [BODY, 66, 540], '137만 원': [56, 35, 515] };
   let ready = false;
-  function overlay() {
+  function overlay(frame) {
+    document.querySelector('.caption').style.visibility = frame > N / 2 && frame < N ? 'hidden' : 'visible';   // 첫 제목이 마지막 장면에 미리 나오지 않게 한다
     if (ready) return; ready = true;
     const style = document.createElement('style'); style.textContent = '.caption .money{color:#f0654a}'; document.head.append(style);
     document.querySelectorAll('.caption').forEach((el, i) => {
