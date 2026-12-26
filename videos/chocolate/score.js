@@ -39,7 +39,9 @@ function makeSounds({ story: s, toFrame, beats }) {
     loop(from, to, 4, [[1], [3]], (b) => { add(b, 'snap', { gain: 1.35 * q }); add(b, 'snare', { gain: 1.1 * q }); });
     if (p.hat) loop(from, to, 2, [[0, 0.6], [0.5, 1], [1, 0.55], [1.5, 1]], (b, v) => add(b, 'hat', { gain: 1.15 * p.hat * v, pan: 0.25 }));
     if (p.fill) loop(from, to, 4, [[0.25, 0.6], [1.25, 0.5], [2.75, 0.8], [3.75, 0.95]], (b, v) => add(b, 'rim', { gain: 1.1 * p.fill * v, pan: -0.35 }));
-    loop(from, to, 8, RIFF, (b, n, v, seconds) => add(b, 'guitar', { pitch: n, seconds, gain: 1.5 * v * p.lead * q, pan: seconds > 0.3 ? -0.2 : 0.25 }));
+    // 칼이 닿는 순간과 기계가 읽는 동안은 기타가 비켜 준다
+    const hush = (b) => [s.drop, ...s.chop].includes(b) || (b >= s.readKo[0] && b < s.readKo[0] + 1.5) || (b >= s.readPl && b < s.readPl + 1);
+    loop(from, to, 8, RIFF, (b, n, v, seconds) => hush(b) || add(b, 'guitar', { pitch: n, seconds, gain: 1.5 * v * p.lead * q, pan: seconds > 0.3 ? -0.2 : 0.25 }));
     if (p.pad) loop(from, to, 4, p.big ? [[0.5, 0.9], [2, 0.8], [3.5, 0.9]] : [[0.5, 0.7], [3.5, 0.6]], (b, v) => add(b, 'stab', { pitches: chordAt(b), seconds: 0.09, bright: wide(b) ? 1.1 : 0.6, gain: 1.2 * v * p.pad, pan: 0.1 }));
     if (p.low) loop(from, to, 4, [[0, 1], [0.75, 0.6], [2.5, 0.95]], (b, v) => add(b, 'bass', { pitch: ROOT.get(chordAt(b)), seconds: 0.17, gain: 1.05 * v * p.low * q, bite: 0.7 }));
   }
@@ -63,13 +65,13 @@ function makeSounds({ story: s, toFrame, beats }) {
   add(s.hush, 'swell', { pitches: ['A3', 'D4', 'F#4'], seconds: 1, gain: 0.8 });
   // 칼: 두 번 자르고, 통째인 쪽에는 맞고 튕긴다
   add(s.drop, 'air', { gain: 1 }); thud(s.drop, 'G2', 1.4);
-  s.chop.forEach((b, i) => { add(b, 'chop', { gain: 2.4, pan: -0.35, onGrid: true }); add(b, 'crisp', { gain: 1.2, pan: -0.35, onGrid: true }); thud(b, ['D3', 'F#3'][i], 0.9, -0.2); });
+  s.chop.forEach((b, i) => { add(b, 'chop', { gain: 3.2, pan: -0.2, onGrid: true }); add(b, 'crisp', { gain: 2.4, pan: -0.35, onGrid: true }); thud(b, ['D3', 'F#3'][i], 0.9, -0.2); });
   add(s.ting, 'bell', { pitches: ['G5', 'D6'], strikes: 1, gain: 1.2, pan: 0.35 }); thud(s.ting, 'G3', 0.9, 0.3);
   s.payKo.forEach((b, i) => money(b, UP[i], -0.4 + 0.1 * i)); money(s.payEn, 'D6', 0.45, 1.2);
   // 읽는 기계: 초, 콜, 릿은 짧은 소리 셋. 주세요는 긴 소리 하나
   add(s.swap, 'swish', { gain: 0.9, seconds: 0.3, pan: 0.3 }); put(s.please, 0.4); thud(s.please, 'E3', 0.9, 0.3);
-  s.readKo.forEach((b, i) => { add(b, 'pop', { pitch: ['E5', 'G5', 'B5'][i], gain: 1.5, pan: -0.35, onGrid: true }); money(b + 0.25, UP[i], -0.3, 0.8); });
-  add(s.readPl, 'bell', { pitches: ['G5', 'D6'], strikes: 1, gain: 1.1, pan: 0.3 }); money(s.readPl + 0.25, 'G6', 0.4);
+  s.readKo.forEach((b, i) => { add(b, 'pop', { pitch: ['E5', 'G5', 'B5'][i], gain: 2.3, pan: -0.3, onGrid: true }); money(b + 0.25, UP[i], -0.3, 0.8); });
+  add(s.readPl, 'bell', { pitches: ['G5', 'D6'], strikes: 1, gain: 2.4, pan: 0.3 }); money(s.readPl + 0.25, 'G6', 0.4);
   s.more.forEach((b, i) => { put(b, 0.4); thud(b, ['F#3', 'A3'][i], 0.9, 0.3); });
   put(s.gather); thud(s.gather, 'G2', 1.1); s.pile.forEach((b, i) => { add(b, 'paper', { gain: 1.4, pan: 0.35, onGrid: true }); add(b + 0.5, 'paper', { gain: 1.1, pan: 0.35, onGrid: true }); add(b, 'pop', { pitch: ['G5', 'A5', 'B5', 'D6'][i], gain: 1.2, pan: 0.35, onGrid: true }); }); add(s.glance, 'pop', { pitch: 'E5', gain: 1.5, pan: -0.35, onGrid: true });
   put(s.enIn, 0.4); thud(s.enIn, 'E3', 1, 0.4); put(s.koIn, 0.1); thud(s.koIn, 'E3', 1.1, 0.1);

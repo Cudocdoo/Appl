@@ -192,6 +192,10 @@ export async function createScene({ scene, camera, tl }) {
       q += spring(f - at, 0.2); (left ? [...s.coins, s.last + N] : [s.one]).forEach((c) => { q += spring(f - c, 0.1); });
     }
     if (f >= s.gather - 7) bare = Math.min(bare, 1 - smooth((f - s.gather + 7) / 7));
+    // 새 일이 없는 박에는 둘이 번갈아 뛴다: 글자를 다 센 뒤(10~13박), 동전 탑이 다 선 뒤(25~27박)
+    const n = Math.floor(f / BEAT), idle = (n >= 10 && n < 13) || (n >= 25 && n < 27);
+    if (idle && n % 2 === (left ? 0 : 1)) y += hop(f, (n + 1) * BEAT, BEAT, 0.2);
+    if (((n >= 11 && n < 14) || (n >= 26 && n < 28)) && (n - 1) % 2 === (left ? 0 : 1)) q += spring(f - n * BEAT, 0.12);
     dress(bar, { x, y, z, k, tilt, q, bare, f });
     if (left) { const cut = f >= s.chop[0] - 1 && f < s.gather + 1; bar.whole.visible = !cut; bar.chunks.forEach((c, i) => { const join = smooth((f - s.gather + 7) / 7); c.position.x = cut ? mix(bits(i, f), c.userData.home, join) : c.userData.home; c.position.y = cut ? s.chop.reduce((sum, at) => sum + (f >= at ? hop(f, at + 8, 8, 0.05 + 0.05 * random(i, at)) : 0), 0) + s.readKo.reduce((sum, at, n) => sum + (n === i ? hop(f, at + 6, 9, 0.12) : 0), 0) : 0; }); }
   }
