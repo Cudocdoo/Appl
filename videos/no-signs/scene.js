@@ -197,13 +197,13 @@ export async function createScene({ scene, camera, tl }) {
     });
   }
 
-  // ── 선반 ── 카트 뒤로 지나간다. 화면 가운데를 벗어나면 접힌다. [길에서의 x, z, 처음 보이는 때, 사라지는 때]
-  const RACKS = [[0.15, -1.15, s.rack], [2.3, -1.15, s.go], [2.4, 0.95, s.go + 20], [0.2, 0.95, s.go + 20], [-1.6, 0.7, s.go + 20], [0, 2.75, s.grab[1]], [2.0, 1.95, s.grab[2]], [-0.6, 4.0, s.miss - 30], [-1.4, 4.3, s.goOn], [1.6, 5.2, s.goOn]].map(([x, z, from], i) => { const g = createShelf(i); scene.add(g); return { g, x, z, from }; });
+  // ── 선반 ── 카트 뒤로 지나간다. 화면 가운데를 벗어나면 접힌다. [길에서의 x, z, 처음 보이는 때, 사라지는 때(없으면 화면을 벗어날 때)]
+  const RACKS = [[0.15, -1.15, s.rack], [2.3, -1.15, s.go], [2.4, 0.95, s.go + 20], [0.2, 0.95, s.go + 20], [-1.6, 0.7, s.go + 20], [0, 2.75, s.grab[1], s.miss - 12], [2.0, 1.95, s.grab[2], s.miss - 12], [-0.6, 4.0, s.miss - 30], [-1.4, 4.3, s.goOn], [1.6, 5.2, s.goOn]].map(([x, z, from, until = Infinity], i) => { const g = createShelf(i); scene.add(g); return { g, x, z, from, until }; });
   function placeShelves(f) {
     const here = roadAt(walked(f), new THREE.Vector3()), end = smooth((f - s.hush + 4) / 14);
     for (const r of RACKS) {
       const x = r.x - here.x, z = r.z - here.z, on = rise(f, r.from + 6, 8) * (1 - end) * smooth((1.75 - Math.abs(x)) / 0.55) * smooth((-0.62 - z) / 0.25) * smooth((z + 2.3) / 0.4);
-      r.g.visible = on > 0.01 && f < s.drop; if (!r.g.visible) continue;
+      r.g.visible = on > 0.01 && f < Math.min(s.drop, r.until); if (!r.g.visible) continue;
       r.g.position.set(x, 0, z); r.g.scale.setScalar(Math.max(0.8 * on, 1e-4));
     }
     // 아무도 알아채지 못한 우유

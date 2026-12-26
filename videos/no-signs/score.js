@@ -67,7 +67,7 @@ function makeSounds({ story: s, toFrame, beats }) {
   add(s.toss, 'swish', { gain: 0.8, seconds: 0.3, pan: 0.2 });
 
   // 박수와 하이햇이 휴대폰에서도 북에 묻히지 않게
-  const LOUD = { tom: 0.92, bass: 0.9, snap: 1.35, snare: 1.25, hat: 2, rim: 2, wheel: 1.6, coin: 1.3, stab: 1.6 };
+  const LOUD = { tom: 0.92, bass: 0.9, snap: 1.35, snare: 1.25, hat: 1.5, rim: 2, wheel: 1.6, coin: 1.3, stab: 1.6 };
   for (const c of sounds) c.gain *= LOUD[c.kind] ?? 1;
 
   // 한 박에 열 개를 넘으면 가장 여린 잔소리부터 뺀다
