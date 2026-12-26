@@ -1,4 +1,4 @@
-// "우유 하나 사러 갔다가, 8만 원 썼어요.": 산호색 선이 카트가 걸어온 길이다. 길이 길어질수록 카트가 찬다.
+// "우유 하나 사러 갔다가, 8만 원 썼어요.": 산호색 선이 카트가 걸어온 길이다. 답이 나올 때까지 카트는 비어 있다.
 // 카트는 화면 가운데 머물고 매장이 지나간다. 48박에 위에서 내려다보면 헤맨 길이 한눈에 보이고, 빈 카트가 그 길을 다시 달리며 물건을 줍는다.
 import * as THREE from 'three';
 import { clamp, smooth, mix, plastic, matte, put, box, drawing } from '/videos/slimit-patch/scene.js';
@@ -101,8 +101,8 @@ export async function createScene({ scene, camera, tl }) {
   const curve = new THREE.CatmullRomCurve3([[-3, 0], [0, 0], [3.0, 0], [4.4, 0.3], [4.4, 1.7], [3, 2.0], [0.6, 2.0], [-1.0, 1.7], [-2.6, 2.3], [-2.6, 3.6], [-1.2, 4.0], [0.6, 3.8], [1.4, 3.0], [2.2, 3.2], [2.2, 4.4], [1.2, 5.0], [-0.6, 5.2], [-2.2, 5.6], [-1.6, 6.7], [0.4, 6.6], [2.4, 6.2], [4.2, 6.4]].map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
   const STEPS = 360, road = curve.getSpacedPoints(STEPS), MID = new THREE.Vector3(0.9, 0, 3.3);
   const roadAt = (t, out = new THREE.Vector3()) => { const u = clamp(t) * STEPS, i = Math.min(STEPS - 1, Math.floor(u)); return out.lerpVectors(road[i], road[i + 1], u - i); };
-  // 카트가 길의 어디쯤인가 [박, 위치]. 물건을 집을 때마다 잠깐 느려진다
-  const START = 0.095, WALK = [[s.go, START], [s.grab[0], 0.28], [s.grab[1], 0.42], [s.grab[2], 0.49], [s.grab[4], 0.6], [s.miss, 0.7], [s.stop, 0.75], [s.goOn, 0.75], [s.more[0], 0.83], [s.more[1], 0.93], [s.hush, 1]];
+  // 카트가 길의 어디쯤인가 [박, 위치]. 물건은 담지 않는다. 답(48박)이 미리 드러나기 때문이다
+  const START = 0.095, WALK = [[s.go, START], [s.pace[0], 0.28], [s.pace[1], 0.42], [s.pace[2], 0.49], [s.pace[3], 0.6], [s.miss, 0.7], [s.stop, 0.75], [s.goOn, 0.75], [s.pace[4], 0.83], [s.pace[5], 0.93], [s.hush, 1]];
   const walked = (f) => {
     if (f <= WALK[0][0]) return START; if (f >= WALK.at(-1)[0]) return 1;
     const i = WALK.findIndex(([at]) => at > f), [a, p] = WALK[i - 1], [b, q] = WALK[i], u = (f - a) / (b - a);
@@ -147,7 +147,7 @@ export async function createScene({ scene, camera, tl }) {
   }
 
   // ── 카트와 물건 ──
-  const PICK = [...s.grab, ...s.more], loopTime = (f) => (f > N / 2 ? f - N : f);     // 첫 장면은 영상 끝에서 이어진다
+  const loopTime = (f) => (f > N / 2 ? f - N : f);     // 첫 장면은 영상 끝에서 이어진다
   function placeCart(f) {
     const m = mapped(f), again = f > s.hush && f < s.flat + 60, w = again ? rerun(f) : walked(f), g0 = loopTime(f), a = roadAt(w - 0.006, new THREE.Vector3()), b = roadAt(w + 0.006, new THREE.Vector3()), moving = f > s.go && f < s.hush;
     let yaw = f <= s.go ? 0 : Math.atan2(-(b.z - a.z), b.x - a.x), x = 0, z = 0, k = 1;
@@ -156,19 +156,17 @@ export async function createScene({ scene, camera, tl }) {
     x = SIDE_X * side; 
     if (m > 0) { const end = trailAt(1, f).clone().lerp(trailAt(START, f), f < s.drop ? smooth(leap(f)) : 0), c = curl(f); if (f >= s.drop && f < s.flat) end.copy(trailAt(w, f)); k = mix(mix(1, 0.62, m), 1, c); x = mix(mix(0, end.x, m), 0, c) + SIDE_X * side; z = mix(mix(0, end.z, m), 0.05, c); yaw = mix(yaw * (1 - flat(f)), 0, c); }
     const away = flat(f) * (1 - curl(f)); x += 0.2 * away; const step = (f < s.drop ? 1.5 * Math.sin(Math.PI * leap(f)) : 0) + away * 0.08 * [...s.roll, ...s.coins].reduce((sum, at) => sum + Math.sin(Math.PI * clamp((f - at + 10) / 10)), 0);   // 선 끝의 카트가 한 박에 한 칸씩 나아간다
-    const land = PICK.reduce((q, at) => q + spring(f - at, 0.07), 0) + s.run.reduce((q, at) => q + spring(f - at, 0.1), 0) + s.extra.reduce((q, at) => q + spring(g0 - at, 0.06), 0) + spring(f - s.drop, 0.2) + spring(f - s.settle, 0.1), q = land + (moving ? 0 : pulse(f, 0.014));
+    const land = s.empty.reduce((q, at) => q + spring(f - at, 0.13), 0) + s.run.reduce((q, at) => q + spring(f - at, 0.1), 0) + s.extra.reduce((q, at) => q + spring(g0 - at, 0.06), 0) + spring(f - s.drop, 0.2) + spring(f - s.settle, 0.1), q = land + (moving ? 0 : pulse(f, 0.014));
     cart.visible = k > 0.01; cart.position.set(x, step, z); cart.rotation.set(0, yaw - 0.22 * (1 - Math.abs(Math.sin(yaw))), 0);
     cart.scale.set(...[1 + q * 0.4, 1 - q, 1 + q * 0.4].map((v) => Math.max(v * k, 1e-4)));
     const roll = (w * 26 + x) / 0.075; wheels.forEach((wheel) => { wheel.rotation.y = -roll; });
 
-    // 물건은 세 번 담긴다: 첫 장면에는 이미 가득, 헤매는 동안 하나씩, 위에서 본 길에서 한 박에 하나씩
+    // 물건은 두 번만 보인다: 첫 장면에는 이미 가득, 위에서 본 길에서 한 박에 하나씩. 헤매는 동안에는 비어 있다
     const leaving = smooth((f - s.clear) / 10);
     inCart.forEach((g, i) => {
-      const [sx, sy, sz, tilt] = SLOTS[i], opening = f < s.clear + 10, back = f >= s.run[i], at = opening || back ? -1 : PICK[i], out = opening ? leaving : back ? 0 : smooth((f - s.hush) / 14), on = opening || back || (f > at - 10 && f < s.hush + 14);
-      g.visible = on && out < 1; if (!g.visible) return;
-      const fly = opening || back ? 0 : clamp((at - f) / 10);
-      g.position.set(sx + 0.5 * fly, sy + 1.3 * fly * fly + 0.25 * Math.sin(Math.PI * fly) + 2.6 * out * out, sz - 0.5 * fly);
-      g.rotation.set(0, 0.22, tilt + 1.2 * fly + out * (i % 2 ? 1 : -1)); g.scale.setScalar(Math.max((1 - smooth((out - 0.4) / 0.6)) * smooth((1 - fly) * 3), 1e-4));
+      const [sx, sy, sz, tilt] = SLOTS[i], opening = f < s.clear + 10, out = opening ? leaving : 0;
+      g.visible = (opening || f >= s.run[i]) && out < 1; if (!g.visible) return;
+      g.position.set(sx, sy + 2.6 * out * out, sz); g.rotation.set(0, 0.22, tilt + out * (i % 2 ? 1 : -1)); g.scale.setScalar(Math.max(1 - smooth((out - 0.4) / 0.6), 1e-4));
     });
     // 첫 장면: 이미 넘치는 카트에 박자마다 하나씩 더 떨어진다
     extra.forEach((g, i) => {
@@ -198,7 +196,7 @@ export async function createScene({ scene, camera, tl }) {
   }
 
   // ── 선반 ── 카트 뒤로 지나간다. 화면 가운데를 벗어나면 접힌다. [길에서의 x, z, 처음 보이는 때, 사라지는 때(없으면 화면을 벗어날 때)]
-  const RACKS = [[0.15, -1.15, s.rack], [2.3, -1.15, s.go], [2.4, 0.95, s.go + 20], [0.2, 0.95, s.go + 20], [-1.6, 0.7, s.go + 20], [0, 2.75, s.grab[1], s.miss - 12], [2.0, 1.95, s.grab[2], s.miss - 12], [-0.6, 4.0, s.miss - 30], [-1.4, 4.3, s.goOn], [1.6, 5.2, s.goOn]].map(([x, z, from, until = Infinity], i) => { const g = createShelf(i); scene.add(g); return { g, x, z, from, until }; });
+  const RACKS = [[0.15, -1.15, s.rack], [2.3, -1.15, s.go], [2.4, 0.95, s.go + 20], [0.2, 0.95, s.go + 20], [-1.6, 0.7, s.go + 20], [0, 2.75, s.pace[1], s.miss - 12], [2.0, 1.95, s.pace[2], s.miss - 12], [-0.6, 4.0, s.miss - 30], [-1.4, 4.3, s.goOn], [1.6, 5.2, s.goOn]].map(([x, z, from, until = Infinity], i) => { const g = createShelf(i); scene.add(g); return { g, x, z, from, until }; });
   function placeShelves(f) {
     const here = roadAt(walked(f), new THREE.Vector3()), end = smooth((f - s.hush + 4) / 14);
     for (const r of RACKS) {
@@ -267,7 +265,7 @@ export async function createScene({ scene, camera, tl }) {
   function overlay() {
     if (ready) return; ready = true;
     const TOP = [84, -14], UNDER = [84, 96];                                                    // 줄마다 [글자 크기, 내려오는 만큼]
-    const PLACE = { 0: [88, -14], 1: [88, 100], 2: TOP, 3: UNDER, 10: TOP, 11: UNDER, 13: [116, 0], 15: TOP, 16: UNDER, 17: TOP, 18: UNDER };
+    const PLACE = { 0: [88, -14], 1: [88, 100], 2: TOP, 3: UNDER, 10: TOP, 11: UNDER, 13: [116, 0], 16: TOP, 17: UNDER, 18: TOP, 19: UNDER };
     document.querySelectorAll('.caption').forEach((el, i) => {
       const [size, down] = PLACE[i] ?? [84, 0];
       el.style.fontSize = `${Math.round(size * TEXT)}px`; el.style.marginTop = '0'; el.style.top = `${look.captionTop + down * TEXT}px`;

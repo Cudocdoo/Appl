@@ -51,10 +51,10 @@ function makeSounds({ story: s, toFrame, beats }) {
   s.extra.forEach((b, i) => { thud(b, ['D3', 'F#3', 'A3'][i], 0.9, 0.3); add(b, 'pop', { pitch: ['A4', 'D5', 'F#5'][i], gain: 1, pan: 0.35, onGrid: true }); });
   s.print.forEach((b) => add(b, 'printer', { gain: 2.2, pan: 0.05, onGrid: true })); add(s.clear, 'swish', { gain: 1, seconds: 0.3, pan: 0.3 });
   drops(s.sign); s.look.forEach((b, i) => add(b, 'swish', { gain: 0.65, seconds: 0.14, pan: i % 2 ? 0.7 : -0.7, onGrid: true }));
-  s.grab.forEach((b, i) => { thud(b, ['D3', 'E3', 'F#3', 'A3', 'B3'][i], 1, -0.2 + 0.1 * i); add(b, 'pop', { pitch: ['A4', 'B4', 'D5', 'E5', 'F#5'][i], gain: 1, pan: 0.2, onGrid: true }); });
+  // 빈 카트가 덜컹: 찾는 것이 없을 때마다 속이 빈 소리가 난다
+  s.empty.forEach((b, i) => { add(b, 'chop', { gain: 1.4, pan: -0.2, onGrid: true }); add(b, 'book', { pitch: ['A3', 'E3'][i], gain: 1.2, pan: -0.2, onGrid: true }); [0.25, 0.5].forEach((d, k) => add(b + d, 'click', { gain: 1 - 0.35 * k, pan: 0.3, onGrid: true })); });
   add(s.miss, 'glass', { pitch: 'D6', gain: 1.2, pan: 0.45 }); drops(s.signBack);
   add(s.unhook, 'click', { gain: 1.4, pan: -0.3, onGrid: true }); add(s.fall, 'book', { pitch: 'D3', gain: 1.5, onGrid: true }); thud(s.fall, 'A2', 1);
-  s.more.forEach((b, i) => { thud(b, ['A3', 'B3'][i], 1, 0.1); add(b, 'pop', { pitch: ['F#5', 'A5'][i], gain: 1, onGrid: true }); });
   // 44~46박: 점점 촘촘해지는 북소리가 오르다 뚝 끊긴다
   for (let i = 0; i < 8; i++) { const b = 44 + i / 4; add(b, 'tom', { gain: 0.45 + 0.11 * i, pitch: ['D3', 'D3', 'E3', 'E3', 'F#3', 'F#3', 'A3', 'B3'][i], pan: i % 2 ? 0.25 : -0.25, onGrid: true }); if (i % 2 === 0) { add(b, 'kick', { gain: 0.8, onGrid: true }); add(b, 'stab', { pitches: A, seconds: 0.1, bright: 0.6 + 0.09 * i, gain: 1.2 }); } }
   add(s.hush, 'swell', { pitches: ['A3', 'C#4', 'E4'], seconds: 1, gain: 0.8 });
@@ -67,7 +67,7 @@ function makeSounds({ story: s, toFrame, beats }) {
   add(s.toss, 'swish', { gain: 0.8, seconds: 0.3, pan: 0.2 });
 
   // 박수와 하이햇이 휴대폰에서도 북에 묻히지 않게
-  const LOUD = { tom: 0.92, bass: 0.9, snap: 1.35, snare: 1.25, hat: 1.5, rim: 2, wheel: 1.6, coin: 1.3, stab: 1.6 };
+  const LOUD = { tom: 0.92, bass: 0.9, snap: 1.35, snare: 1.25, hat: 1.35, rim: 2, wheel: 1.6, coin: 1.3, stab: 1.6 };
   for (const c of sounds) c.gain *= LOUD[c.kind] ?? 1;
 
   // 한 박에 열 개를 넘으면 가장 여린 잔소리부터 뺀다
