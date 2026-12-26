@@ -84,7 +84,7 @@ export async function createScene({ scene, camera, tl }) {
   function createSlips(count, map, backColor = '#ffffff') {
     const side = matte('#c4ccd6'), mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(SW, SH, 0.006), [side, side, side, side, matte('#ffffff', { map }), matte(backColor)], count);
     mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; scene.add(mesh);
-    return { count, place(i, { x = 0, y = -5, z = 0, rx = 0, ry = 0, rz = 0, k = 0 } = {}) { o.position.set(x, y, z); o.rotation.set(rx, ry, rz, 'YXZ'); o.scale.setScalar(tiny(k)); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); mesh.instanceMatrix.needsUpdate = true; } };
+    return { count, mesh, place(i, { x = 0, y = -5, z = 0, rx = 0, ry = 0, rz = 0, k = 0 } = {}) { o.position.set(x, y, z); o.rotation.set(rx, ry, rz, 'YXZ'); o.scale.setScalar(tiny(k)); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); mesh.instanceMatrix.needsUpdate = true; if (k > 0.001) mesh.visible = true; } };
   }
   const plainMap = smallMap(null, '#ffffff'), handMap = smallMap(INK, '#eaf1ff');
   const slips = createSlips(720, plainMap), wall = createSlips(50, plainMap, '#dfe5ec'), hand = createSlips(50, handMap, '#dfe5ec');
@@ -93,6 +93,7 @@ export async function createScene({ scene, camera, tl }) {
   const pileOf = (count, wide, high) => Array.from({ length: count }, (_, i) => { const level = i / count, r = wide * (1 - level * 0.82) * Math.sqrt(random(i, 1)), a = 6.283 * random(i, 2); return { x: r * Math.cos(a), z: r * Math.sin(a) * 0.6, y: 0.012 + high * level * (1 - 0.55 * (r / wide)), turn: 6.283 * random(i, 4), tx: 0.5 * (random(i, 5) - 0.5), tz: 0.5 * (random(i, 6) - 0.5) }; });
   const pile4 = pileOf(506, 1.12, 0.62), pile1 = pileOf(720, 1.28, 0.76), many = pileOf(520, 0.86, 0.66), heap = pileOf(230, 0.5, 0.3);
   function rain(f, pile, [from, to], { x = 0, z = -0.35, out = 0 } = {}) {
+    slips.mesh.visible = false; if (!pile) return;                              // 화면에 없는 물체는 그리지 않아야 빨리 찍힌다
     for (let i = 0; i < slips.count; i++) {
       const p = pile?.[i]; if (!p) { slips.place(i); continue; }
       const at = mix(from, to, (i / pile.length) ** 0.8), t = clamp((at - f) / 13);
@@ -105,7 +106,7 @@ export async function createScene({ scene, camera, tl }) {
   function createTower() {
     const make = (g, m) => { const mesh = new THREE.InstancedMesh(g, m, M); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; scene.add(mesh); return mesh; };
     const notes = make(box(0.46, UNIT - 0.005, 0.24, 0.005), coral), bands = make(box(0.075, UNIT - 0.003, 0.246, 0.003), matte('#fbe9e2'));
-    return (spot) => { for (let i = 0; i < M; i++) { const p = spot?.(i) ?? { k: 0 }; o.position.set(p.x ?? 0, p.y ?? -5, p.z ?? 0); o.rotation.set(0, 0, p.a ?? 0); o.scale.setScalar(tiny(p.k ?? 1)); o.updateMatrix(); notes.setMatrixAt(i, o.matrix); bands.setMatrixAt(i, o.matrix); } notes.instanceMatrix.needsUpdate = bands.instanceMatrix.needsUpdate = true; };
+    return (spot) => { notes.visible = bands.visible = Boolean(spot); if (!spot) return; for (let i = 0; i < M; i++) { const p = spot?.(i) ?? { k: 0 }; o.position.set(p.x ?? 0, p.y ?? -5, p.z ?? 0); o.rotation.set(0, 0, p.a ?? 0); o.scale.setScalar(tiny(p.k ?? 1)); o.updateMatrix(); notes.setMatrixAt(i, o.matrix); bands.setMatrixAt(i, o.matrix); } notes.instanceMatrix.needsUpdate = bands.instanceMatrix.needsUpdate = true; };
   }
   const towerL = createTower(), towerR = createTower(), note = put(scene, box(0.46, THIN, 0.24, 0.003), coral);
   const stack = (i, x, y, z, q = 0) => ({ x: x + 0.01 * (random(i, 3) - 0.5) * (1 + 3 * q), y: y + (i + 0.5) * UNIT * (1 - q), z });
@@ -196,12 +197,14 @@ export async function createScene({ scene, camera, tl }) {
   const CROWD = 24, crowdBalls = new THREE.InstancedMesh(sphere, shell, CROWD), crowdFaces = new THREE.InstancedMesh(patchGeo, asking, CROWD);
   [crowdBalls, crowdFaces].forEach((m) => { m.castShadow = m === crowdBalls; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); });
   function placeCrowd(f) {
+    crowdBalls.visible = crowdFaces.visible = between(f, s.crowd[0], s.s10); if (!crowdBalls.visible) return;
     for (let i = 0; i < CROWD; i++) { const r = Math.floor(i / 6) + 1, at = mix(s.crowd[0], s.crowd[1], (r - 1) / 3) + (i % 6), on = f > at - 9 && between(f, s.crowd[0], s.s10); o.position.set(row(i % 6), R + r * 2.02 * R + drop(f, at, 2.2), 0.1); o.rotation.set(-0.12, 0, 0); o.scale.setScalar(tiny(on ? 1 - rise(f, s.s10, 8) : 0)); if (!on) o.position.y = -5; o.updateMatrix(); crowdBalls.setMatrixAt(i, o.matrix); crowdFaces.setMatrixAt(i, o.matrix); }
     crowdBalls.instanceMatrix.needsUpdate = crowdFaces.instanceMatrix.needsUpdate = true;
   }
 
   function placeWall(f) {
     for (let i = 0; i < 50; i++) { wall.place(i); hand.place(i); }
+    wall.mesh.visible = hand.mesh.visible = false;
     const grid = (i) => ({ x: ((i % 10) - 4.5) * 0.262, y: 0.16 + Math.floor(i / 10) * 0.335 });
     if (between(f, s.two[0], s.rich + 11 * BEAT)) for (const i of [0, 1]) wall.place(i, { x: (i - 0.5) * 1.3, y: 0.24 + drop(f, s.two[i], 2.4), z: 0.35, rx: -0.08, k: (f > s.two[i] - 9 ? 1.6 : 0) * (1 - rise(f, s.wall[0] - 6, 8)) });
     if (between(f, s.wall[0], s.s2)) for (let i = 0; i < 50; i++) {              // 50장, 그리고 저마다의 몫

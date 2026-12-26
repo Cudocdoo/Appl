@@ -28,6 +28,9 @@ def main():
     if tl.get("story", {}).get("mixer") == "studio":  # 악기마다 자리와 울림을 따로 주는 새 믹싱
         import studio
         audio = studio.render(tl)
+        if tl["story"].get("voice"):  # 내레이션이 있는 영상만
+            import voice
+            audio = voice.mix(audio, tl)
         wavfile.write(OUT / "audio.wav", tl["sampleRate"], np.round(audio * 32767).astype(np.int16))
         print(f"out/{VIDEO}/audio.wav  ({len(audio) / tl['sampleRate']:.2f}초)")
         return
