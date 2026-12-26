@@ -440,6 +440,15 @@ def printer(rng, v, seconds=0.1, **_):
     return edges(0.4 * x * np.exp(-t * 9), 0.0005, 0.012)
 
 
+# ── 추첨 공: lotto의 물체 소리 ──
+def ball(rng, v, pitch="A4", **_):
+    """속이 빈 단단한 공이 부딪히는 '딱'. 짧은 통소리 위에 껍질이 맞는 소리가 얹힌다."""
+    t = T(0.12); hz = hz_of(pitch) * rng.uniform(0.995, 1.005)
+    body = np.sin(2 * np.pi * hz * t) * np.exp(-t * 42) + 0.55 * np.sin(2 * np.pi * hz * 2.32 * t) * np.exp(-t * 70)
+    skin = filt(noise(rng, t), "bandpass", [2200, 8000]) * np.exp(-t * 420)
+    return edges(0.6 * body + 0.4 * v * skin, 0.0002)
+
+
 # 악기: (만드는 함수, 통로, 기본 크기, 방 울림, 큰 울림, 메아리)
 KIT = {
     "kick": (kick, "drums", 0.78, 0, 0, 0), "loaf": (loaf, "drums", 0.75, 0.10, 0, 0), "snap": (snap, "drums", 1.3, 0.16, 0.03, 0),
@@ -458,7 +467,7 @@ KIT = {
     "satchel": (satchel, "drums", 0.85, 0.12, 0, 0), "clock": (clock, "drums", 0.75, 0.14, 0.03, 0),
     "wheel": (wheel, "drums", 0.8, 0.06, 0, 0), "printer": (printer, "drums", 0.8, 0.10, 0.02, 0),
     "snare": (snare, "drums", 0.8, 0.14, 0.03, 0), "rim": (rim, "drums", 0.6, 0.12, 0.02, 0.05), "tom": (tom, "drums", 0.75, 0.14, 0.04, 0),
-    "stab": (stab, "music", 0.6, 0.06, 0.12, 0.10),
+    "stab": (stab, "music", 0.6, 0.06, 0.12, 0.10), "ball": (ball, "drums", 0.8, 0.14, 0.03, 0),
 }
 
 
