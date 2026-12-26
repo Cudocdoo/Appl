@@ -114,7 +114,7 @@ export async function createScene({ scene, camera, tl }) {
     setA.forEach((b, i) => {
       if (f < s.equal - 12) {
         const p = row(i), at = s.a[i], up = stepUp(f), out = 1 - gone(f, s.rainB[0] + 2, 9);
-        const shrug = idle && f < s.steps ? hop(f, Math.ceil(f / BEAT + 1e-6) * BEAT, BEAT, 0.1 * ((Math.floor(f / BEAT) + i) % 2)) : idle ? bob(f, 0.03) : 0;
+        const shrug = idle && f < s.steps ? hop(f, Math.ceil(f / BEAT + 1e-6) * BEAT, BEAT, 0.1 * ((Math.floor(f / BEAT) + i) % 2)) : idle && f >= s.steps + BEAT && f < s.hush ? hop(f, Math.ceil(f / BEAT + 1e-6) * BEAT, BEAT, (0.1 + 0.05 * (Math.floor(f / BEAT) - s.steps / BEAT)) * ((Math.floor(f / BEAT) + i) % 2)) : idle ? bob(f, 0.03) : 0;
         ball(b, { x: p.x, y: drop(f, at, 3.2) + LOW * up * (f > s.steps - 9 ? 1 : 0) + shrug + (f > at && f < s.a[5] ? bob(f, 0.03) : 0), z: mix(0.85, 0.35, up), k: (f > at - 9 ? 1 : 0) * (1 - out), q: spring(f - at, 0.24) + spring(f - s.steps, 0.14) });
       } else pair(f, b, i, -1);
     });
@@ -151,7 +151,7 @@ export async function createScene({ scene, camera, tl }) {
       const u = s.split.map((at) => rise(f, at, 9)), k = gone(f, s.wall[0], 8);
       thinL = { z: 0.85, thin: SHEET_B, k: gone(f, s.pot, 7) };
       left = (i) => { const h = i >= M / 2 ? 1 : 0, j = i % (M / 2), e = j >= M / 4 ? 1 : 0; return { x: (h - 0.5) * 1.42 * u[0] + (e - 0.5) * 0.71 * u[1] + jitter(i), y: (i + 0.5 - h * (M / 2) * u[0] - e * (M / 4) * u[1]) * UNIT * (1 - hit(s.pot)) + land(s.pot) + 0.25 * Math.sin(Math.PI * u[0]) * h + 0.2 * Math.sin(Math.PI * u[1]) * e + (u[1] >= 1 ? hop(f, (Math.floor(f / BEAT) + 1) * BEAT, BEAT, 0.06) : 0), k }; };
-    } else if (f < s.rainA[0] + 2) { const k = gone(f, s.rainA[0], 8); left = (i) => ({ ...stackAt(i, 0, land(s.share) + bob(f, 0.0), -0.1, hit(s.share) + spring((f % BEAT), 0.02)), k: (f > s.share - 9 ? 1 : 0) * k }); }
+    } else if (f < s.rainA[0] + 2) { const k = gone(f, s.rainA[0], 8); left = (i) => ({ ...stackAt(i, 0, land(s.share) + bob(f, 0.0), -0.1, hit(s.share) + (f > s.share + BEAT ? spring(f % BEAT, 0.05) : 0)), k: (f > s.share - 9 ? 1 : 0) * k }); }
     else if (f > s.potA - 9 && f < s.steps) { left = (i) => sliced(f, i, s.cutA, stackAt(i, 0, land(s.potA), -0.1, hit(s.potA))); if (f > s.potA) thinL = { z: -0.1 + 1.5 * rise(f, s.cutA[1] + 6, 10), y: hop(f, s.cutA[1] + 6, 10, 0.75), thin: SHEET_A, k: gone(f, s.steps - 2, 8) }; }
     else if (f > s.potB - 9 && f < s.equal) { left = (i) => sliced(f, i, s.cutB, stackAt(i, 0, land(s.potB), -0.1, hit(s.potB))); if (f > s.potB) thinL = { z: -0.1 + 1.6 * rise(f, s.cutB[1] + 6, 10), y: hop(f, s.cutB[1] + 6, 10, 0.75), thin: SHEET_B, k: gone(f, s.equal - 2, 8) }; }
     else if (f > s.towers - 9 && f < s.home) {
@@ -167,7 +167,7 @@ export async function createScene({ scene, camera, tl }) {
       const c = i % 10, r = Math.floor(i / 10), at = s.wall[r], me = i === 5, X = (c - 4.5) * 0.265, Y = 0.18 + r * 0.38;
       if (f < s.wall[0] - 10 || f > s.rainA[0]) { wall.place(i, {}); continue; }
       const wave = f > s.wall[4] ? hop(f, (Math.floor(f / BEAT) + 1) * BEAT, BEAT, 0.05 * ((c + Math.floor(f / BEAT)) % 2)) : 0;
-      if (me) wall.place(i, { x: mix(X, 0, back), y: mix(Y, 0.2, back) + drop(f, at, 2.6) + (back < 1 ? wave : bob(f, 0.05)), z: mix(0.1, 0.55, back), rx: -0.08, k: (f > at - 9 ? 1 : 0) * mix(1, 1.15, back) * (1 - out) });
+      if (me) wall.place(i, { x: mix(X, 0, back), y: mix(Y, 0.2, back) + drop(f, at, 2.6) + (back < 1 ? wave : hop(f, (Math.floor(f / BEAT) + 1) * BEAT, BEAT, 0.3)), z: mix(0.1, 0.55, back), rx: -0.08, k: (f > at - 9 ? 1 : 0) * mix(1, 1.15, back) * (1 - out) });
       else wall.place(i, { x: X * (1 + 0.5 * back), y: Y + drop(f, at + (c % 5) * 0.4, 2.6) + wave, z: 0.1, rx: -0.08, k: (f > at - 9 ? 1 : 0) * (1 - back) });
     }
     if (f > s.towers - 9 && f < s.home) { const k = gone(f, s.home - 2, 8); wall.place(0, { x: -0.75, y: 0.2 + drop(f, s.towers + 8, 2.4) + (f > s.towers + 8 ? bob(f, 0.05) : 0), z: 0.45, rx: -0.08, k: 1.15 * k }); }
