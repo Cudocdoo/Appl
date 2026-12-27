@@ -1,6 +1,6 @@
 // "비행기 의자, 젖혀도 될까요?": 설문을 그대로 보여준다. 질문은 자막이, 대답은 그 사람의 말풍선이 한다.
 //   앞사람: 41달러를 받으면 안 젖힌다. 뒷사람: 39달러를 받으면 젖혀도 된다. 자리는 하나인데 둘 다 40달러쯤을 받겠다고 한다.
-//   36박: 거꾸로 내가 내야 한다면 앞사람은 12달러, 뒷사람은 18달러. 절반도 안 남는다. 그 전에는 낮은 탑이 보이지 않는다.
+//   거꾸로 물으면 앞사람은 12달러(40박), 뒷사람은 18달러(48박)만 내겠다고 한다. 절반도 안 남는다. 받을 때와 똑같은 비중으로 묻고 답한다(사용자가 정함). 그 전에는 낮은 탑이 보이지 않는다.
 // 산호색은 무릎 앞 틈(블록)과 돈에만 쓴다. 블록은 끝까지 같은 크기다. 흐린 기둥은 받겠다던 값이다.
 import * as THREE from 'three';
 import { clamp, smooth, mix, plastic, matte, put, box, random } from '/videos/slimit-patch/scene.js';
@@ -67,8 +67,9 @@ export async function createScene({ scene, camera, renderer, tl }) {
     const w = f > N / 2 ? f - N : f;
     let a = 0.15 * rise(w, 0, 5) + 0.14 * rise(w, 2 * BEAT, 4) - 0.29 * rise(w, s.leave, 5); if (w > s.leave + 1 || w < -8) a = 0;
     a += 0.12 * rise(f, s.nudge, 4) * gone(f, s.say2 - 4, 8);                   // "젖혀도 괜찮아요?": 덜컥 기울어 본다
+    a += 0.12 * rise(f, s.nudge2, 4) * gone(f, s.drop + 4, 6);
     a += 0.2 * smooth((f - s.tilt) / 26) * gone(f, s.stop, 4);
-    const kick = jelly(w, 0.03) + jelly(w - 2 * BEAT, 0.04) + jelly(w - s.leave, -0.04) + jelly(f - s.nudge, 0.03) + jelly(f - s.stop, -0.05);
+    const kick = jelly(w, 0.03) + jelly(w - 2 * BEAT, 0.04) + jelly(w - s.leave, -0.04) + jelly(f - s.nudge, 0.03) + jelly(f - s.nudge2, 0.03) + jelly(f - s.stop, -0.05);
     return a + kick;
   }
   // 의자 둘이 있는 자리. 질문을 받은 의자가 한 번 움찔한다
@@ -82,7 +83,7 @@ export async function createScene({ scene, camera, renderer, tl }) {
   }
   function placeSeats(f) {
     const p = pairAt(f), a = lean(f); pair.visible = p.k > 0; pair.position.set(p.x, 0, p.z); pair.scale.setScalar(tiny(p.k));
-    squash(front.g, jelly(f - s.ask1, 0.12) + jelly(f - s.say1, -0.06)); squash(mine.g, jelly(f - s.ask2, 0.12) + jelly(f - s.say2, -0.06));
+    squash(front.g, jelly(f - s.ask1, 0.12) + jelly(f - s.say1, -0.06) + jelly(f - s.ask3, 0.12) + jelly(f - s.drop, -0.06)); squash(mine.g, jelly(f - s.ask2, 0.12) + jelly(f - s.say2, -0.06) + jelly(f - s.ask4, 0.12) + jelly(f - s.pay2, -0.06));
     front.back.rotation.z = -a; mine.back.rotation.z = -0.02;
     const w = f > N / 2 ? f - N : f, shove = Math.sin(Math.max(a, 0)) * 0.26; tray.position.x = FRONT + 0.29 + shove;
     cup.position.set(FRONT + 0.4 + shove + 0.2 * Math.max(a, 0), 0.695, 0.06); cup.rotation.z = jelly(w - 1, -0.22) + jelly(w - 2 * BEAT - 1, -0.3);
@@ -144,19 +145,19 @@ export async function createScene({ scene, camera, renderer, tl }) {
   const coins = createCoins(scene, 110), o = new THREE.Object3D(), H = THICK * FLAT; let used = 0;
   const flat = (x, y, z, { a = 0, turn = 0, k = 1 } = {}) => { o.position.set(x, y, z); o.rotation.set(0, turn, a); o.scale.set(tiny(WIDE * k), tiny(FLAT * k), tiny(WIDE * k)); o.updateMatrix(); coins.mesh.setMatrixAt(used++, o.matrix); };
   const SIDE = 1.22, LANE = 0.42, POUR = 40;                                      // 대답과 함께 2.5박 동안 쏟아져 쌓인다
-  const says = [s.say1, s.say2], landAt = (i, n) => says[i] + (n * POUR) / ASK[i];
-  const towerAt = (f, i) => ({ x: i ? SIDE : -SIDE, z: LANE + FAR_AWAY * exit(f, LEFT - 1) + 0.6 * arc((f - s.both + 6) / 18) });
+  const says = [s.say1, s.say2], pays = [s.drop, s.pay2], landAt = (i, n) => says[i] + (n * POUR) / ASK[i];
+  const towerAt = (f, i) => ({ x: i ? SIDE : -SIDE, z: LANE + FAR_AWAY * exit(f, LEFT - 1) + 0.6 * arc((f - s.both + 6) / 18) + 0.6 * arc((f - s.sum + 6) / 18) });
   // 받겠다던 값만큼의 흐린 기둥
   const ghosts = ASK.map((n) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.23 * WIDE, 0.23 * WIDE, n * H, 56), new THREE.MeshBasicMaterial({ color: '#f0654a', transparent: true, opacity: 0.16, depthWrite: false, toneMapped: false })); scene.add(m); return m; });
   function placeCoins(f) {
     used = 0;
     for (const i of [0, 1]) {
-      const p = towerAt(f, i), live = f > says[i] - 9 && f < LEFT; ghosts[i].visible = live && f >= s.drop - 0.5; ghosts[i].position.set(p.x, (ASK[i] * H) / 2, p.z); if (!live) continue;
-      const q = 1 - jelly(f - says[i] - POUR - 1, 0.05) - jelly(f - s.drop, 0.1);
+      const p = towerAt(f, i), live = f > says[i] - 9 && f < LEFT; ghosts[i].visible = live && f >= pays[i] - 0.5; ghosts[i].position.set(p.x, (ASK[i] * H) / 2, p.z); if (!live) continue;
+      const q = 1 - jelly(f - says[i] - POUR - 1, 0.05) - jelly(f - pays[i], 0.1);
       for (let n = 0; n < ASK[i]; n++) {
         const y = H * (n + 0.5), wait = clamp((landAt(i, n) - f) / 9); if (wait >= 1) continue;
-        if (n < PAY[i] || f < s.drop - 0.5) { flat(p.x, y * q + 2.2 * wait ** 1.6, p.z, { k: smooth((1 - wait) * 5) }); continue; }
-        const u = (f - s.drop + 0.5) / 20, side = i ? 1 : -1; if (u >= 1) continue;                  // 내라고 하자 우르르 달아난다
+        if (n < PAY[i] || f < pays[i] - 0.5) { flat(p.x, y * q + 2.2 * wait ** 1.6, p.z, { k: smooth((1 - wait) * 5) }); continue; }
+        const u = (f - pays[i] + 0.5) / 20, side = i ? 1 : -1; if (u >= 1) continue;                  // 내라고 하자 우르르 달아난다
         flat(p.x + side * (0.4 + 1.5 * random(n, i + 2)) * u + (random(n, 7) - 0.5) * u, y + (0.6 + 1.6 * random(n, 4)) * u, p.z + 9 * u ** 1.7, { a: (random(n, 5) - 0.5) * 9 * u, turn: 5 * u, k: 1 - smooth((u - 0.8) / 0.2) });
       }
     }
@@ -178,7 +179,7 @@ export async function createScene({ scene, camera, renderer, tl }) {
 
   // ── 화면 글자 ── 앞사람의 말풍선, 앞뒤 이름표, 탑의 값
   const tag = (css) => { const el = document.createElement('div'); el.style.cssText = `position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font:600 34px/1.2 "Pretendard";letter-spacing:-.02em;color:#6e6e73;opacity:0;${css}`; document.body.append(el); return el; };
-  const bubbles = [[400, 178, '41달러요.'], [725, 62, '39달러요.']].map(([x, foot, text]) => {
+  const bubbles = [[400, 178, '41달러요.'], [725, 62, '39달러요.'], [400, 178, '12달러요.'], [725, 62, '18달러요.']].map(([x, foot, text]) => {
     const el = tag(`width:300px;height:112px;border-radius:40px;background:#eef1f5;left:${x}px;top:655px;font-size:62px;line-height:112px;text-align:center;letter-spacing:-.025em;color:#1d1d1f`), tail = document.createElement('div');
     tail.style.cssText = `position:absolute;left:${foot}px;top:94px;width:34px;height:34px;background:#eef1f5;transform:rotate(45deg) skew(12deg,12deg);border-radius:6px;z-index:-1`; el.textContent = text; el.append(tail); return el;
   });
@@ -192,18 +193,18 @@ export async function createScene({ scene, camera, renderer, tl }) {
   function overlay(frame) {
     const f = ((frame % N) + N) % N; update(f);                                  // 이름표가 이번 프레임의 카메라를 따르게 한다
     const during = (a, b, long = 6) => smooth((f - a + long / 2) / long) * (1 - smooth((f - b + long) / long));
-    bubbles.forEach((el, i) => { el.style.opacity = during(says[i], s.flip); });
-    const p = pairAt(f), who = Math.max(during(s.names, LEFT - 6), during(s.seats + 6, s.home - 8)), dim = (i) => 1 - 0.7 * (i ? during(s.ask1, s.ask2) : during(s.ask2, s.both));   // 지금 묻는 사람의 이름만 진하다
+    bubbles.forEach((el, i) => { el.style.opacity = i < 2 ? during(says[i], s.ask3) : during(pays[i - 2], s.slab - 16); });
+    const p = pairAt(f), who = Math.max(during(s.names, LEFT - 6), during(s.seats + 6, s.home - 8)), dim = (i) => 1 - 0.7 * (i ? Math.max(during(s.ask1, s.ask2), during(s.ask3, s.ask4)) : Math.max(during(s.ask2, s.both), during(s.ask4, s.sum)));   // 지금 묻는 사람의 이름만 진하다
     pin(names[0], p.x + (FRONT - 0.2) * p.k, -0.2, 0.45, who * dim(0)); pin(names[1], p.x + (MINE - 0.2) * p.k, -0.2, 0.3, who * dim(1));
     for (const i of [0, 1]) {
-      const t = towerAt(f, i), after = f >= s.drop, side = i ? 1 : -1;
+      const t = towerAt(f, i), after = f >= pays[i], side = i ? 1 : -1;
       asked[i].textContent = after ? `받을 땐 ${ASK[i]}` : `${ASK[i]}달러`; paid[i].textContent = `낼 땐 ${PAY[i]}`;
-      pin(asked[i], t.x + (after ? side * 0.08 : 0), H * ASK[i] + 0.18, t.z, after ? 0.55 * during(s.drop + 14, LEFT - 6) : during(says[i] + POUR + 2, LEFT)); pin(paid[i], t.x + side * 0.62, H * PAY[i], t.z, during(s.drop + 14, LEFT - 6));
+      pin(asked[i], t.x + (after ? side * 0.08 : 0), H * ASK[i] + 0.18, t.z, after ? 0.55 * during(pays[i] + 14, LEFT - 6) : during(says[i] + POUR + 2, LEFT)); pin(paid[i], t.x + side * 0.62, H * PAY[i], t.z, during(pays[i] + 14, LEFT - 6));
     }
     pin(sold, PAID_X, H * HIGH + 0.2, 0, during(s.paid + 4, s.again - 22));
     if (ready) return; ready = true;
     const TOP = [84, -14], UNDER = [84, 96];                                    // [글자 크기, 내려오는 만큼]
-    const PLACE = { 0: [94, 0], 1: TOP, 2: UNDER, 3: TOP, 4: UNDER, 5: TOP, 6: UNDER, 9: [120, 0], 12: TOP, 13: UNDER, 14: TOP, 15: UNDER, 16: TOP, 17: UNDER, 18: TOP, 19: UNDER };
+    const PLACE = { 0: [94, 0], 1: TOP, 2: UNDER, 3: TOP, 4: UNDER, 5: TOP, 6: UNDER, 8: TOP, 9: UNDER, 10: TOP, 11: UNDER, 12: [104, -20], 13: UNDER, 15: TOP, 16: UNDER, 17: TOP, 18: UNDER, 19: TOP, 20: UNDER, 21: TOP, 22: UNDER };
     document.querySelectorAll('.caption').forEach((el, i) => {
       const [size, down] = PLACE[i] ?? [84, 0];
       el.style.fontSize = `${Math.round(size * TEXT)}px`; el.style.marginTop = '0'; el.style.top = `${look.captionTop + down * TEXT}px`;
