@@ -161,7 +161,7 @@ export async function createScene({ scene, camera, renderer, tl }) {
       } else { const up = f < s.drop + 14 ? 1 - (1 - clamp((f - s.drop + 1) / 11)) ** 2 : 1, high = Math.round(HIGH * 100 * up) / 100, stretch = 1 + jelly(f - s.drop - 9, 0.05); for (let n = 0; n < HIGH; n++) { const y = H * (n + 0.5) - H * (HIGH - high); if (y > 0) flat(t[1].x, y * stretch, t[1].z); } }
     }
     if (f > s.paid - 12 && f < s.again) {                                        // 나무늘보가 받은 39달러. 의자가 있던 자리에 통째로 툭
-      const fall = 1 - clamp((f - s.paid + 11) / 11) ** 2, q = 1 - jelly(f - s.paid, 0.08), z = FAR_AWAY * exit(f, s.again - 5, 11);
+      const fall = 1 - clamp((f - s.paid + 11) / 11) ** 2, q = 1 - jelly(f - s.paid, 0.08), z = FAR_AWAY * exit(f, s.again - 13, 11);
       for (let n = 0; n < HIGH; n++) flat(HOME_X + 0.05 * Math.sin(n * 0.32) * jelly(f - s.paid, 1), H * (n + 0.5) * q + 5 * fall, z);
     }
     for (let i = used; i < 110; i++) coins.place(i, { x: 0, y: -5, k: 0 });
@@ -194,7 +194,7 @@ export async function createScene({ scene, camera, renderer, tl }) {
     const p = pairAt(f), who = Math.max(during(s.names, s.compare - 4), during(s.seats + 6, s.home - 8)), t = towers(f), c = glide((f - s.compare + 7) / 15);
     pin(names[0], p.x + (FRONT - 0.2) * p.k, -0.2, 0.45, who); pin(names[1], p.x + (MINE - 0.2) * p.k, -0.2, 0.3, who);
     const n = lowCount(f), m = highCount(f); prices[0].textContent = `${n}달러`; prices[1].textContent = `${m}달러`; prices[2].textContent = `${HIGH}달러`;
-    pin(prices[0], t[0].x - 0.12 * (1 - c), H * n + 0.2, t[0].z, during(landAt(0) + 2, s.slab - 8)); pin(prices[1], t[1].x, H * m + 0.2, t[1].z, during(s.drop + 2, s.slab - 8)); pin(prices[2], HOME_X, H * HIGH + 0.2, 0, during(s.paid + 4, s.again - 12));
+    pin(prices[0], t[0].x - 0.12 * (1 - c), H * n + 0.2, t[0].z, during(landAt(0) + 2, s.slab - 8)); pin(prices[1], t[1].x, H * m + 0.2, t[1].z, during(s.drop + 2, s.slab - 8)); pin(prices[2], HOME_X, H * HIGH + 0.2, 0, during(s.paid + 4, s.again - 22));
     pin(kinds[0], t[0].x, -0.2, t[0].z, c * during(s.compare + 2, s.slab - 8)); pin(kinds[1], t[1].x, -0.2, t[1].z, during(s.taller, s.slab - 8));
     if (ready) return; ready = true;
     const TOP = [84, -14], UNDER = [84, 96], UP = [84, 0, 360, 602], DOWN = [84, 0, 360, 682];   // [글자 크기, 내려오는 만큼, 가로 자리, 세로 자리]
