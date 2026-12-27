@@ -69,7 +69,7 @@ export async function createScene({ scene, camera, renderer, tl }) {
   const pair = [createBottle(), createBottle()], rowA = [0, 1, 2].map(createBottle), rowB = [0, 1, 2].map(createBottle), stock = Array.from({ length: 18 }, createBottle);
 
   // ── 숫자 ── 처음에는 두 숫자의 크기가 똑같다
-  const ink = [new THREE.MeshBasicMaterial({ color: '#7c8590', toneMapped: false }), plastic('#d3d8dd', { roughness: 0.6, clearcoat: 0.1 })];   // 앞면은 자막보다 옅은 회색, 옆면은 더 밝게. 둘이 비슷하면 글자가 겹쳐 보인다(사용자가 짚음)   // 앞면은 자막처럼 진하게, 옆면은 밝게. 둘이 비슷하면 글자가 겹쳐 보인다(사용자가 짚음)   // 앞면은 자막처럼 진하게, 옆면은 밝게. 둘이 비슷하면 글자가 겹쳐 보인다(사용자가 짚음)   // 앞면은 자막처럼 진하게, 옆면은 밝게. 둘이 비슷하면 글자가 겹쳐 보인다(사용자가 짚음)   // 앞면은 자막처럼 진하게, 옆면은 밝게. 둘이 비슷하면 글자가 겹쳐 보인다(사용자가 짚음)   // 앞면은 자막처럼 진하게, 옆면은 밝게. 둘이 비슷하면 글자가 겹쳐 보인다(사용자가 짚음)
+  const ink = [new THREE.MeshBasicMaterial({ color: '#7c8590', toneMapped: false }), plastic('#d3d8dd', { roughness: 0.6, clearcoat: 0.1 })];   // 앞면은 자막보다 옅은 회색, 옆면은 더 밝게. 둘이 비슷하면 글자가 겹쳐 보인다(사용자가 짚음)
   const digits = ['50%', '35%'].map((t) => { const g = new THREE.Group(); scene.add(g); put(g, numberShape(font, t, 0.36, 0.1), ink); return g; });
   function setDigit(i, x, y, z, { k = 1, q = 0, turn = 0 } = {}) { const g = digits[i]; g.visible = k > 0.01; g.position.set(x, y, z); g.rotation.y = turn; squash(g, q, k); }
 
