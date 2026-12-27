@@ -64,8 +64,7 @@ export async function createScene({ scene, camera, renderer, tl }) {
     put(pump, GEO.stem, cream, 0, 0.84, 0); put(pump, GEO.head, cream, 0, 0.92, 0); put(pump, GEO.spout, cream, -0.12, 0.918, 0);
     const mark = put(g, GEO.drop, skin, 0, 0.345, 0.19); mark.rotation.x = Math.PI / 2; mark.castShadow = false;
     for (const y of [0.265, 0.24]) put(g, GEO.line, skin, 0, y, 0.189).castShadow = false;
-    // press: 펌프가 눌린 정도
-    return { g, set(x, y, z, { k = 1, q = 0, press = 0, a = 0 } = {}) { g.visible = k > 0.01; g.position.set(x, y, z); g.rotation.z = a; squash(g, q, k); pump.position.y = -0.09 * press; }, hide() { g.visible = false; } };
+    return { g, set(x, y, z, { k = 1, q = 0, a = 0 } = {}) { g.visible = k > 0.01; g.position.set(x, y, z); g.rotation.z = a; squash(g, q, k); }, hide() { g.visible = false; } };
   }
   const pair = [createBottle(), createBottle()], rowA = [0, 1, 2].map(createBottle), rowB = [0, 1, 2].map(createBottle), stock = Array.from({ length: 18 }, createBottle);
 
@@ -76,17 +75,18 @@ export async function createScene({ scene, camera, renderer, tl }) {
 
   function placePair(f) {
     const w = wrap(f); pair.forEach((b) => b.hide()); digits.forEach((d) => { d.visible = false; });
-    const press = arc((f - s.pump + 5) / 14);
-    if (f < s.price || f > s.again - 6) {                                                          // 처음 ~ 고르기
+    if (f < s.price || f > s.fall1 - 13) {                                                          // 처음 ~ 고르기
       for (const i of [0, 1]) {
         const at = (i ? s.fall2 : s.fall1) - N, hopAt = i ? s.hop2 : s.hop1, c = glide((w - s.leave + 5) / 14), chosen = glide((w - s.pick + 6) / 12), fly = i ? exit(w, s.price - 1) : 0;
-        const come = i ? 1 - rush(w, s.again - N + 8) : 0;                       // 둘째 통은 끝에서 돌아온다
-        const x = mix(mix(HOME[i], i ? 0.72 : -0.72, c), i ? 1.0 : -0.42, chosen), z = (i ? -1.6 : 1.1) * chosen + FAR_AWAY * (fly + come);
+        const back = (i ? s.back2 : s.back1) - N, home = glide((w - back + 12) / 11);    // 끌려왔던 50%가 뛰어서 제자리로 돌아가며 첫 장면이 된다
+        const pull = i ? 0 : (0.5 * glide((w - s.tug1 + N + 4) / 7) + 0.5 * glide((w - s.tug2 + N + 4) / 7)) * (1 - home);   // "끌리긴 하네요": 두 번에 걸쳐 나무늘보 쪽으로 끌려온다
+        const high = 3.8 * drop(w, at) + 0.4 * arc((w - back + 13) / 13), lean = i ? 0 : 0.1 * (arc((w - s.tug1 + N + 4) / 9) + arc((w - s.tug2 + N + 4) / 9));
+        const x = mix(mix(HOME[i], i ? 0.72 : -0.72, c), i ? 1.0 : -0.42, chosen) - 0.62 * pull, z = (i ? -1.6 : 1.1) * chosen + FAR_AWAY * fly + 0.42 * pull;
         const gone = i ? 0 : glide((w - s.price + 8) / 10), slot = i ? 0 : gone;
-        const hit = jelly(w - at, 0.1) + jelly(w - hopAt, 0.1) + (i ? 0 : jelly(w - s.pick, 0.08));
-        pair[i].set(mix(x, -PITCH - 0.17, slot), 0, mix(z, 0, slot), { q: hit * 0.6 });
+        const hit = jelly(w - at, 0.1) + jelly(w - hopAt, 0.1) + jelly(w - back, 0.1) + (i ? 0 : jelly(w - s.pick, 0.08));
+        pair[i].set(mix(x, -PITCH - 0.17, slot), high, mix(z, 0, slot), { q: hit * 0.6, a: lean });
         const u = i ? 0 : gone;
-        if (w > at - 13) setDigit(i, x + 0.02, 4.2 * drop(w, at) + 0.5 * arc((w - hopAt + 14) / 14) + 2.5 * u, z + 0.42, { q: jelly(w - at, 0.16) + jelly(w - hopAt, 0.16) + (i ? 0 : jelly(w - s.pick, 0.12)), k: 1 - u });
+        setDigit(i, x + 0.02, high + 0.5 * arc((w - hopAt + 14) / 14) + 2.5 * u, z + 0.42, { q: jelly(w - at, 0.16) + jelly(w - hopAt, 0.16) + jelly(w - back, 0.14) + (i ? 0 : jelly(w - s.pick, 0.12)), k: 1 - u });
       }
     } else if (f > s.big - 14 && f < s.home) {                                  // 숫자만 남는다 → 로션과 값에 가서 붙는다 → 옆으로 돌아 비켜선다
       const swell = glide((f - s.swell + 5) / 9) * (1 - glide((f - s.hang1 + 9) / 9)), off = FAR_AWAY * exit(f, s.home - 1);
@@ -98,15 +98,7 @@ export async function createScene({ scene, camera, renderer, tl }) {
           { k: 1.2 + (i ? -0.15 : 0.9) * swell, q: jelly(f - at, 0.14) + (i ? 0 : jelly(f - s.swell - 2, 0.1)), turn: -side * 1.25 * turn });
       }
       if (f > s.hang1 - 14) pair[0].set(-0.78, 0, FAR_AWAY * (1 - rush(f, s.hang1 - 1)) + 0.35 * turn + off, { k: 1 + 0.12 * turn, q: jelly(f - s.hang1, 0.07) });
-    } else if (f > s.bottle - 13) pair[0].set(HOME[0], 3.8 * drop(f, s.bottle), 0, { q: jelly(f - s.bottle, 0.12), press });
-  }
-
-  // ── 짜인 로션 ── 나무늘보 쪽으로 칙. 바닥에만 떨어진다
-  const blob = put(scene, new THREE.SphereGeometry(0.15, 32, 20), plastic('#c9d8e8', { roughness: 0.2 }));
-  function placeBlob(f) {
-    const u = clamp((f - s.pump) / 8), away = rise(f, s.again + 6, 8); blob.visible = f > s.pump - 0.5 && away < 1; if (!blob.visible) return;
-    const flat = smooth((f - s.pump - 7) / 4) + jelly(f - s.pump - 8, 0.2);
-    blob.position.set(HOME[0] - 0.22 - 0.16 * u, mix(0.86 * (1 - u ** 2) + 0.03, 0.03, flat), 0.12 + 0.2 * u); blob.scale.set(...[0.6 + 0.6 * flat, 0.7 - 0.38 * flat, 0.6 + 0.5 * flat].map((v) => tiny(v * (1 - away) * smooth((f - s.pump + 1) / 3))));
+    }
   }
 
   // ── 세 통씩 ── 두 줄 모두 왼쪽에 통, 오른쪽에 그 통의 값
@@ -184,7 +176,7 @@ export async function createScene({ scene, camera, renderer, tl }) {
     const f = ((frame % N) + N) % N, here = f < N / 2 ? 1 - smooth((f - s.leave + 6) / 8) : rise(f, s.home, 8), b = (f / BEAT) % 4;
     sloth.place({ beat: f / BEAT, energy: SWAY, scale: here, x: SLOTH_X, blink: smooth((b - 2.6) / 0.35) * (1 - smooth((b - 3.3) / 0.4)) * (Math.floor(f / BEAT / 4) % 2) });
     placeCamera(1 - (f < s.drop - 0.5 ? 0.07 * smooth((f - s.merge - 8) / (s.hush - s.merge)) : 0));
-    placePair(f); placeBlob(f); placeRows(f); placeCoins(f); placeShelf(f);
+    placePair(f); placeRows(f); placeCoins(f); placeShelf(f);
   }
 
   // ── 화면 글자 ── 이름표와 값
@@ -208,7 +200,7 @@ export async function createScene({ scene, camera, renderer, tl }) {
     pin(one, slot(0) + 0.42, H * FULL + 0.22, 0, during(s.price + 4, s.two - 2)); pin(gone, 0, 0.42, 1.5, during(s.flop + 1, s.shelf - 8));
     if (ready) return; ready = true;
     const TOP = [84, -14], UNDER = [84, 96];                                    // [글자 크기, 내려오는 만큼]
-    const PLACE = { 0: [94, 0], 1: [94, 0], 4: TOP, 5: UNDER, 7: TOP, 8: UNDER, 10: [104, -20], 11: UNDER, 13: TOP, 14: UNDER, 18: TOP, 19: UNDER, 20: TOP, 21: UNDER, 22: TOP, 23: UNDER };
+    const PLACE = { 0: [94, 0], 1: [94, 0], 4: TOP, 5: UNDER, 7: TOP, 8: UNDER, 10: [104, -20], 11: UNDER, 13: TOP, 14: UNDER, 18: TOP, 19: UNDER, 20: TOP, 21: UNDER };
     document.querySelectorAll('.caption').forEach((el, i) => {
       const [size, down] = PLACE[i] ?? [84, 0];
       el.style.fontSize = `${Math.round(size * TEXT)}px`; el.style.marginTop = '0'; el.style.top = `${look.captionTop + down * TEXT}px`;
