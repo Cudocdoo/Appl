@@ -9,7 +9,7 @@ import { createCoins, THICK } from '/videos/sloth/coin.js';
 export const look = { targetY: 1.05, captionTop: 1310, shadowOpacity: 0.3, environment: 'studio', samples: 24 };
 
 const TEXT = 0.75, SWAY = 0.4;                        // 자막 크기와 나무늘보가 머리를 미는 폭 (CLAUDE.md의 기준)
-const SLOTH_X = -0.85, HOME_X = 0.82;                 // 처음과 마지막의 자리
+const SLOTH_X = -0.85, HOME_X = 0.82, PAID_X = 0.2;                 // 처음과 마지막의 자리
 const SIZE = 1.05, YAW = 0.1;                         // 가운데 있을 때 의자의 크기, 살짝 튼 각도
 const FRONT = -0.45, MINE = 0.55;                     // 앞 의자와 내 의자의 등받이 자리
 const LOW = 18, HIGH = 39, FLAT = 0.44, WIDE = 0.78;  // 동전 하나 = 1달러. 두 탑의 높이는 실제 비율이다
@@ -84,7 +84,7 @@ export async function createScene({ scene, camera, renderer, tl }) {
     const w = f > N / 2 ? f - N : f, shove = Math.sin(Math.max(a, 0)) * 0.26; tray.position.x = FRONT + 0.29 + shove;
     cup.position.set(FRONT + 0.4 + shove + 0.2 * Math.max(a, 0), 0.695, 0.06); cup.rotation.z = jelly(w - 1, -0.22) + jelly(w - 2 * BEAT - 1, -0.3);
     const come = rush(f, s.home + BEAT, 13), off = clamp((f - s.sell) / 13); own.visible = f > s.home + BEAT - 13 && off < 1;   // 나무늘보의 의자. 팔려서 쓱 빠져나간다
-    own.position.set(HOME_X + 5.2 * off ** 2, 0, FAR_AWAY * (1 - come) + 2.5 * off ** 2); own.scale.setScalar(0.95); ownSeat.back.rotation.z = -0.02 + 0.12 * arc(off);
+    own.position.set(HOME_X + 0.15 + 5.2 * off ** 2, 0, FAR_AWAY * (1 - come) + 2.5 * off ** 2); own.scale.setScalar(0.95); ownSeat.back.rotation.z = -0.02 + 0.12 * arc(off);
   }
 
   // ── 무릎 앞 10cm ──
@@ -160,9 +160,9 @@ export async function createScene({ scene, camera, renderer, tl }) {
         f < s.hover ? fly(f, s.back + BEAT, -0.55, SIDE, H / 2) : flat(SIDE, y, LANE, { a: Math.PI * 4 * glide((still - s.hover) / (s.hush - s.hover)) });
       } else { const up = f < s.drop + 14 ? 1 - (1 - clamp((f - s.drop + 1) / 11)) ** 2 : 1, high = Math.round(HIGH * 100 * up) / 100, stretch = 1 + jelly(f - s.drop - 9, 0.05); for (let n = 0; n < HIGH; n++) { const y = H * (n + 0.5) - H * (HIGH - high); if (y > 0) flat(t[1].x, y * stretch, t[1].z); } }
     }
-    if (f > s.paid - 12 && f < s.again - 12) {                                        // 나무늘보가 받은 39달러. 의자가 있던 자리에 통째로 툭
+    if (f > s.paid - 12 && f < s.again - 12) {                                        // 나무늘보가 받은 39달러. 의자 옆에 통째로 툭 떨어지면, 의자가 곧바로 빠진다
       const fall = 1 - clamp((f - s.paid + 11) / 11) ** 2, q = 1 - jelly(f - s.paid, 0.08), z = FAR_AWAY * exit(f, s.again - 13, 11);
-      for (let n = 0; n < HIGH; n++) flat(HOME_X + 0.05 * Math.sin(n * 0.32) * jelly(f - s.paid, 1), H * (n + 0.5) * q + 5 * fall, z);
+      for (let n = 0; n < HIGH; n++) flat(PAID_X + 0.05 * Math.sin(n * 0.32) * jelly(f - s.paid, 1), H * (n + 0.5) * q + 5 * fall, z);
     }
     for (let i = used; i < 110; i++) coins.place(i, { x: 0, y: -5, k: 0 });
     coins.done();
@@ -194,7 +194,7 @@ export async function createScene({ scene, camera, renderer, tl }) {
     const p = pairAt(f), who = Math.max(during(s.names, s.compare - 4), during(s.seats + 6, s.home - 8)), t = towers(f), c = glide((f - s.compare + 7) / 15);
     pin(names[0], p.x + (FRONT - 0.2) * p.k, -0.2, 0.45, who); pin(names[1], p.x + (MINE - 0.2) * p.k, -0.2, 0.3, who);
     const n = lowCount(f), m = highCount(f); prices[0].textContent = `${n}달러`; prices[1].textContent = `${m}달러`; prices[2].textContent = `${HIGH}달러`;
-    pin(prices[0], t[0].x - 0.12 * (1 - c), H * n + 0.2, t[0].z, during(landAt(0) + 2, s.slab - 8)); pin(prices[1], t[1].x, H * m + 0.2, t[1].z, during(s.drop + 2, s.slab - 8)); pin(prices[2], HOME_X, H * HIGH + 0.2, 0, during(s.paid + 4, s.again - 22));
+    pin(prices[0], t[0].x - 0.12 * (1 - c), H * n + 0.2, t[0].z, during(landAt(0) + 2, s.slab - 8)); pin(prices[1], t[1].x, H * m + 0.2, t[1].z, during(s.drop + 2, s.slab - 8)); pin(prices[2], PAID_X, H * HIGH + 0.2, 0, during(s.paid + 4, s.again - 22));
     pin(kinds[0], t[0].x, -0.2, t[0].z, c * during(s.compare + 2, s.slab - 8)); pin(kinds[1], t[1].x, -0.2, t[1].z, during(s.taller, s.slab - 8));
     if (ready) return; ready = true;
     const TOP = [84, -14], UNDER = [84, 96], UP = [84, 0, 360, 602], DOWN = [84, 0, 360, 682];   // [글자 크기, 내려오는 만큼, 가로 자리, 세로 자리]
