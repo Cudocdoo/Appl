@@ -1,6 +1,6 @@
 // "회사가, 칸막이를 없앴대요": 벽 뒤에서는 말풍선이 쌓이고, 벽이 쓰러지면 모두에게 훤히 보인다.
 // 말풍선 하나 = 1분. 열 개가 세 개로 줄어드는 비율이 연구의 비율(약 70%)이다. 36박 전에는 줄어든 모습, 봉투, 헤드폰을 보여주지 않는다.
-// 산호색은 말풍선에만 쓴다. 사람은 표정 없는 나무 말이고, 고개를 돌리는 것만으로 말한다.
+// 산호색은 말풍선과 주인공의 헤드폰에만 쓴다. 직원도 나무늘보다(사용자가 정함). 직원은 헤드폰이 없고 까딱이지 않으며, 고개를 돌리는 것만으로 말한다. 나중에 쓰는 헤드폰은 회색이다. 그림은 cut.py로 만들었다.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, smooth, mix, plastic, matte, put, box, random } from '/videos/slimit-patch/scene.js';
@@ -11,9 +11,9 @@ export const look = { targetY: 1.05, captionTop: 1310, shadowOpacity: 0.3, envir
 const TEXT = 0.75, SWAY = 0.4;                        // 자막 크기와 나무늘보가 머리를 미는 폭 (CLAUDE.md의 기준)
 const SLOTH_X = -0.85, HOME = { x: 0.95, z: 0, k: 0.86, yaw: -0.4 };
 const SIDE = 0.8, SMALL = 0.92, BIG = 1.3;            // 두 무리의 자리와 크기, 한 무리만 볼 때의 크기
-const SEAT = 0.3, BACK = -0.3;                        // 나무 말이 앉은 자리 (무리 안에서)
-const WALL = { w: 0.62, h: 1.28, d: 0.05, z: 0.34 };
-const TOWER = 1.42, STEP = 0.205, FAR_AWAY = -26;     // 말풍선 탑이 시작하는 높이, 한 칸
+const SEAT = 0.34, BACK = -0.2, STOOL = 0.1;          // 직원이 앉은 자리 (무리 안에서)
+const WALL = { w: 0.69, h: 1.2, d: 0.05, z: 0.34 };
+const TOWER = 1.36, STEP = 0.205, FAR_AWAY = -26;     // 말풍선 탑이 시작하는 높이, 한 칸
 const CORAL = '#f0654a';
 
 export async function createScene({ scene, camera, tl }) {
@@ -38,37 +38,48 @@ export async function createScene({ scene, camera, tl }) {
   const pop = (f, at, long = 5) => (f < at - long ? 0 : rise(f, at, long) * (1 + jelly(f - at, 0.18)));
   const squash = (g, q, k = 1) => g.scale.set(...[1 + q * 0.4, 1 - q, 1 + q * 0.4].map((v) => tiny(v * k)));
 
-  // ── 나무 말 ──
-  const wood = plastic('#e2c49a', { roughness: 0.5, clearcoat: 0.25 }), ink = matte('#2b2b2e', { roughness: 0.4 }), shell = plastic('#7d8894', { roughness: 0.45 }), strap = matte('#4d5763'), chip = plastic('#f0bf4c');
-  const coat = new THREE.LatheGeometry(new THREE.SplineCurve([[0, 0], [0.17, 0], [0.19, 0.04], [0.17, 0.3], [0.12, 0.6], [0.06, 0.75], [0, 0.76]].map(([r, y]) => new THREE.Vector2(r, y))).getPoints(60), 48);
-  function createPawn(parent, color, x) {
-    const g = new THREE.Group(), head = new THREE.Group(), badge = new THREE.Group(), phones = new THREE.Group(); parent.add(g); g.position.set(x, 0, BACK);
-    put(g, coat, plastic(color, { roughness: 0.55, clearcoat: 0.2 })); g.add(head, badge); head.position.y = 0.88; head.add(phones);
-    put(head, new THREE.SphereGeometry(0.17, 48, 32), wood);
-    for (const e of [-1, 1]) { const eye = put(head, new THREE.SphereGeometry(0.02, 20, 14), ink, e * 0.062, 0.015, 0.156); eye.scale.set(1, 1.35, 0.5); eye.castShadow = false; }
-    const loop = put(badge, new THREE.TorusGeometry(0.085, 0.007, 10, 40), strap, 0, 0.7, 0.05); loop.rotation.x = -0.6; put(badge, box(0.11, 0.12, 0.024, 0.012), chip, 0, 0.615, 0.135);
-    put(phones, new THREE.TorusGeometry(0.19, 0.017, 14, 40, Math.PI), shell);
-    for (const e of [-1, 1]) { const ear = put(phones, new THREE.CylinderGeometry(0.075, 0.075, 0.055, 36), shell, e * 0.183, -0.005, 0); ear.rotation.z = Math.PI / 2; }
-    return { g, head, badge, phones };
+  // ── 직원 나무늘보 ── 몸, 머리, 헤드폰 그림을 겹친다. 책상과 칸막이에는 가려진다
+  const load = async (path) => { const map = await new THREE.TextureLoader().loadAsync(path); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; return map; };
+  const [bodyMap, headMap, phoneMap] = await Promise.all(['/videos/sloth/img/body.png', '/videos/no-walls/img/face.png', '/videos/no-walls/img/phones.png'].map(load));
+  const PX = 0.66 / 600, card = new THREE.PlaneGeometry(1024 * PX, 1024 * PX), chip = plastic('#f0bf4c'), dim = matte('#8a939e');
+  const paint = document.createElement('canvas'); paint.width = 256; paint.height = 64; { const pen = paint.getContext('2d'); pen.scale(1, 0.25); const glow = pen.createRadialGradient(128, 128, 0, 128, 128, 128); glow.addColorStop(0, 'rgba(60,50,40,.34)'); glow.addColorStop(1, 'rgba(60,50,40,0)'); pen.fillStyle = glow; pen.fillRect(0, 0, 256, 256); }
+  const shade = new THREE.CanvasTexture(paint);
+  function createWorker(parent, x) {
+    const g = new THREE.Group(), flat = new THREE.Group(), turn = { value: 0 }; parent.add(g); g.position.set(x, 0, BACK); g.add(flat); flat.position.y = STOOL; flat.rotation.order = 'YXZ';
+    const layer = (map, order) => { const m = new THREE.Mesh(card, new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false })); m.position.set((512 - 508) * PX, (904 - 512) * PX, 0); m.renderOrder = order; flat.add(m); return m; };
+    const body = layer(bodyMap, 1), head = layer(headMap, 2), phones = layer(phoneMap, 3);
+    // 고개 돌리기: 머리를 공이라고 보고, 테두리는 그대로 둔 채 겉의 털과 얼굴만 옆으로 굴린다
+    head.material.onBeforeCompile = (shader) => {
+      shader.uniforms.turn = turn;
+      shader.fragmentShader = 'uniform float turn;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
+        vec2 q = vMapUv * 1024.; float row = (1. - vMapUv.y) * 1024., wide = 197. * sqrt(clamp(1. - pow((row - 325.) / 225., 2.), .05, 1.)), u = clamp((q.x - 505.) / wide, -1., 1.);
+        float seen = sin(clamp(asin(u) - turn, -1.42, 1.42)); vec4 skin = textureGrad(map, vec2((505. + seen * wide) / 1024., vMapUv.y), dFdx(vMapUv), dFdy(vMapUv));
+        vec4 edge = texture2D(map, vMapUv); float use = smoothstep(.02, .1, abs(turn)) * smoothstep(1., .93, abs(u)) * (1. - smoothstep(430., 455., row));
+        diffuseColor *= vec4(mix(edge.rgb, skin.rgb, use * skin.a), edge.a);`);
+    };
+    put(g, new THREE.CylinderGeometry(0.15, 0.15, 0.03, 40), dim, 0, STOOL + 0.005, 0); put(g, new THREE.CylinderGeometry(0.02, 0.02, STOOL, 16), dim, 0, STOOL / 2, 0);
+    const under = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.16), new THREE.MeshBasicMaterial({ map: shade, transparent: true, depthWrite: false })); under.rotation.x = -Math.PI / 2; under.position.y = 0.004; g.add(under);
+    const badge = new THREE.Group(); g.add(badge); put(badge, box(0.12, 0.12, 0.02, 0.014), chip); const hole = put(badge, new THREE.CylinderGeometry(0.016, 0.016, 0.006, 20), matte('#ffffff'), 0, 0.012, 0.011); hole.rotation.x = Math.PI / 2; hole.castShadow = false;
+    return { g, flat, turn, body, head, phones, badge, rest: head.position.y };
   }
 
-  // ── 한 무리: 책상 하나, 나무 말 둘, 앞을 가리는 칸막이 두 장 ──
+  // ── 한 무리: 책상 하나, 나무늘보 둘, 앞을 가리는 칸막이 두 장 ──
   function createTeam(color) {
     const g = new THREE.Group(), desk = new THREE.Group(); scene.add(g); g.add(desk);
-    const top = plastic('#eef0f3', { roughness: 0.5 }), leg = matte('#aab2bc');
-    put(desk, box(1.24, 0.045, 0.42, 0.018), top, 0, 0.42, 0);
-    for (const x of [-0.55, 0.55]) for (const z of [-0.15, 0.15]) put(desk, new THREE.CylinderGeometry(0.018, 0.014, 0.4, 16), leg, x, 0.2, z);
+    const top = plastic(color, { roughness: 0.5 }), leg = matte('#aab2bc');
+    put(desk, box(1.32, 0.045, 0.36, 0.018), top, 0, 0.34, 0.06);
+    for (const x of [-0.6, 0.6]) for (const z of [-0.07, 0.19]) put(desk, new THREE.CylinderGeometry(0.018, 0.014, 0.32, 16), leg, x, 0.16, z);
     const pawns = [-SEAT, SEAT].map((x) => {
-      const pawn = createPawn(g, color, x), screen = put(desk, box(0.26, 0.125, 0.014, 0.006), plastic('#8b95a1', { roughness: 0.4 }), x, 0.5, 0.06); screen.rotation.x = 0.2; put(desk, box(0.27, 0.012, 0.17, 0.005), plastic('#a3acb7'), x, 0.449, -0.04);
+      const pawn = createWorker(g, x), screen = put(desk, box(0.25, 0.1, 0.014, 0.006), plastic('#8b95a1', { roughness: 0.4 }), x, 0.405, 0.12); screen.rotation.x = 0.25; put(desk, box(0.25, 0.012, 0.13, 0.005), plastic('#a3acb7'), x, 0.369, 0.04);
       return pawn;
     });
     return { g, desk, pawns };
   }
-  const teams = [createTeam('#4f6a8c'), createTeam('#86a596')];
+  const teams = [createTeam('#5b7599'), createTeam('#668a78')];
   const cloth = plastic('#8fa6be', { roughness: 0.7, clearcoat: 0.05 }), frame = plastic('#6d839b', { roughness: 0.5 });
   const walls = [0, 1].map(() => {                                               // 원점은 바닥의 앞쪽 모서리. x축으로 돌면 보는 사람 쪽으로 쓰러진다
     const g = new THREE.Group(); scene.add(g);
-    const panels = [-1, 1].map((n) => { const p = new THREE.Group(); g.add(p); p.position.set(n * (WALL.w / 2 + 0.006), 0, WALL.z); put(p, box(WALL.w, WALL.h, WALL.d, 0.02), frame, 0, WALL.h / 2, 0); put(p, box(WALL.w - 0.07, WALL.h - 0.07, WALL.d + 0.012, 0.015), cloth, 0, WALL.h / 2, 0); return p; });
+    const panels = [-1, 1].map((n) => { const p = new THREE.Group(); g.add(p); p.position.set(n * (WALL.w / 2 - 0.002), 0, WALL.z); put(p, box(WALL.w, WALL.h, WALL.d, 0.02), frame, 0, WALL.h / 2, 0); put(p, box(WALL.w - 0.07, WALL.h - 0.07, WALL.d + 0.012, 0.015), cloth, 0, WALL.h / 2, 0); return p; });
     return { g, panels };
   });
 
@@ -87,10 +98,10 @@ export async function createScene({ scene, camera, tl }) {
   // 고개를 돌린 각도. +는 보는 사람의 오른쪽
   const face = (f, from, to, a) => a * move(f, from, 7) * (1 - move(f, to, 9));
   function headTurn(f, i, j) {
-    const toMate = j ? -1.15 : 1.15; let a = 0;
+    const toMate = j ? -0.5 : 0.52; let a = 0;
     if (i === 0) a += face(f, s.turn, s.split + 4, toMate) + (j ? 0 : face(f, s.glance - 4, s.glance + 14, toMate));
     a += face(f, s.talk - 3, s.wall - 2, toMate) + face(f, s.ask, s.drop + 2 * BEAT, toMate * 0.9);
-    if (i || j) a += face(f, s.stare, s.phones, i ? -1.2 : -1.15);                  // 한 사람이 말하자 모두가 쳐다본다
+    if (i || j) a += face(f, s.stare, s.phones, -0.5);                  // 한 사람이 말하자 모두가 쳐다본다
     return a;
   }
   const PHONE = [[0, 0], [1, 1], [0, 1], [1, 0]], phoneAt = (i, j) => s.phones + [0, 1, 2, 2.5][PHONE.findIndex(([a, b]) => a === i && b === j)] * BEAT;
@@ -100,12 +111,12 @@ export async function createScene({ scene, camera, tl }) {
       squash(desk, i ? jelly(f - s.join, 0.05) : jelly(f - s.landed, 0.04));
       pawns.forEach((pawn, j) => {
         const n = i * 2 + j, clip = s.badge + n * BEAT, on = phoneAt(i, j), off = s.stand + 2 + n;
-        pawn.head.rotation.y = headTurn(f, i, j);
-        const shy = !i && !j ? 0.1 * move(f, s.shy, 6) * gone(f, s.phones + 4) : 0;    // 말하려다 움츠린다
-        pawn.head.position.y = 0.88 - shy * 0.7; pawn.head.rotation.x = shy * 2.4;
-        squash(pawn.g, jelly(f - clip, 0.05) + jelly(f - on, 0.08) + (i ? jelly(f - s.join - (j + 1) * BEAT, 0.1) : 0));
-        pawn.badge.visible = f >= clip - 5 && f < s.near - 4; pawn.badge.position.z = 0.7 * fallTo(f, clip, 6); pawn.badge.scale.setScalar(tiny(rise(f, clip, 5)));
-        const gap = fallTo(f, on, 9) * 1.6 + 2.2 * clamp((f - off) / 9) ** 1.4; pawn.phones.visible = f > on - 9 && f < off + 9; pawn.phones.position.y = gap; pawn.phones.scale.setScalar(tiny(1 - clamp((f - off - 3) / 6)));
+        pawn.flat.rotation.set(-PITCH, -p.yaw, 0); pawn.turn.value = headTurn(f, i, j);
+        const shy = !i && !j ? 0.07 * move(f, s.shy, 6) * gone(f, s.phones + 4) : 0;    // 말하려다 움츠린다
+        pawn.head.position.y = pawn.rest - shy - 0.02 * jelly(f - on, 1);
+        squash(pawn.g, jelly(f - clip, 0.05) + jelly(f - on, 0.06) + (i ? jelly(f - s.join - (j + 1) * BEAT, 0.1) : 0));
+        pawn.badge.visible = f >= clip - 5 && f < s.near - 4; pawn.badge.position.set(-0.02, STOOL + 0.385, 0.06 + 0.7 * fallTo(f, clip, 6)); pawn.badge.scale.setScalar(tiny(rise(f, clip, 5)));
+        const gap = fallTo(f, on, 9) * 1.6 + 2.2 * clamp((f - off) / 9) ** 1.4; pawn.phones.visible = f > on - 9 && f < off + 9; pawn.phones.position.y = pawn.head.position.y + gap; pawn.phones.material.opacity = 1 - clamp((f - off - 3) / 6);
       });
     });
   }
@@ -128,7 +139,7 @@ export async function createScene({ scene, camera, tl }) {
       g.visible = show && p.k > 0; if (!g.visible) return;
       g.position.set(p.x + slide, lift, p.z); g.scale.setScalar(p.k); g.rotation.y = p.yaw; g.updateMatrix();
       panels.forEach((m, n) => { m.rotation.x = (lie[n] * Math.PI) / 2; m.position.y = 0.03 * clamp(lie[n]); squash(m, lift ? 0 : jelly(f - s.wall, 0.06)); });
-      if (!i && w >= -40 && f > s.home) panels[0].position.x = -(WALL.w / 2 + 0.006) + jelly(f - s.bump, 0.02);
+      if (!i && w >= -40 && f > s.home) panels[0].position.x = -(WALL.w / 2 - 0.002) + jelly(f - s.bump, 0.02);
     });
   }
 
@@ -148,8 +159,8 @@ export async function createScene({ scene, camera, tl }) {
     for (let n = 0; n < 5; n++) { const a = (n / 5) * Math.PI * 2 + random(seed, 1), d = 0.16 + 0.3 * (1 - (1 - u) ** 2); o.position.set(x + Math.cos(a) * d * 1.3, y + Math.sin(a) * d * 0.7 - 0.25 * u * u, z + 0.1); o.rotation.set(0, 0, 0); o.scale.setScalar(tiny(1 - u)); o.updateMatrix(); if (dust < SPECKS) specks.setMatrixAt(dust++, o.matrix); }
   }
   const popAt = (i, n) => (i ? s.drop2 : s.drop) + (9 - n) * 4;                     // 위에서부터 1/4박마다 일곱 개
-  // 나무 말 머리 위의 말풍선
-  function over(f, i, j, from, to, extra = {}) { const p = teamAt(f, i); if (f > from - 5 && f < to + 1) say(p.x + (j ? SEAT : -SEAT) * p.k, (1.26 + (extra.up ?? 0)) * p.k, p.z + BACK * p.k, pop(f, from) * gone(f, to, 5) * p.k, { flip: j, q: jelly(f - from, 0.1) }); }
+  // 직원 머리 위의 말풍선
+  function over(f, i, j, from, to, extra = {}) { const p = teamAt(f, i); if (f > from - 5 && f < to + 1) say(p.x + (j ? SEAT : -SEAT) * p.k, (1.15 + (extra.up ?? 0)) * p.k, p.z + BACK * p.k, pop(f, from) * gone(f, to, 5) * p.k, { flip: j, q: jelly(f - from, 0.1) }); }
   const ghost = [0, 1].map(() => { const m = new THREE.Mesh(box(0.54, STEP * 7 - 0.04, 0.02, 0.01), new THREE.MeshBasicMaterial({ color: CORAL, transparent: true, opacity: 0.12, depthWrite: false, toneMapped: false })); scene.add(m); return m; });
   function placeTalk(f) {
     used = 0; dust = 0;
@@ -166,7 +177,7 @@ export async function createScene({ scene, camera, tl }) {
         if (dead) burst(x, y, z, f - off, i * 10 + n); else say(x, y + 0.5 * fallTo(f, at, 5), z, SMALL * rise(f, at, 4) * (1 + puff) * (n > 2 ? 1 + 0.16 * rise(f, off, 3) : 1), { flip: n % 2, q: jelly(f - at, 0.12) + (n < 3 ? jelly(f - popAt(i, 3), 0.1) : 0) });
       }
     }
-    { const p = teamAt(f, 0), u = move(f, s.shy, 7); if (f > s.open - 5 && f < s.shy + 6) say(p.x - SEAT * p.k, mix(1.26, 0.93, u) * p.k, p.z + BACK * p.k, pop(f, s.open + 4) * (1 - u) * p.k); }   // 쏙 들어간다
+    { const p = teamAt(f, 0), u = move(f, s.shy, 7); if (f > s.open - 5 && f < s.shy + 6) say(p.x - SEAT * p.k, mix(1.15, 0.8, u) * p.k, p.z + BACK * p.k, pop(f, s.open + 4) * (1 - u) * p.k); }   // 쏙 들어간다
     [[0, 0, 1], [1, 1, 2], [0, 1, 2.5]].forEach(([i, j, d], n) => over(f, i, j, s.stand + d * BEAT, s.home - 6, { up: 0.2 }));
     if (f > s.say - 6 && f < s.flop + 26) {                                         // 나무늘보의 말풍선이 벽에 톡 맞고 떨어진다
       const go = clamp((f - s.say - 6) / (s.bump - s.say - 6)) ** 1.5, down = clamp((f - s.bump) / (s.flop - s.bump)), bye = gone(f, s.flop + 24, 8), hitX = 0.3;
@@ -184,7 +195,7 @@ export async function createScene({ scene, camera, tl }) {
   function placeMail(f) {
     mail.visible = f > s.mail - 5 && f < s.open - 2; if (!mail.visible) return;
     const u = clamp((f - s.fly) / (s.landed - s.fly)), a = u * u * (3 - 2 * u), swing = Math.sin(Math.PI * a), k = BIG * 0.85 * pop(f, s.mail) * gone(f, s.open - 2, 7);
-    mail.position.set(mix(-SEAT, SEAT, a) * BIG + 0.1 * swing, mix(1.66, 0.74, a ** 2) + 0.95 * swing, 0.12 + 4.6 * swing); mail.rotation.set(-0.25 * swing, 0.7 * Math.sin(2 * Math.PI * a), -0.25 * Math.sin(2 * Math.PI * a)); squash(mail, jelly(f - s.landed, 0.16), k);
+    mail.position.set(mix(-SEAT, SEAT, a) * BIG + 0.1 * swing, mix(1.5, 0.62, a ** 2) + 0.95 * swing, 0.12 + 4.6 * swing); mail.rotation.set(-0.25 * swing, 0.7 * Math.sin(2 * Math.PI * a), -0.25 * Math.sin(2 * Math.PI * a)); squash(mail, jelly(f - s.landed, 0.16), k);
   }
 
   function update(frame) {
