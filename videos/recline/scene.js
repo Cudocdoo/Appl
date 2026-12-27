@@ -160,7 +160,7 @@ export async function createScene({ scene, camera, renderer, tl }) {
         f < s.hover ? fly(f, s.back + BEAT, -0.55, SIDE, H / 2) : flat(SIDE, y, LANE, { a: Math.PI * 4 * glide((still - s.hover) / (s.hush - s.hover)) });
       } else { const up = f < s.drop + 14 ? 1 - (1 - clamp((f - s.drop + 1) / 11)) ** 2 : 1, high = Math.round(HIGH * 100 * up) / 100, stretch = 1 + jelly(f - s.drop - 9, 0.05); for (let n = 0; n < HIGH; n++) { const y = H * (n + 0.5) - H * (HIGH - high); if (y > 0) flat(t[1].x, y * stretch, t[1].z); } }
     }
-    if (f > s.paid - 12 && f < s.again) {                                        // 나무늘보가 받은 39달러. 의자가 있던 자리에 통째로 툭
+    if (f > s.paid - 12 && f < s.again - 12) {                                        // 나무늘보가 받은 39달러. 의자가 있던 자리에 통째로 툭
       const fall = 1 - clamp((f - s.paid + 11) / 11) ** 2, q = 1 - jelly(f - s.paid, 0.08), z = FAR_AWAY * exit(f, s.again - 13, 11);
       for (let n = 0; n < HIGH; n++) flat(HOME_X + 0.05 * Math.sin(n * 0.32) * jelly(f - s.paid, 1), H * (n + 0.5) * q + 5 * fall, z);
     }
