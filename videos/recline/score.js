@@ -1,6 +1,6 @@
 // "비행기 의자, 젖혀도 될까요?"의 안무 시간표와 소리. 박자를 프레임 번호로 바꾼다.
-// 주인공은 손끝으로 뜯는 현악기. 낮은 줄은 앞사람, 높은 줄은 나다. 첫째 질문은 낮은 줄이 묻고 높은 줄이 답한다.
-// 둘째 질문(20박)에서는 음의 순서도, 묻고 답하는 쪽도 거꾸로다. 돈의 방향이 바뀐 것이 귀로도 들린다.
+// 주인공은 손끝으로 뜯는 현악기. 낮은 줄은 앞사람, 높은 줄은 뒷사람이다. 앞사람에게 물을 때는 낮은 줄이 먼저 말한다.
+// 뒷사람에게 물을 때(18박)는 음의 순서도, 먼저 말하는 쪽도 거꾸로다.
 // 그루브: 킥 자리에는 늘 베이스가 있고, 1/4박의 뒷자리는 모든 악기가 똑같이 늦다(스윙). 두 마디 리듬꼴은 끝까지 그대로다.
 export default function score({ story, toFrame, beats }) {
   const frames = Object.fromEntries(Object.entries(story).map(([name, b]) => [name, toFrame(b)]));
@@ -33,8 +33,8 @@ function makeSounds({ story: s, toFrame, beats }) {
 
   // 구간마다 두께만 바꾼다. hat 하이햇, lead 뜯는 줄, pad 화음, big 전체를 크게, turn 소절을 거꾸로
   const PARTS = [
-    [0, 8, { hat: 0.9, lead: 1 }], [8, 14, { hat: 0.8, lead: 1 }], [14, 20, { hat: 1, lead: 0.8, pad: 0.6 }],
-    [20, 26, { hat: 0.9, lead: 1.05, turn: 1 }], [26, 30, { hat: 0.7, lead: 0.9, turn: 1 }], [30, 32, { lead: 0.8, turn: 1 }], [32, 34, { lead: 0.8, turn: 1, bare: 1 }],
+    [0, 8, { hat: 0.9, lead: 1 }], [8, 14, { hat: 0.8, lead: 1 }], [14, 18, { hat: 1, lead: 0.8, pad: 0.6 }],
+    [18, 24, { hat: 0.85, lead: 1.05, turn: 1 }], [24, 28, { hat: 1, lead: 0.8, pad: 0.6, turn: 1 }], [28, 31, { hat: 1.05, lead: 1, pad: 0.8 }], [31, 34, { lead: 0.8, bare: 1 }],
     [36, 44, { hat: 1.2, lead: 1.15, pad: 1, big: 1.14 }], [44, 48, { hat: 0.8, lead: 1 }], [48, 52, { hat: 1, lead: 0.7, pad: 0.8, big: 1.1 }], [52, 60, { hat: 1.05, lead: 1.05, pad: 0.8 }],
     [60, 63, { hat: 0.7, lead: 0.9 }], [63, 68, { hat: 1.15, lead: 1.15, pad: 1, big: 1.12 }], [68, 76, { hat: 0.85, lead: 1 }],
   ];
@@ -47,7 +47,7 @@ function makeSounds({ story: s, toFrame, beats }) {
     loop(from, to, 8, p.turn ? TURNED : [...ASK, ...REPLY], (b, n, v) => add(b, 'pizz', { pitch: n, gain: 1.9 * v * p.lead, pan: Number(n.at(-1)) > 4 || n === 'B4' ? 0.3 : -0.3 }));   // 낮은 줄은 앞사람 쪽(왼쪽), 높은 줄은 내 쪽(오른쪽)
     if (p.pad) loop(from, to, 4, [[2.5, 1], [3.25, 0.7]], (b, v) => add(b, 'stab', { pitches: chordAt(b), seconds: 0.09, bright: 1, gain: 2.8 * v * p.pad, pan: 0.1 }));
   }
-  for (const b of [8, 20, 44, 52, 60, 68, 76]) { add(b - 0.5, 'snare', { gain: 1 }); add(b - 0.25, 'snare', { gain: 1.4 }); }
+  for (const b of [8, 18, 28, 44, 52, 60, 68, 76]) { add(b - 0.5, 'snare', { gain: 1 }); add(b - 0.25, 'snare', { gain: 1.4 }); }
   const music = sounds.length;
 
   // ── 물체가 내는 소리 ──
@@ -56,16 +56,15 @@ function makeSounds({ story: s, toFrame, beats }) {
   const seat = (b, gain = 2.2, pitch = 'D3', pan = -0.2) => hit(b, 'clunk', pitch, gain, pan);
   seat(0, 2.4); hit(0.25, 'tap', 'E5', 1.5, 0.2); seat(2, 2.6, 'C3'); hit(2.25, 'tap', 'G5', 1.7, 0.2); seat(s.leave, 2, 'E3');
   hit(s.out, 'pop', 'E5', 2.2); hit(s.names, 'tap', 'E4', 1.8, -0.3); hit(s.names + 0.5, 'tap', 'B4', 1.8, 0.3);
-  hit(s.ask1, 'book', 'E3', 1.8, -0.3); past(s.first + 0.5, -0.2, 0.9);
-  hit(s.first + 1, 'coin', 'E4', 2.6, -0.4); for (let n = 1; n < 18; n++) hit(s.stack + (n - 1) * 0.25, 'coin', CLIMB[Math.min(Math.floor((n - 1) * 0.62), 10)], 2.2, -0.4);   // 한 개에 한 음, 열여덟까지 올라간다
-  hit(s.stack + 4, 'satchel', 'E3', 1.5, -0.4);
-  seat(s.ask2, 2.4); past(s.back + 0.5, 0.3, 0.9); hit(s.back + 1, 'coin', 'E4', 2.6, 0.4);
-  past(s.same - 0.25, 0, 1.2); hit(s.same + 0.5, 'pop', 'A4', 1.9); hit(s.hover, 'pop', 'E5', 1.8, 0.4);
-  [30.5, 31, 31.5, 32, 32.5, 33, 33.5].forEach((b, i) => hit(b, 'tick', 'E6', 1.4 + 0.1 * i, 0.4));      // 허공에서 도는 동전
+  // 물으면 의자가 움찔하고, 대답하면 동전이 쏟아진다. 1/4박마다 한 음씩 올라간다
+  const pour = (at, pan, up) => { hit(at, 'pop', up ? 'B4' : 'E4', 2.2, pan); for (let n = 0; n < 10; n++) hit(at + n * 0.25, 'coin', CLIMB[n + up], 2.4, pan); hit(at + 2.5, 'satchel', up ? 'B2' : 'E3', 1.6, pan); };
+  hit(s.ask1, 'book', 'E3', 1.9, -0.3); pour(s.say1, -0.4, 0); hit(s.ask2, 'book', 'B3', 1.9, 0.3); seat(s.nudge, 2.2); pour(s.say2, 0.4, 1);
+  hit(s.both, 'tom', 'E3', 1.6, -0.3); hit(s.both + 0.25, 'tom', 'B3', 1.6, 0.3);
+  for (let b = s.flip + 1; b < s.hush; b += 0.5) hit(b, 'tick', 'E6', 1.6);
   add(s.hush, 'swell', { pitches: ['E4', 'B4'], seconds: 0.8, gain: 0.6 });
-  // 답: 탑이 단숨에 솟는다
-  hit(s.drop, 'satchel', 'E2', 2); add(s.drop, 'air', { gain: 1.1 }); for (let i = 0; i < 7; i++) hit(s.drop + i * 0.125, 'coin', CLIMB[i + 4], 2.2 + 0.1 * i, 0.4); hit(s.drop + 1, 'coin', 'G6', 3, 0.4);
-  past(s.compare - 0.25, 0, 1.4); hit(s.compare + 0.5, 'tom', 'E3', 1.5, -0.2); hit(s.taller + 0.5, 'tom', 'B3', 1.7, 0.2);
+  // 답: 동전이 우르르 달아나고 낮은 탑만 남는다
+  hit(s.drop, 'satchel', 'E2', 2); add(s.drop, 'air', { gain: 1.1 }); for (let i = 0; i < 8; i++) hit(s.drop + i * 0.125, 'coin', CLIMB[11 - i], 2.8 - 0.12 * i, i % 2 ? 0.5 : -0.5); past(s.drop + 0.25, -0.7, 1.8); past(s.drop + 0.5, 0.7, 1.8); hit(s.drop + 1, 'gulp', 'E4', 2.4);
+  past(s.same - 0.25, 0, 1.2); hit(s.same + 0.5, 'pop', 'A4', 1.9);
   // 톡 얹히고, 스며들고, 뽑힌다
   past(s.slab - 0.75, 0, 1); hit(s.slab, 'book', 'E3', 2); hit(s.slab, 'pop', 'B4', 1.6); hit(s.sink, 'gulp', 'E4', 2);
   hit(s.pull, 'stick', 'E4', 2.2); hit(s.pull, 'tom', 'E2', 2.4); add(s.pull, 'air', { gain: 1 }); past(s.pull + 0.25, 0.2, 2.2); hit(s.pull + 1, 'tom', 'B2', 1.5); hit(s.pull + 2, 'tom', 'E2', 1.6);
@@ -90,7 +89,7 @@ function makeSounds({ story: s, toFrame, beats }) {
     }
   }
   // 앞을 눌러 두고 답에서 연다. 악기를 더 쌓지 않고 대비로 크게 만든다
-  const LEVEL = [[0, 0.8], [12, 0.74], [26, 0.66], [36, 1.12], [44, 0.78], [48, 0.95], [52, 0.86], [60, 0.76], [63, 1.08], [68, 0.84]];
+  const LEVEL = [[0, 0.8], [14, 0.78], [18, 0.74], [28, 0.72], [31, 0.64], [36, 1.12], [44, 0.78], [48, 0.95], [52, 0.86], [60, 0.76], [63, 1.08], [68, 0.84]];
   for (const c of sounds) c.gain *= LEVEL.findLast(([b]) => c.frame >= toFrame(b))[1];
   return sounds;
 }
