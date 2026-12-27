@@ -483,6 +483,25 @@ def gulp(rng, v, pitch="D4", **_):
     return edges(0.8 * x + 0.65 * lid + 0.12 * filt(noise(rng, t), "bandpass", [900, 3500]) * np.exp(-t * 25), 0.001, 0.01)
 
 
+def pizz(rng, v, pitch="E3", seconds=0.42, **_):
+    """손끝으로 뜯는 현악기 '똥'. 높은 배음은 금세 사라지고 나무 몸통이 둥글게 받친다. 낮으면 첼로, 높으면 바이올린처럼 들린다."""
+    t = T(seconds); hz = hz_of(pitch) * rng.uniform(0.998, 1.002); bend = np.cumsum(hz * (1 + 0.012 * np.exp(-t * 45))) / SR
+    rate = 5.5 * (hz / 165) ** 0.45; x = np.zeros(t.size)
+    for n in range(1, min(16, int(9000 / hz)) + 1):
+        x += (0.55 + 0.45 * v) ** (n - 1) / n**0.9 * abs(np.sin(np.pi * n * 0.22)) * np.sin(2 * np.pi * n * bend) * np.exp(-t * rate * (1 + 0.55 * (n - 1)))
+    body = filt(x, "bandpass", [240, 900]); finger = level(filt(noise(rng, t), "bandpass", [900, 3800])) * np.exp(-t * 210)
+    return edges(0.62 * x + 0.4 * body + 0.13 * v * finger, 0.0008, 0.05)
+
+
+def clunk(rng, v, pitch="D3", **_):
+    """의자 등받이가 넘어가는 '덜컥'. 걸쇠가 풀리는 '딸깍' 바로 뒤에 푹신한 통소리가 온다."""
+    t = T(0.24); hz = hz_of(pitch) * rng.uniform(0.99, 1.01); u = np.clip(t - 0.022, 0, None); on = t >= 0.022
+    latch = (np.sin(2 * np.pi * 1850 * t) + 0.6 * np.sin(2 * np.pi * 3120 * t)) * np.exp(-t * 190)
+    seat = np.sin(2 * np.pi * np.cumsum(hz * (1 + 0.7 * np.exp(-u * 55))) / SR) * np.exp(-u * 21) * on
+    pad = level(filt(noise(rng, t), "bandpass", [280, 1700])) * np.exp(-u * 60) * on
+    return edges(0.32 * latch + 0.75 * seat + 0.28 * v * pad, 0.0003)
+
+
 # 악기: (만드는 함수, 통로, 기본 크기, 방 울림, 큰 울림, 메아리)
 KIT = {
     "kick": (kick, "drums", 0.78, 0, 0, 0), "loaf": (loaf, "drums", 0.75, 0.10, 0, 0), "snap": (snap, "drums", 1.3, 0.16, 0.03, 0),
@@ -503,6 +522,7 @@ KIT = {
     "snare": (snare, "drums", 0.8, 0.14, 0.03, 0), "rim": (rim, "drums", 0.6, 0.12, 0.02, 0.05), "tom": (tom, "drums", 0.75, 0.14, 0.04, 0),
     "stab": (stab, "music", 0.6, 0.06, 0.12, 0.10), "ball": (ball, "drums", 0.8, 0.14, 0.03, 0),
     "epiano": (epiano, "music", 0.7, 0.08, 0.12, 0.14), "swipe": (swipe, "drums", 0.75, 0.08, 0.02, 0), "boing": (boing, "drums", 0.7, 0.12, 0.05, 0.05), "gulp": (gulp, "drums", 0.9, 0.12, 0.05, 0),
+    "pizz": (pizz, "music", 0.8, 0.12, 0.10, 0.12), "clunk": (clunk, "drums", 0.9, 0.12, 0.02, 0),
 }
 
 
