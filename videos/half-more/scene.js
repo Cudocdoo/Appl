@@ -95,9 +95,9 @@ export async function createScene({ scene, camera, renderer, tl }) {
       for (const i of [0, 1]) {
         const at = i ? s.hang2 : s.hang1, side = i ? 1 : -1;
         setDigit(i, mix(side * 0.56 + (i ? 0.16 : -0.02) * swell, side * 0.78, on[i]) + side * 0.62 * turn, 0.55 * hop[i], mix(i ? 0 : 0.35 * swell, 0.5, on[i]) - 0.35 * turn + FAR_AWAY * (1 - come[i]) + off,
-          { k: 1.2 + (i ? -0.15 : 0.9) * swell, q: jelly(f - at, 0.14) + (i ? 0 : jelly(f - s.swell - 2, 0.1)), turn: -side * 1.25 * turn });
+          { k: 1.2 + (i ? -0.15 : 0.9) * swell, q: jelly(f - at, 0.14) + (i ? 0 : jelly(f - s.swell - 2, 0.1) + jelly(f - s.swell - BEAT, 0.12)), turn: -side * 1.25 * turn });
       }
-      if (f > s.hang1 - 14) pair[0].set(-0.78, 0, FAR_AWAY * (1 - rush(f, s.hang1 - 1)) + 0.35 * turn + off, { k: 1 + 0.12 * turn, q: jelly(f - s.hang1, 0.07) });
+      if (f > s.hang1 - 14) pair[0].set(-0.78, 0, FAR_AWAY * (1 - rush(f, s.hang1 - 1)) + 0.35 * turn + off, { k: 1 + 0.12 * turn, q: jelly(f - s.hang1, 0.07) + jelly(f - s.turn - 2 * BEAT, 0.1) });
     }
   }
 
@@ -132,7 +132,7 @@ export async function createScene({ scene, camera, renderer, tl }) {
       const p = rowAt(Math.min(f, s.merge - 1), b), cutAt = s.cut + i * BEAT; if (p.gone) continue;
       const q = 1 - jelly(f - at, 0.08) - (b ? jelly(f - cutAt, 0.1) : jelly(f - s.sum - i * BEAT, 0.12));
       for (let n = 0; n < FULL; n++) {
-        const x = p.x + (slot(i) + 0.2) * p.k, y = (H * (n + 0.5) * q + 3.8 * drop(f, at + 2, 14 + n * 0.12)) * p.k;
+        const x = p.x + (slot(i) + 0.2) * p.k, y = (H * (n + 0.5) * q + 3.8 * drop(f, at, 12 + n * 0.12)) * p.k;
         if (n >= each) {                                                       // 깎인 일곱 닢이 이쪽으로 스쳐 간다
           const u = clamp((f - cutAt + 0.5) / 15); if (u < 1) lay(x + (0.5 + 0.9 * random(n, i)) * u, y + (0.5 + 0.8 * random(n, 4)) * arc(u * 0.62) - 0.3 * u, p.z + 9 * u ** 1.8, { k: p.k, a: (random(n, 5) - 0.5) * 7 * u, b: 3 * u });
           continue;
@@ -151,7 +151,7 @@ export async function createScene({ scene, camera, renderer, tl }) {
     // 더 비싼 쪽: 그 한 닢이 텅 빈 50% 선반에 떨어진다
     if (f > s.extra - 12 && f < s.big) { const p = shelfAt(f), R = 0.23 * WIDE * 1.5; lay(-SIDE + p.x, TIER[1] + R + 3 * drop(f, s.extra), p.z + 0.12, { k: 1.5, b: Math.PI / 2 }); }
     // 값: 35%가 붙는 탑
-    if (f > s.hang2 - 14 && f < s.home) { const t = glide((f - s.turn + 6) / 16), k = 1 + 0.12 * t; for (let n = 0; n < FULL; n++) lay(0.78, H * k * (n + 0.5) * (1 - jelly(f - s.hang2, 0.08)), FAR_AWAY * (1 - rush(f, s.hang2 - 1) + exit(f, s.home - 1)) + 0.35 * t, { k: k * 1.12 }); }
+    if (f > s.hang2 - 14 && f < s.home) { const t = glide((f - s.turn + 6) / 16), k = 1 + 0.12 * t; for (let n = 0; n < FULL; n++) lay(0.78, H * k * (n + 0.5) * (1 - jelly(f - s.hang2, 0.08) - jelly(f - s.turn - 2 * BEAT, 0.1)), FAR_AWAY * (1 - rush(f, s.hang2 - 1) + exit(f, s.home - 1)) + 0.35 * t, { k: k * 1.12 }); }
     for (let i = used; i < COUNT; i++) coins.place(i, { x: 0, y: -5, k: 0 });
     coins.done();
   }
