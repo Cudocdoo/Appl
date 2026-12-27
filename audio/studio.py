@@ -502,6 +502,35 @@ def clunk(rng, v, pitch="D3", **_):
     return edges(0.32 * latch + 0.75 * seat + 0.28 * v * pad, 0.0003)
 
 
+def clav(rng, v, pitch="D4", seconds=0.16, bright=1.0, **_):
+    """클라비넷. 고무 망치가 줄을 툭 치고 손을 떼면 뚝 끊긴다. 코맹맹이처럼 앵앵거려 수다처럼 들린다."""
+    t = T(seconds + 0.03); hz = hz_of(pitch) * rng.uniform(0.9985, 1.0015); x = np.zeros(t.size)
+    for n in range(1, min(28, int(9000 / hz)) + 1):
+        pickup = abs(np.sin(np.pi * n * 0.13)) * (0.35 + abs(np.sin(np.pi * n * 0.31)))
+        x += pickup / n**0.55 * np.exp(-n * hz / (1300 + 3800 * v * bright)) * np.sin(2 * np.pi * n * hz * t) * np.exp(-t * (5 + 1.1 * n))
+    x = x + 0.7 * filt(x, "bandpass", [700, 2400]); x = np.tanh(1.8 * x / (np.max(np.abs(x)) + 1e-9))
+    knock = level(filt(noise(rng, t), "bandpass", [1200, 5000])) * np.exp(-t * 320)
+    return edges((0.62 * x + 0.12 * v * bright * knock) * np.clip((seconds + 0.03 - t) / 0.025, 0, 1), 0.0006, 0.01)
+
+
+def panel(rng, v, pitch="D2", **_):
+    """칸막이가 넘어지는 '쿵'. 넓은 판이 바닥을 때리는 짧은 '탁' 뒤로 빈 통이 울리고 바람이 밀린다."""
+    t = T(0.42); hz = hz_of(pitch) * rng.uniform(0.99, 1.01)
+    boom = np.sin(2 * np.pi * np.cumsum(hz * (1 + 0.9 * np.exp(-t * 40))) / SR) * np.exp(-t * 11)
+    board = sum(np.sin(2 * np.pi * f * t + i) * np.exp(-t * d) for i, (f, d) in enumerate([(238, 30), (391, 38), (612, 52)])) / 3
+    slap = level(filt(noise(rng, t), "bandpass", [450, 3800])) * np.exp(-t * 85)
+    gust = level(filt(noise(rng, t), "bandpass", [200, 900])) * np.exp(-t * 13)
+    return edges(0.8 * boom + 0.45 * board + 0.42 * slap + 0.1 * v * gust, 0.0003, 0.03)
+
+
+def typing(rng, v, pitch="A5", **_):
+    """자판 하나를 누르는 '탁'. 손가락이 닿는 짧은 소리 뒤로 키가 바닥에 부딪힌다."""
+    t = T(0.075); u = np.clip(t - 0.011, 0, None); on = t >= 0.011; hz = hz_of(pitch) * rng.uniform(0.94, 1.06)
+    touch = filt(noise(rng, t), "bandpass", [3000, 8500]) * np.exp(-t * 700)
+    floor = (level(filt(noise(rng, t), "bandpass", [900, 3600])) * np.exp(-u * 170) + 0.5 * np.sin(2 * np.pi * hz * u) * np.exp(-u * 120) + 0.6 * np.sin(2 * np.pi * 310 * u) * np.exp(-u * 95)) * on
+    return edges(0.35 * touch + 0.55 * floor, 0.0002, 0.01)
+
+
 # 악기: (만드는 함수, 통로, 기본 크기, 방 울림, 큰 울림, 메아리)
 KIT = {
     "kick": (kick, "drums", 0.78, 0, 0, 0), "loaf": (loaf, "drums", 0.75, 0.10, 0, 0), "snap": (snap, "drums", 1.3, 0.16, 0.03, 0),
@@ -523,6 +552,7 @@ KIT = {
     "stab": (stab, "music", 0.6, 0.06, 0.12, 0.10), "ball": (ball, "drums", 0.8, 0.14, 0.03, 0),
     "epiano": (epiano, "music", 0.7, 0.08, 0.12, 0.14), "swipe": (swipe, "drums", 0.75, 0.08, 0.02, 0), "boing": (boing, "drums", 0.7, 0.12, 0.05, 0.05), "gulp": (gulp, "drums", 0.9, 0.12, 0.05, 0),
     "pizz": (pizz, "music", 0.8, 0.12, 0.10, 0.12), "clunk": (clunk, "drums", 0.9, 0.12, 0.02, 0),
+    "clav": (clav, "music", 0.72, 0.07, 0.05, 0.08), "panel": (panel, "drums", 0.9, 0.14, 0.03, 0), "typing": (typing, "drums", 0.8, 0.10, 0, 0),
 }
 
 
