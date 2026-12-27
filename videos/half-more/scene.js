@@ -50,7 +50,7 @@ export async function createScene({ scene, camera, renderer, tl }) {
   const wrap = (f) => (f > N / 2 ? f - N : f);
 
   // ── 로션 통 ── 모두 같은 로션이라 색도 크기도 하나뿐이다. 원점은 바닥, 높이 약 1
-  const skin = plastic('#8ea6bf', { roughness: 0.42 }), cream = plastic('#f3efe6', { roughness: 0.5 }), paper = matte('#f7f5f0', { roughness: 0.7 });
+  const skin = plastic('#a3cab8', { roughness: 0.42 }), cream = plastic('#f3efe6', { roughness: 0.5 }), paper = matte('#f7f5f0', { roughness: 0.7 });
   const lathe = (points, n = 48) => new THREE.LatheGeometry(points.map(([r, y]) => new THREE.Vector2(r, y)), n);
   const GEO = {
     body: lathe([[0, 0], [0.165, 0], [0.185, 0.02], [0.185, 0.56], [0.175, 0.62], [0.13, 0.675], [0.075, 0.7], [0.07, 0.73], [0, 0.73]]),
@@ -69,7 +69,7 @@ export async function createScene({ scene, camera, renderer, tl }) {
   const pair = [createBottle(), createBottle()], rowA = [0, 1, 2].map(createBottle), rowB = [0, 1, 2].map(createBottle), stock = Array.from({ length: 18 }, createBottle);
 
   // ── 숫자 ── 처음에는 두 숫자의 크기가 똑같다
-  const ink = plastic('#3d4756', { roughness: 0.4 });
+  const ink = [new THREE.MeshBasicMaterial({ color: '#1d1d1f', toneMapped: false }), plastic('#a4abb4', { roughness: 0.6, clearcoat: 0.1 })];   // 앞면은 자막처럼 진하게, 옆면은 밝게. 둘이 비슷하면 글자가 겹쳐 보인다(사용자가 짚음)   // 앞면은 자막처럼 진하게, 옆면은 밝게. 둘이 비슷하면 글자가 겹쳐 보인다(사용자가 짚음)   // 앞면은 자막처럼 진하게, 옆면은 밝게. 둘이 비슷하면 글자가 겹쳐 보인다(사용자가 짚음)
   const digits = ['50%', '35%'].map((t) => { const g = new THREE.Group(); scene.add(g); put(g, numberShape(font, t, 0.36, 0.1), ink); return g; });
   function setDigit(i, x, y, z, { k = 1, q = 0, turn = 0 } = {}) { const g = digits[i]; g.visible = k > 0.01; g.position.set(x, y, z); g.rotation.y = turn; squash(g, q, k); }
 
