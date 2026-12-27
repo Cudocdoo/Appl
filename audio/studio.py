@@ -532,6 +532,25 @@ def typing(rng, v, pitch="A5", **_):
 
 
 # 악기: (만드는 함수, 통로, 기본 크기, 방 울림, 큰 울림, 메아리)
+def marimba(rng, v, pitch="A4", seconds=0.5, bright=1.0, **_):
+    """나무 건반. 고무 채가 나무를 톡 치고, 울림통이 짧게 '통' 울린다. bright가 작으면 벽 너머에서 듣는 것처럼 먹먹하다."""
+    hz = hz_of(pitch); t = T(seconds + 0.12)
+    out = np.zeros(t.size)
+    for ratio, amount, decay in ((1, 1, 6.5), (3.93, 0.34 * bright, 22), (9.2, 0.16 * bright * v, 60)):
+        out += amount * np.sin(2 * np.pi * hz * ratio * t + 0.3 * ratio) * np.exp(-t * decay * (0.6 + hz / 900) * 0.35 / seconds)
+    knock = filt(noise(rng, t), "bandpass", [900, 3200]) * np.exp(-t * 260)
+    return edges(0.62 * out + 0.3 * bright * v * knock, 0.0006 + 0.004 * (1 - min(1, bright)), 0.04)
+
+
+def sear(rng, v, seconds=0.5, **_):
+    """달군 철판에 빵이 닿는 '치익'. 세게 시작해 자글자글 잦아든다."""
+    t = T(seconds)
+    hiss = filt(noise(rng, t), "bandpass", [3200, 9500]) * np.exp(-t * 7 / seconds)
+    crackle = np.zeros(t.size); at = rng.integers(0, t.size, round(90 * seconds)); crackle[at] = rng.uniform(-1, 1, at.size)
+    crackle = filt(crackle, "bandpass", [2500, 7000]) * np.exp(-t * 3 / seconds)
+    return edges(0.34 * hiss + 1.5 * crackle, 0.002, 0.05)
+
+
 KIT = {
     "kick": (kick, "drums", 0.78, 0, 0, 0), "loaf": (loaf, "drums", 0.75, 0.10, 0, 0), "snap": (snap, "drums", 1.3, 0.16, 0.03, 0),
     "crisp": (crisp, "drums", 1.2, 0.12, 0.05, 0), "chop": (chop, "drums", 0.75, 0.14, 0.03, 0.08), "hat": (hat, "drums", 1.35, 0.04, 0, 0),
@@ -553,6 +572,7 @@ KIT = {
     "epiano": (epiano, "music", 0.7, 0.08, 0.12, 0.14), "swipe": (swipe, "drums", 0.75, 0.08, 0.02, 0), "boing": (boing, "drums", 0.7, 0.12, 0.05, 0.05), "gulp": (gulp, "drums", 0.9, 0.12, 0.05, 0),
     "pizz": (pizz, "music", 0.8, 0.12, 0.10, 0.12), "clunk": (clunk, "drums", 0.9, 0.12, 0.02, 0),
     "clav": (clav, "music", 0.72, 0.07, 0.05, 0.08), "panel": (panel, "drums", 0.9, 0.14, 0.03, 0), "typing": (typing, "drums", 0.8, 0.10, 0, 0),
+    "marimba": (marimba, "music", 0.85, 0.12, 0.10, 0.10), "sear": (sear, "drums", 0.8, 0.08, 0.02, 0),
 }
 
 
