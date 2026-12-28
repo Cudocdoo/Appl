@@ -45,6 +45,13 @@ POSE:
 | 16 | shrug | 모르겠다, 반전 | Facing the viewer, both arms slightly out to the sides with palms up, shoulders raised, a deadpan shrug. | 있음 |
 | 17 | flop | 지침, 돈이 없음 | Full side view, lying face down flat on the belly, arms and legs stretched out limp, face turned toward the viewer. | |
 | 18 | thumb | 좋아요, 결정 | Facing the viewer, one arm raised in front of the chest giving a thumbs up with a claw, completely expressionless. (엄지도 발톱 셋 중 하나로) | |
+| 19 | phone | 가격 비교, 주문, 알림 | Facing the viewer, both hands held together in front of the chest as if holding a phone, head tilted slightly down, eyes looking at the hands. | |
+| 20 | push | 쇼핑 카트, 무거운 것 밀기 | Three-quarter view facing right, leaning slightly forward, both arms stretched forward at belly height as if pushing a shopping cart that is not there. | |
+| 21 | carry | 장바구니, 짐 | Facing the viewer, both arms hanging straight down and slightly away from the body, claws curled as if holding a shopping bag in each hand. | |
+| 22 | eat | 음식, 카페 | Facing the viewer, both hands raised close to the mouth as if holding a sandwich, mouth still closed. | |
+| 23 | hand-up | 질문, 투표, 경매 | Facing the viewer, one arm raised straight up above the head. The other arm hangs relaxed. | |
+| 24 | crouch | 주머니 뒤지기, 줍기 | Three-quarter view facing right, crouching low, one hand reaching down to the ground as if picking up a coin. | |
+| 25 | sleep | 기다림, 밤샘 줄 | Three-quarter view facing right, sitting on the ground with legs stretched forward, eyes fully closed, head tilted to one side, arms resting on the lap. | |
 
 `thumb`와 `flop`은 한 번 받았지만 팔다리가 모두 초록이고 입 모양이 달라 넣지 않았다. 색을 적은 프롬프트로 다시 부탁했다.
 
