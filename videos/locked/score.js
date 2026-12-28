@@ -4,7 +4,7 @@
 // 킥과 베이스는 3-3-2로 걷는 엇박(0, 1.5, 3)이다. 1/4박 뒷자리는 모든 악기가 똑같이 늦다.
 export default function score({ story, toFrame, beats }) {
   const frames = Object.fromEntries(Object.entries(story).map(([name, b]) => [name, Array.isArray(b) ? b.map(toFrame) : toFrame(b)]));
-  return { ...frames, mixer: 'studio', silence: [[toFrame(story.hush), toFrame(story.open)], [toFrame(story.still), toFrame(story.slip)]], lufs: -14.8, sounds: makeSounds({ story, toFrame, beats }) };
+  return { ...frames, mixer: 'studio', silence: [[toFrame(story.hush), toFrame(story.open)], [toFrame(story.still), toFrame(story.slip)]], lufs: -15.2, sounds: makeSounds({ story, toFrame, beats }) };
 }
 
 const SWING = 24, LAZY = 8;                            // 1/4박 뒷자리와 박수를 늦추는 양(ms). 한 프레임(33ms)보다 작다
