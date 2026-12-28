@@ -21,28 +21,37 @@ POSE:
 
 ## 동작
 
-받은 그림은 `videos/sloth/pose/`에 원본(흰 배경)으로 두고, 쓰는 영상에서 오린다(본보기: `videos/hands/cut.py`).
+받은 그림은 `videos/sloth/pose/`에 원본(흰 배경)으로 둔다. 팔을 몸에서 떼어 크게 움직여야 하면 그 영상에서 따로 오린다(본보기: `videos/hands/cut.py`).
 
 | 번호 | 이름 | 쓰임 | POSE 뒤에 붙일 말 | 있음 |
 | --- | --- | --- | --- | --- |
 | 1 | work | 요리, 포장, 계산 | Facing the viewer, both arms reaching forward at belly height, elbows bent outward, palms down, as if working on a table that is not there. | 있음 |
-| 2 | hold | 상자, 쟁반 들기 | Facing the viewer, both arms held forward at belly height, palms facing each other with a wide empty gap between them, as if carrying an invisible box. | |
+| 2 | hold | 상자, 쟁반 들기 | Facing the viewer, both arms held forward at belly height, palms facing each other with a wide empty gap between them, as if carrying an invisible box. | 있음 |
 | 3 | give | 돈이나 물건 건네기 | Three-quarter view facing right, one arm stretched forward at chest height with the palm up, as if handing something over. The other arm hangs relaxed. | |
 | 4 | point | 가리키기, 고르기 | Facing the viewer, one arm raised out to the side at shoulder height, pointing at something. The other arm hangs relaxed. | |
-| 5 | walk-a | 걷기 첫 장 | Full side view facing right, walking, left leg forward and right leg back, arms slightly swinging. | |
+| 5 | walk-a | 걷기 첫 장 | Full side view facing right, walking, left leg forward and right leg back, arms slightly swinging. | 있음 |
 | 6 | walk-b | 걷기 둘째 장 | Full side view facing right, walking, right leg forward and left leg back, arms slightly swinging the opposite way. | |
-| 7 | side | 줄 서기, 구경 | Full side view facing right, standing still, arms relaxed at the sides. | |
-| 8 | back | 진열대, 화면 보기 | Seen directly from behind, standing still, arms relaxed at the sides. | |
-| 9 | reach | 선반에서 꺼내기 | Seen from behind at a slight angle, one arm stretched up high to reach a shelf that is not there. | |
-| 10 | look | 가격표, 영수증 보기 | Facing the viewer, one hand held up in front of the chest as if holding a small card, head tilted down and eyes looking at that hand. | |
-| 11 | sit | 의자에 앉기 | Three-quarter view facing right, sitting upright as if on an invisible chair, both hands resting on the knees. | |
-| 12 | desk | 사무실, 컴퓨터 | Full side view facing right, sitting as if on an invisible chair, both arms stretched forward at desk height as if typing. | |
-| 13 | drive | 운전, 배달 | Full side view facing right, sitting, both hands held forward at chest height as if gripping an invisible steering wheel. | |
-| 14 | think | 고민 | Facing the viewer, one hand on the chin, the other arm folded across the belly, eyes looking up to one side. | |
-| 15 | fold | 안 속는다, 버티기 | Facing the viewer, both arms folded across the chest, standing firm. | |
-| 16 | shrug | 모르겠다, 반전 | Facing the viewer, both arms slightly out to the sides with palms up, shoulders raised, a deadpan shrug. | |
+| 7 | side | 줄 서기, 구경 | Full side view facing right, standing still, arms relaxed at the sides. | 있음 |
+| 8 | back | 진열대, 화면 보기 | Seen directly from behind, standing still, arms relaxed at the sides. | 있음 |
+| 9 | reach | 선반에서 꺼내기 | Seen from behind at a slight angle, one arm stretched up high to reach a shelf that is not there. | 있음 |
+| 10 | look | 가격표, 영수증 보기 | Facing the viewer, one hand held up in front of the chest as if holding a small card, head tilted down and eyes looking at that hand. | 있음 |
+| 11 | sit | 의자에 앉기 | Three-quarter view facing right, sitting upright as if on an invisible chair, both hands resting on the knees. | 있음 |
+| 12 | desk | 사무실, 컴퓨터 | Full side view facing right, sitting as if on an invisible chair, both arms stretched forward at desk height as if typing. | 있음 |
+| 13 | drive | 운전, 배달 | Full side view facing right, sitting, both hands held forward at chest height as if gripping an invisible steering wheel. | 있음 |
+| 14 | think | 고민 | Facing the viewer, one hand on the chin, the other arm folded across the belly, eyes looking up to one side. | 있음 |
+| 15 | fold | 안 속는다, 버티기 | Facing the viewer, both arms folded across the chest, standing firm. | 있음 |
+| 16 | shrug | 모르겠다, 반전 | Facing the viewer, both arms slightly out to the sides with palms up, shoulders raised, a deadpan shrug. | 있음 |
 | 17 | flop | 지침, 돈이 없음 | Full side view, lying face down flat on the belly, arms and legs stretched out limp, face turned toward the viewer. | |
 | 18 | thumb | 좋아요, 결정 | Facing the viewer, one arm raised in front of the chest giving a thumbs up with a claw, completely expressionless. | |
+
+목록에 없지만 함께 받은 동작: `stand`(정면으로 가만히 서기), `wide`(두 팔을 옆으로 활짝, 막아서기나 "이만큼"), `work-turn`과 `hold-turn`(`work`, `hold`를 살짝 왼쪽으로 돌린 모습). **아직 없는 것: give, point, walk-b, flop, thumb.** 걷기는 `walk-a`와 `side`를 반 박마다 갈아 끼우면 된다. `think`는 입꼬리가 조금 내려가 있고 눈이 크다.
+
+## 쓰는 법
+
+- `videos/sloth/cut.py`가 `pose/`의 그림을 투명 배경으로 오려 `cut/이름.webp`로 만든다. 새 그림을 받으면 한 번 돌린다.
+- `videos/sloth/actor.js`의 `createCast()`로 배우를 부른다. 정한 박자에 동작을 갈아 끼우고, `bends`로 손과 팔을, `head`로 머리를 조금씩 움직인다. 손에 든 물건은 `actor.body`나 `actor.group`에 넣고 `at(px, py)`로 그림 속 손의 자리를 찾는다. 여러 명도 부를 수 있다.
+- 동작은 프레임과 프레임 사이에서 바꾼다(`Math.round(frame)`으로 고른다). 한 프레임 안에서 바꾸면 두 장이 겹쳐 찍힌다.
+- 본보기: `videos/poses-sample`(걷기, 줄 서기, 선반, 가격표, 고민, 컴퓨터, 운전, 상자 들기, 어깨 으쓱, 팔짱을 한 이야기로 이었다).
 
 ## 한 번에 넣는 프롬프트
 
@@ -53,7 +62,7 @@ You are making a pose library of ONE character. Below is a numbered list of pose
 
 HOW TO WORK
 - Generate exactly ONE image per reply, containing ONE character in ONE pose. Never make a grid, collage, sheet or several figures in one image.
-- Start now with pose 2. After each image, write only its number and name, then stop and wait.
+- Start now with pose 3. After each image, write only its number and name, then stop and wait.
 - When I write "next", generate the next pose on the list. When I write "again", redo the same pose. When I write a number, make that pose.
 - For every image, go back to the attached image as the reference, not to the images you made before.
 
