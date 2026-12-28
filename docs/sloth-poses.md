@@ -11,6 +11,8 @@
 
 ```
 Use the attached image as the exact character reference. Same plush sloth: same face, half-closed sleepy eyes, small straight neutral mouth (not smiling), same fur colors and texture, same body proportions and size in the frame, three claws on each hand and foot.
+COLORS (must match the attached image): soft sage green ONLY on the hood of the head, the shoulders and the upper back. The forearms, hands, belly, lower back, legs and feet are all warm cream beige. Never make the arms or legs green.
+MOUTH: one short straight horizontal line only. No vertical line under the nose, no downturned corners. Exactly three claws per hand, no extra thumb.
 Change only the pose. Full body, nothing cropped, centered, with wide empty margins on all sides.
 Pure white background (#FFFFFF), no floor, no cast shadow, no text.
 Soft even studio lighting, same as the reference. Eye-level camera, no perspective distortion.
@@ -42,7 +44,9 @@ POSE:
 | 15 | fold | 안 속는다, 버티기 | Facing the viewer, both arms folded across the chest, standing firm. | 있음 |
 | 16 | shrug | 모르겠다, 반전 | Facing the viewer, both arms slightly out to the sides with palms up, shoulders raised, a deadpan shrug. | 있음 |
 | 17 | flop | 지침, 돈이 없음 | Full side view, lying face down flat on the belly, arms and legs stretched out limp, face turned toward the viewer. | |
-| 18 | thumb | 좋아요, 결정 | Facing the viewer, one arm raised in front of the chest giving a thumbs up with a claw, completely expressionless. | |
+| 18 | thumb | 좋아요, 결정 | Facing the viewer, one arm raised in front of the chest giving a thumbs up with a claw, completely expressionless. (엄지도 발톱 셋 중 하나로) | |
+
+`thumb`와 `flop`은 한 번 받았지만 팔다리가 모두 초록이고 입 모양이 달라 넣지 않았다. 색을 적은 프롬프트로 다시 부탁했다.
 
 목록에 없지만 함께 받은 동작: `stand`(정면으로 가만히 서기), `wide`(두 팔을 옆으로 활짝, 막아서기나 "이만큼"), `work-turn`과 `hold-turn`(`work`, `hold`를 살짝 왼쪽으로 돌린 모습). **아직 없는 것: give, point, walk-b, flop, thumb.** 걷기는 `walk-a`와 `side`를 반 박마다 갈아 끼우면 된다. `think`는 입꼬리가 조금 내려가 있고 눈이 크다.
 
@@ -68,6 +72,8 @@ HOW TO WORK
 
 RULES FOR EVERY IMAGE
 Use the attached image as the exact character reference. Same plush sloth: same face, half-closed sleepy eyes, small straight neutral mouth (not smiling), same fur colors and texture, same body proportions and size in the frame, three claws on each hand and foot.
+COLORS (must match the attached image): soft sage green ONLY on the hood of the head, the shoulders and the upper back. The forearms, hands, belly, lower back, legs and feet are all warm cream beige. Never make the arms or legs green.
+MOUTH: one short straight horizontal line only. No vertical line under the nose, no downturned corners. Exactly three claws per hand, no extra thumb.
 Change only the pose. Full body, nothing cropped, centered, with wide empty margins on all sides.
 Pure white background (#FFFFFF), no floor, no cast shadow, no text.
 Soft even studio lighting, same as the reference. Eye-level camera, no perspective distortion.
