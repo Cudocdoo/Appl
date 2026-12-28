@@ -551,6 +551,27 @@ def sear(rng, v, seconds=0.5, **_):
     return edges(0.34 * hiss + 1.5 * crackle, 0.002, 0.05)
 
 
+# ── 스틸팬과 자물쇠: locked의 소리 ──
+def steelpan(rng, v, pitch="C5", seconds=0.6, bright=1.0, **_):
+    """스틸팬. 쇠판을 고무 채로 톡 치면 으뜸음 바로 뒤에 한 옥타브 위가 피어오르고, 높은 쇳소리는 금세 사라진다."""
+    t = T(seconds + 0.1); hz = hz_of(pitch) * rng.uniform(0.9985, 1.0015); x = np.zeros(t.size)
+    bend = 2 * np.pi * np.cumsum(hz * (1 + 0.006 * np.exp(-t * 30))) / SR
+    for ratio, amount, bloom, decay in ((1, 1, 0.002, 4.2), (2.003, 0.62, 0.016, 5.5), (3.01, 0.26, 0.010, 9), (4.03, 0.2 * v, 0.006, 13), (5.41, 0.12 * v, 0.002, 30), (6.78, 0.09 * v, 0.002, 42)):
+        if hz * ratio < 11000:
+            x += amount * (bright if ratio > 1.5 else 1) * np.sin(ratio * bend + ratio) * (1 - np.exp(-t / bloom)) * np.exp(-t * decay * (0.7 + hz / 1800) * 0.6 / seconds)
+    mallet = level(filt(noise(rng, t), "bandpass", [700, 3000])) * np.exp(-t * 260)
+    return edges(0.55 * np.tanh(1.15 * x) + 0.06 * v * mallet, 0.0006, 0.06)
+
+
+def latch(rng, v, up=1, **_):
+    """자물쇠의 '찰칵'. 걸쇠가 밀리는 작은 소리 뒤에 쇠가 제자리에 꽂힌다. up이 -1이면 풀리는 소리라 순서가 뒤집힌다."""
+    t = T(0.2); x = np.zeros(t.size)
+    for d, a, hz in ([(0, 0.45, 2450), (0.038, 1, 1480)] if up > 0 else [(0, 0.9, 1480), (0.032, 0.7, 2650)]):
+        u = np.clip(t - d, 0, None); on = t >= d
+        x += a * on * (0.45 * np.sin(2 * np.pi * hz * u) * np.exp(-u * 75) + 0.3 * np.sin(2 * np.pi * hz * 1.74 * u) * np.exp(-u * 110) + 0.5 * level(filt(noise(rng, t), "bandpass", [1500, 7500])) * np.exp(-u * 260) * 0.6)
+    return edges(x + 0.45 * np.sin(2 * np.pi * 240 * t) * np.exp(-t * 45), 0.0003)
+
+
 KIT = {
     "kick": (kick, "drums", 0.78, 0, 0, 0), "loaf": (loaf, "drums", 0.75, 0.10, 0, 0), "snap": (snap, "drums", 1.3, 0.16, 0.03, 0),
     "crisp": (crisp, "drums", 1.2, 0.12, 0.05, 0), "chop": (chop, "drums", 0.75, 0.14, 0.03, 0.08), "hat": (hat, "drums", 1.35, 0.04, 0, 0),
@@ -573,6 +594,7 @@ KIT = {
     "pizz": (pizz, "music", 0.8, 0.12, 0.10, 0.12), "clunk": (clunk, "drums", 0.9, 0.12, 0.02, 0),
     "clav": (clav, "music", 0.72, 0.07, 0.05, 0.08), "panel": (panel, "drums", 0.9, 0.14, 0.03, 0), "typing": (typing, "drums", 0.8, 0.10, 0, 0),
     "marimba": (marimba, "music", 0.85, 0.12, 0.10, 0.10), "sear": (sear, "drums", 0.8, 0.08, 0.02, 0),
+    "steelpan": (steelpan, "music", 0.8, 0.10, 0.12, 0.14), "latch": (latch, "drums", 0.85, 0.12, 0.03, 0),
 }
 
 
