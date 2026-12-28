@@ -6,7 +6,8 @@ import * as THREE from 'three';
 
 export const PX = 0.0019;                              // 그림 1픽셀의 크기. 키는 약 1.44
 const SIZE = 1024, MID = 512, FOOT = 900;
-const LOW = { side: 911, 'walk-a': 906, desk: 911, drive: 922, sit: 935, 'hold-turn': 904, 'work-turn': 904, look: 904, reach: 904, shrug: 904, wide: 904, think: 903 };   // 발끝이 900보다 아래인 동작. 바닥에 잘리지 않게 그만큼 올린다
+const LOW = { side: 911, 'walk-a': 906, desk: 911, drive: 922, sit: 935, 'hold-turn': 904, 'work-turn': 904, look: 904, reach: 904, shrug: 904, wide: 904, think: 903, flop: 734, thumb: 904, give: 902, 'walk-b': 903, push: 906, eat: 902, crouch: 905, sleep: 907 };   // 발끝(가장 낮은 곳)이 900이 아닌 동작. 바닥에 딱 닿게 올리거나 내린다
+const FLAT = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
 const ease = (t) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
 
 export async function createCast({ scene, camera, names }) {
@@ -22,7 +23,7 @@ export async function createCast({ scene, camera, names }) {
     const g = new THREE.PlaneGeometry(SIZE * PX, SIZE * PX, 48, 48).translate(0, (FOOT - SIZE / 2) * PX, 0), p = g.attributes.position;
     const rest = Array.from({ length: p.count }, (_, i) => [MID + p.getX(i) / PX, FOOT - p.getY(i) / PX]);
     const card = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: maps[names[0]], transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
-    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(560 * PX, 100 * PX), new THREE.MeshBasicMaterial({ map: shade, transparent: true, depthWrite: false }));
+    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(560 * PX, 440 * PX), new THREE.MeshBasicMaterial({ map: shade, transparent: true, depthWrite: false }));
     const group = new THREE.Group(), body = new THREE.Group(); card.frustumCulled = false; card.renderOrder = order; shadow.renderOrder = order - 1; group.add(shadow, body); body.add(card); scene.add(group);
     // turn: 0이면 앞, 1이면 종이가 옆으로 서서 안 보인다. head: 머리를 옆으로 미는 픽셀
     // bends: [{ x, y, r, dx, dy }] 그림의 (x, y) 둘레 r픽셀을 dx, dy만큼 민다. 손가락, 팔, 발을 따로 움직일 때 쓴다
@@ -38,7 +39,7 @@ export async function createCast({ scene, camera, names }) {
       p.needsUpdate = true;
       group.quaternion.copy(camera.quaternion); group.position.set(x, 0, z); group.scale.setScalar(scale);
       body.position.y = y; body.rotation.z = lean; body.scale.set((flip ? -1 : 1) * Math.max(0.02, Math.cos(turn * Math.PI / 2)) * (1 + squash * 0.5), 1 - squash, 1);
-      shadow.material.opacity = shadowK * Math.max(0, 1 - y * 1.4); shadow.position.y = 0.004;
+      shadow.material.opacity = shadowK * Math.max(0, 1 - y * 1.4); shadow.position.y = 0.008; shadow.quaternion.copy(group.quaternion).invert().multiply(FLAT);   // 바닥에 눕힌다
     }
     return { place, at, group, body, card };
   }

@@ -29,10 +29,10 @@ POSE:
 | --- | --- | --- | --- | --- |
 | 1 | work | 요리, 포장, 계산 | Facing the viewer, both arms reaching forward at belly height, elbows bent outward, palms down, as if working on a table that is not there. | 있음 |
 | 2 | hold | 상자, 쟁반 들기 | Facing the viewer, both arms held forward at belly height, palms facing each other with a wide empty gap between them, as if carrying an invisible box. | 있음 |
-| 3 | give | 돈이나 물건 건네기 | Three-quarter view facing right, one arm stretched forward at chest height with the palm up, as if handing something over. The other arm hangs relaxed. | |
-| 4 | point | 가리키기, 고르기 | Facing the viewer, one arm raised out to the side at shoulder height, pointing at something. The other arm hangs relaxed. | |
+| 3 | give | 돈이나 물건 건네기 | Three-quarter view facing right, one arm stretched forward at chest height with the palm up, as if handing something over. The other arm hangs relaxed. | 있음 |
+| 4 | point | 가리키기, 고르기 | Facing the viewer, one arm raised out to the side at shoulder height, pointing at something. The other arm hangs relaxed. | 있음 |
 | 5 | walk-a | 걷기 첫 장 | Full side view facing right, walking, left leg forward and right leg back, arms slightly swinging. | 있음 |
-| 6 | walk-b | 걷기 둘째 장 | Full side view facing right, walking, right leg forward and left leg back, arms slightly swinging the opposite way. | |
+| 6 | walk-b | 걷기 둘째 장 | Full side view facing right, walking, right leg forward and left leg back, arms slightly swinging the opposite way. | 있음 |
 | 7 | side | 줄 서기, 구경 | Full side view facing right, standing still, arms relaxed at the sides. | 있음 |
 | 8 | back | 진열대, 화면 보기 | Seen directly from behind, standing still, arms relaxed at the sides. | 있음 |
 | 9 | reach | 선반에서 꺼내기 | Seen from behind at a slight angle, one arm stretched up high to reach a shelf that is not there. | 있음 |
@@ -43,19 +43,17 @@ POSE:
 | 14 | think | 고민 | Facing the viewer, one hand on the chin, the other arm folded across the belly, eyes looking up to one side. | 있음 |
 | 15 | fold | 안 속는다, 버티기 | Facing the viewer, both arms folded across the chest, standing firm. | 있음 |
 | 16 | shrug | 모르겠다, 반전 | Facing the viewer, both arms slightly out to the sides with palms up, shoulders raised, a deadpan shrug. | 있음 |
-| 17 | flop | 지침, 돈이 없음 | Full side view, lying face down flat on the belly, arms and legs stretched out limp, face turned toward the viewer. | |
-| 18 | thumb | 좋아요, 결정 | Facing the viewer, one arm raised in front of the chest giving a thumbs up with a claw, completely expressionless. (엄지도 발톱 셋 중 하나로) | |
-| 19 | phone | 가격 비교, 주문, 알림 | Facing the viewer, both hands held together in front of the chest as if holding a phone, head tilted slightly down, eyes looking at the hands. | |
-| 20 | push | 쇼핑 카트, 무거운 것 밀기 | Three-quarter view facing right, leaning slightly forward, both arms stretched forward at belly height as if pushing a shopping cart that is not there. | |
-| 21 | carry | 장바구니, 짐 | Facing the viewer, both arms hanging straight down and slightly away from the body, claws curled as if holding a shopping bag in each hand. | |
-| 22 | eat | 음식, 카페 | Facing the viewer, both hands raised close to the mouth as if holding a sandwich, mouth still closed. | |
-| 23 | hand-up | 질문, 투표, 경매 | Facing the viewer, one arm raised straight up above the head. The other arm hangs relaxed. | |
-| 24 | crouch | 주머니 뒤지기, 줍기 | Three-quarter view facing right, crouching low, one hand reaching down to the ground as if picking up a coin. | |
-| 25 | sleep | 기다림, 밤샘 줄 | Three-quarter view facing right, sitting on the ground with legs stretched forward, eyes fully closed, head tilted to one side, arms resting on the lap. | |
+| 17 | flop | 지침, 돈이 없음 | Full side view, lying face down flat on the belly, arms and legs stretched out limp, face turned toward the viewer. | 있음 |
+| 18 | thumb | 좋아요, 결정 | Facing the viewer, one arm raised in front of the chest giving a thumbs up with a claw, completely expressionless. (엄지도 발톱 셋 중 하나로) | 있음 |
+| 19 | phone | 가격 비교, 주문, 알림 | Facing the viewer, both hands held together in front of the chest as if holding a phone, head tilted slightly down, eyes looking at the hands. | 있음 |
+| 20 | push | 쇼핑 카트, 무거운 것 밀기 | Three-quarter view facing right, leaning slightly forward, both arms stretched forward at belly height as if pushing a shopping cart that is not there. | 있음 |
+| 21 | carry | 장바구니, 짐 | Facing the viewer, both arms hanging straight down and slightly away from the body, claws curled as if holding a shopping bag in each hand. | 있음 |
+| 22 | eat | 음식, 카페 | Facing the viewer, both hands raised close to the mouth as if holding a sandwich, mouth still closed. | 있음 |
+| 23 | hand-up | 질문, 투표, 경매 | Facing the viewer, one arm raised straight up above the head. The other arm hangs relaxed. | 있음 |
+| 24 | crouch | 주머니 뒤지기, 줍기 | Three-quarter view facing right, crouching low, one hand reaching down to the ground as if picking up a coin. | 있음 |
+| 25 | sleep | 기다림, 밤샘 줄 | Three-quarter view facing right, sitting on the ground with legs stretched forward, eyes fully closed, head tilted to one side, arms resting on the lap. | 있음 |
 
-`thumb`와 `flop`은 한 번 받았지만 팔다리가 모두 초록이고 입 모양이 달라 넣지 않았다. 색을 적은 프롬프트로 다시 부탁했다.
-
-목록에 없지만 함께 받은 동작: `stand`(정면으로 가만히 서기), `wide`(두 팔을 옆으로 활짝, 막아서기나 "이만큼"), `work-turn`과 `hold-turn`(`work`, `hold`를 살짝 왼쪽으로 돌린 모습). **아직 없는 것: give, point, walk-b, flop, thumb.** 걷기는 `walk-a`와 `side`를 반 박마다 갈아 끼우면 된다. `think`는 입꼬리가 조금 내려가 있고 눈이 크다.
+목록에 없지만 함께 받은 동작: `stand`(정면으로 가만히 서기), `wide`(두 팔을 옆으로 활짝, 막아서기나 "이만큼"), `work-turn`과 `hold-turn`(`work`, `hold`를 살짝 왼쪽으로 돌린 모습). 표의 동작은 모두 있다. 걷기는 `walk-a`와 `side`를 반 박마다 갈아 끼운다. `walk-b`도 `walk-a`와 같은 발을 들고 있어 둘을 번갈아 쓰지 않는다(몸이 앞쪽을 더 보는 걸음으로 따로 쓴다). `flop`은 왼쪽을 보고 엎드렸다. `thumb`는 엄지까지 발톱이 넷이지만 작게 보여 그대로 쓴다. `think`는 입꼬리가 조금 내려가 있고 눈이 크다.
 
 ## 쓰는 법
 
@@ -65,6 +63,8 @@ POSE:
 - 본보기: `videos/poses-sample`(걷기, 줄 서기, 선반, 가격표, 고민, 컴퓨터, 운전, 상자 들기, 어깨 으쓱, 팔짱을 한 이야기로 이었다).
 
 ## 한 번에 넣는 프롬프트
+
+새 동작이 필요하면 `pose/stand.png`와 `pose/back.png` 두 장을 새 대화에 넣고, 아래 글에서 POSES 목록만 바꿔 쓴다. 털색을 적은 줄을 빼면 팔다리가 초록으로 나온다.
 
 기준 그림과 함께 한 번만 넣고, 그다음부터는 `next`(다음), `again`(다시), 번호로 이어 간다.
 

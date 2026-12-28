@@ -9,11 +9,11 @@ HERE = Path(__file__).parent; (HERE / 'cut').mkdir(exist_ok=True)
 
 def cut(name):
     photo = np.asarray(Image.open(HERE / f'pose/{name}.png').convert('RGB')).astype(float)
-    # 바깥에서 이어진 흰색과, 팔과 몸 사이에 갇힌 순백의 틈을 배경으로 본다. 얼굴의 크림색은 순백이 아니라서 남는다
+    # 바깥에서 이어진 흰색과, 팔과 몸 사이에 갇힌 흰 틈을 배경으로 본다. 얼굴의 크림색에는 순백이 없어서 남는다
     _, parts = cv2.connectedComponents((photo.min(2) > 236).astype('uint8')); back = parts == parts[2, 2]
-    count, parts, stats, _ = cv2.connectedComponentsWithStats((photo.min(2) > 250).astype('uint8'))
+    count, parts, stats, _ = cv2.connectedComponentsWithStats((photo.min(2) > 236).astype('uint8'))
     for i in range(1, count):
-        if stats[i, 4] > 120: back |= parts == i
+        if stats[i, 4] > 35 and photo[parts == i].min(1).max() > 252: back |= parts == i
     solid = cv2.morphologyEx((~back).astype('uint8'), cv2.MORPH_OPEN, np.ones((5, 5), 'uint8'))
     _, parts, stats, _ = cv2.connectedComponentsWithStats(solid); solid = (parts == 1 + np.argmax(stats[1:, 4])).astype(float)
     alpha = np.clip(cv2.GaussianBlur(cv2.erode(solid, np.ones((3, 3))), (0, 0), 1.3), 0, 1)
