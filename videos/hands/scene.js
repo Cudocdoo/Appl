@@ -1,4 +1,4 @@
-// "토스트 굽는 영상에, 왜 다들 반했을까요?": 똑같은 샌드위치 셋. 만드는 과정이 얼마나 보이는지만 다르다.
+// "이삭토스트 '이순채 효과', 왜 이렇게 통했을까요?": 똑같은 샌드위치 셋. 만드는 과정이 얼마나 보이는지만 다르다.
 //   동전은 값이 아니라 "느낀 가치"다. 실험 점수 4.77, 4.79, 5.68의 비율로 10, 10, 12닢.
 //   36박 전에는 셋째의 동전을 보여주지 않는다(답이 샌다). 58박에 사라지는 것은 늘어난 두 닢뿐이다.
 // 산호색은 동전과 나무늘보의 헤드폰에만 쓴다. 요리사도 까딱늘보다(사용자가 정함). 진행자와 헷갈리지 않게 헤드폰 대신 요리사 모자를 쓴다.
@@ -40,19 +40,8 @@ export async function createScene({ scene, camera, renderer, tl }) {
   const floor = [new THREE.Plane(new THREE.Vector3(0, 1, 0), 0.001)];            // 바닥 아래로 내려간 것은 보이지 않는다
 
   // ── 재질 ──
-  const glove = plastic('#cfe0e8', { roughness: 0.5, clearcoat: 0.25 });
   const wood = plastic('#dcbb8d', { roughness: 0.6, clearcoat: 0.1 }), steel = plastic('#4a4f55', { roughness: 0.42, metalness: 0.25 }), rim = plastic('#33373c', { roughness: 0.5 }), silver = plastic('#c3c8cd', { roughness: 0.35, metalness: 0.4 });
   const panel = matte('#cfd5da', { clippingPlanes: floor, clipShadows: true }), post = matte('#b4bcc3', { clippingPlanes: floor, clipShadows: true });
-
-  // ── 흰 장갑 ── 털팔 끝에 끼운다. 손가락은 나무늘보처럼 셋. 손바닥이 아래, 손가락이 앞(+z)
-  const GEO = { palm: box(0.18, 0.085, 0.16, 0.04), finger: new THREE.CapsuleGeometry(0.0285, 0.08, 8, 18).rotateX(Math.PI / 2), thumb: new THREE.CapsuleGeometry(0.026, 0.055, 8, 18).rotateX(Math.PI / 2), cuff: new THREE.CylinderGeometry(0.082, 0.094, 0.06, 32).rotateX(Math.PI / 2) };
-  function createGlove(side) {
-    const g = new THREE.Group(); put(g, GEO.palm, glove);
-    for (let i = 0; i < 3; i++) { const m = put(g, GEO.finger, glove, (i - 1) * 0.058, -0.01, 0.105 + (i === 1 ? 0.016 : 0)); m.rotation.x = 0.3; }
-    const t = put(g, GEO.thumb, glove, -side * 0.1, -0.012, 0.035); t.rotation.set(0.2, -side * 0.55, 0);
-    put(g, GEO.cuff, glove, 0, 0, -0.1); g.rotation.order = 'YXZ';
-    return g;
-  }
 
   // ── 샌드위치 ── 도마 위. lift: 위쪽 빵이 들린 높이
   const BOARD = 0.055;
@@ -67,18 +56,13 @@ export async function createScene({ scene, camera, renderer, tl }) {
   }
   const plates = [0, 1, 2].map(createSandwich), TOP_Y = plates[0].top;
 
-  // ── 요리사 까딱늘보 ── reach 0: 팔을 내림, 1: 손이 빵 양옆에 닿음. lift: 빵을 든 높이, tuck: 낮은 가림막 뒤에서 팔을 모음
+  // ── 요리사 까딱늘보 ── reach 0: 손이 배 앞, 1: 손이 빵 양옆에 닿음. lift: 빵을 든 높이
   const hire = await createWorkers();
   function createChef() {
-    const w = hire(scene), gloves = [createGlove(-1), createGlove(1)]; w.g.add(...gloves);
-    return { set(x, y, z, { k = 1, q = 0, reach = 0, lift = 0, nod = 0, tuck = 0 } = {}) {
+    const w = hire(scene);
+    return { set(x, y, z, { k = 1, q = 0, reach = 0, lift = 0 } = {}) {
       const g = w.g; g.visible = k > 0.01 && z > FAR_AWAY + 1; if (!g.visible) return;
-      g.position.set(x, y, z); squash(g, q, k); w.head.position.y = -0.012 * nod;
-      gloves.forEach((m, i) => {
-        const e = i ? 1 : -1, to = [e * mix(mix(0.33, 0.12, tuck), 0.235, reach), mix(mix(0.13, 0.24, tuck), TOP_Y + 0.035 + lift, reach), mix(0.03, 0.86, reach)];
-        w.arms[i].place(to, 0.02, 0.9 * reach, mix(1, 0.74 - 0.42 * lift, reach));
-        m.position.set(to[0] + e * 0.01, to[1] + 0.015, to[2] + 0.02); m.rotation.set(mix(1.35, 0.32, reach), -e * 0.55 * reach, 0);
-      });
+      g.position.set(x, y, z); squash(g, q, k); w.arms.forEach((a) => a.place(1.15 * reach, lift, 0.075 * reach, x));
     }, hide() { w.g.visible = false; } };
   }
   const chefs = [0, 1, 2].map(createChef);
@@ -92,12 +76,12 @@ export async function createScene({ scene, camera, renderer, tl }) {
   });
 
   // ── 철판과 토스트 ──
-  const grill = new THREE.Group(), deck = new THREE.Group(), toast = makeSlice(), turner = new THREE.Group(), cook = createGlove(1), sleeve = await createCookArm(); scene.add(grill); grill.add(deck); deck.add(toast, turner, cook, sleeve); deck.position.set(0, 0.02, 0.12); deck.rotation.x = 0.36;   // 앞으로 기울여 빵의 모양이 보이게 한다
+  const grill = new THREE.Group(), deck = new THREE.Group(), toast = makeSlice(), turner = new THREE.Group(), sleeve = await createCookArm(); scene.add(grill); grill.add(deck); deck.add(toast, turner, sleeve); deck.position.set(0, 0.02, 0.12); deck.rotation.x = 0.36;   // 앞으로 기울여 빵의 모양이 보이게 한다
   put(deck, box(1.16, 0.1, 0.86, 0.035), rim, 0, 0.13, 0); put(deck, box(1.08, 0.03, 0.78, 0.014), steel, 0, 0.182, 0);
   for (const x of [-0.42, 0.42]) { put(grill, box(0.1, 0.36, 0.09, 0.03), rim, x, 0.18, -0.2); put(grill, box(0.1, 0.09, 0.09, 0.03), rim, x, 0.045, 0.42); }
   put(turner, box(0.26, 0.012, 0.24, 0.005), silver, 0, 0, 0); const neck = put(turner, box(0.035, 0.014, 0.3, 0.006), silver, 0, 0.075, -0.24); neck.rotation.x = 0.52; put(turner, new THREE.CapsuleGeometry(0.024, 0.18, 6, 16).rotateX(Math.PI / 2 + 0.52), rim, 0, 0.2, -0.45);
-  toast.userData.toast(0.62); cook.scale.setScalar(1.45); sleeve.scale.setScalar(1.15);
-  const turned = new THREE.Quaternion(), lean = new THREE.Quaternion();
+  toast.userData.toast(0.62); sleeve.scale.setScalar(1.15);
+  const hold = new THREE.Vector3(), turned = new THREE.Quaternion(), lean = new THREE.Quaternion();
   const PLATE = 0.197, FLIP = 13;
   const flips = [s.flip0 - N, s.flip1, s.flip2, s.flip0], presses = [s.press1, s.press2, s.flip2 + 1.5 * BEAT];
   function placeGrill(f) {
@@ -112,15 +96,15 @@ export async function createScene({ scene, camera, renderer, tl }) {
     // 뒤집개: 날아가는 동안 튕겨 올랐다가 옆에서 기다린다. 누를 때는 빵 위로 온다
     const kick = arc(clamp((u ? u : 0) * 1.6)), wait = 1 - press, tx = mix(-0.06, 0.34, wait), ty = PLATE + mix(BREAD * 0.5 + 0.012, 0.05, wait) + 0.16 * kick + 0.1 * arc(press) * wait;
     turner.position.set(tx - 0.1 * kick, ty, mix(0.05, 0.1, wait)); turner.rotation.set(0.1 * wait - 0.35 * kick, -0.5, 0);
-    cook.position.copy(turner.position).add(new THREE.Vector3(Math.sin(0.5) * 0.46, 0.235 + 0.1 * kick, -Math.cos(0.5) * 0.46)); cook.rotation.set(0.42 - 0.3 * kick, -0.5, 0.25);
-    // 털팔은 장갑에서 오른쪽 위로 뻗고, 늘 화면을 본다
-    grill.updateMatrixWorld(true); sleeve.position.copy(cook.position).add(new THREE.Vector3(0.05, 0.06, -0.12)); deck.getWorldQuaternion(turned).invert(); sleeve.quaternion.copy(turned).multiply(camera.quaternion).multiply(lean.setFromAxisAngle(new THREE.Vector3(0, 0, 1), -0.82 + 0.12 * kick));
+    turner.updateMatrix(); hold.set(0, 0.2, -0.45).applyMatrix4(turner.matrix);   // 손잡이의 자리
+    // 털팔은 뒤집개 손잡이에서 오른쪽 위로 뻗고, 늘 화면을 본다
+    grill.updateMatrixWorld(true); sleeve.position.copy(hold).add(new THREE.Vector3(-0.01, 0.17, 0.2)); deck.getWorldQuaternion(turned).invert(); sleeve.quaternion.copy(turned).multiply(camera.quaternion).multiply(lean.setFromAxisAngle(new THREE.Vector3(0, 0, 1), -0.62));
   }
 
   // ── 세 자리 ──
   const X = [-PITCH, 0, PITCH].map((x) => x - 0.1), sets = [s.set1, s.set2, s.set3];
   const alone = (f) => glide((f - s.thank + 8) / 16);                            // 셋째만 가운데로 온다
-  const LIFT = 0.26;
+  const LIFT = 0.17;
   function thirdLift(f) {                                                       // 셋째의 손이 위쪽 빵을 든 높이. 22, 36박에 덮는다. 액자 안에서는 박자마다 한 번씩
     const once = (from, at) => LIFT * smooth((f - from) / 7) * drop(f, at, 5) * (f < at ? 1 : 0);
     if (f < s.merge) return once(s.show3, s.cover);
@@ -134,8 +118,8 @@ export async function createScene({ scene, camera, renderer, tl }) {
     const m = alone(f), gone = exit(f, s.clear - 1), lift = thirdLift(f), claps = jelly(f - s.cover, 0.07) + jelly(f - s.clap, 0.12) + jelly(f - s.work, 0.07) + jelly(f - s.work - 2 * BEAT, 0.07);
     for (const i of [0, 1, 2]) {
       const away = i < 2 ? FAR_AWAY * exit(f, s.thank + 2, 12) : FAR_AWAY * gone, x = i < 2 ? X[i] : mix(X[2], -0.14, m), up = rush(f, s.meet + i * 2, 12);
-      const only = i === 2 ? 1 : 0, reach = only * glide((f - s.show3 + 8) / 10) * (1 - glide((f - s.merge + 8) / 8) * (1 - glide((f - s.split + 3) / 10))), working = only * smooth((f - s.show3) / 6);
-      if (i > 0 || f < s.hide1) chefs[i].set(x, 0, mix(-0.12, FAR_AWAY, 1 - up) + away, { q: jelly(f - s.meet - i * 2 - 1, 0.05) + only * (jelly(f - s.clap, 0.05) + jelly(f - s.stamp, 0.08)), reach, lift: reach * lift, nod: working, tuck: i === 1 ? glide((f - s.hide2 + 8) / 8) : 0 });
+      const only = i === 2 ? 1 : 0, reach = only * glide((f - s.show3 + 8) / 10) * (1 - glide((f - s.merge + 8) / 8) * (1 - glide((f - s.split + 3) / 10)));
+      if (i > 0 || f < s.hide1) chefs[i].set(x, 0, mix(-0.12, FAR_AWAY, 1 - up) + away, { q: jelly(f - s.meet - i * 2 - 1, 0.05) + only * (jelly(f - s.clap, 0.05) + jelly(f - s.stamp, 0.08)), reach, lift: reach * lift });
       const c = glide((f - s.merge + 7) / 9) * (1 - glide((f - s.split + 7) / 9)), same = arc((f - s.merge + 9) / 11) + arc((f - s.split + 9) / 11);     // 셋이 하나로 겹쳤다가 다시 셋
       if (f > sets[i] - 13) plates[i].set(mix(x, X[1], c), 3.8 * drop(f, sets[i]) + 0.12 * same, FOOD_Z + 0.75 * c + away, { q: jelly(f - sets[i], 0.12) + jelly(f - s.merge - 2, 0.08) + jelly(f - s.split - 2, 0.08) + (only ? claps + jelly(f - s.stamp, 0.08) : 0), lift: only * lift });
     }
