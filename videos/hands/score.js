@@ -1,6 +1,6 @@
-// "토스트 굽는 영상에, 왜 다들 반했을까요?"의 안무 시간표와 소리. 박자를 프레임 번호로 바꾼다.
+// "이삭토스트 '이순채 효과', 왜 이렇게 통했을까요?"의 안무 시간표와 소리. 박자를 프레임 번호로 바꾼다.
 // 주인공은 나무 건반의 짧은 소절이다. 만드는 사람이 가려지면 벽 너머처럼 먹먹하고(open이 작다), 손이 보이는 36박에 활짝 열린다.
-// 56박에 "광고" 딱지가 붙으면 다시 먹먹해졌다가, 64박에 철판 소리와 함께 돌아온다. 철판, 도마, 장갑 낀 손이 드럼이다.
+// 56박에 "광고" 딱지가 붙으면 다시 먹먹해졌다가, 64박에 철판 소리와 함께 돌아온다. 철판, 도마, 빵을 덮는 손이 드럼이다.
 export default function score({ story, toFrame, beats }) {
   const frames = Object.fromEntries(Object.entries(story).map(([name, b]) => [name, toFrame(b)]));
   return { ...frames, mixer: 'studio', silence: [[toFrame(story.hush), toFrame(story.clap)], [toFrame(story.hang), toFrame(story.stamp)]], lufs: -14.8, sounds: makeSounds({ story, toFrame, beats }) };
