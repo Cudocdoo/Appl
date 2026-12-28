@@ -17,12 +17,9 @@
 요즘 자율주행 보조 기능(FSD)은 한 번에 사는 대신 구독으로 씁니다. 미국은 2026년 2월부터, 한국은 8월 21일부터 바뀌었고 국내 구독료는 월 15만 원입니다.
 
 출처
-2017년 테슬라 확인 내용: Electrek
-https://electrek.co/2017/09/09/tesla-extends-range-vehicles-for-free-in-florida-escape-hurricane-irma/
-미국 FSD 구독 전환: Electrek
-https://electrek.co/2026/01/14/tesla-tsla-stop-selling-full-self-driving-package-subscription-only/
-한국 FSD 구독 전환: 딜사이트
-https://dealsite.co.kr/articles/166793
+2017년 테슬라 확인 내용: Electrek, 2017년 9월 9일 기사
+미국 FSD 구독 전환: Electrek, 2026년 1월 14일 기사
+한국 FSD 구독 전환: 딜사이트, 2026년 8월 기사
 
 지금 파는 모든 테슬라에 잠긴 배터리가 있다는 뜻은 아닙니다. 구독은 배터리가 아니라 자율주행 보조 기능 이야기입니다.
 이미 한 번에 산 사람의 기능은 그대로입니다. 국내에서는 미국 생산 차량 등 일부만 쓸 수 있고, 운전자가 늘 지켜봐야 하는 기능입니다.
