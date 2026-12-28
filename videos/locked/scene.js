@@ -1,5 +1,6 @@
 // "허리케인이 오던 날, 테슬라가 갑자기 더 멀리 갔대요": 벽인 줄 알았던 배터리 끝이 문이었다.
 //   36박 전에는 자물쇠, 열쇠, 다섯째 칸을 보여주지 않는다(답이 샌다). 배터리 한 칸은 15kWh, 넷(60)과 다섯(75)은 실제 비율이다.
+//   54박부터는 배터리가 아니라 자율주행 보조 기능(운전대) 이야기다. 돈을 낸 달에만 자물쇠가 열리고 운전대가 저절로 돈다.
 // 산호색은 열쇠와 동전, 나무늘보의 헤드폰에만 쓴다. 운전자도 까딱늘보다(헤드폰 없음). 차는 실제 차를 닮지 않은 장난감이다.
 import * as THREE from 'three';
 import { clamp, smooth, mix, plastic, matte, put, box, drawing } from '/videos/slimit-patch/scene.js';
@@ -112,7 +113,15 @@ export async function createScene({ scene, camera, tl }) {
   // ── 자물쇠 ──
   const lock = group(); put(lock, box(0.19, 0.16, 0.08, 0.03), navy, 0, 0.08, 0); put(lock, new THREE.CylinderGeometry(0.018, 0.018, 0.01, 24).rotateX(Math.PI / 2), white, 0, 0.095, 0.042); put(lock, box(0.014, 0.05, 0.01, 0.004), white, 0, 0.065, 0.042);
   const hoop = group(lock); put(hoop, new THREE.TorusGeometry(0.055, 0.014, 14, 40, Math.PI), steel, 0, 0.05, 0); for (const x of [-0.055, 0.055]) put(hoop, new THREE.CylinderGeometry(0.014, 0.014, 0.06, 14), steel, x, 0.02, 0);
+  // 운전대의 자물쇠가 열린 정도. 한 번 샀을 때 58, 첫 달 61.5, 다시 내면 68.5에 열린다. 60과 64에 도로 잠긴다
+  const freed = (f) => glide(f, s.turn1 + 3, 7) - glide(f, s.month, 7) + glide(f, s.turn2 + 3, 7) - glide(f, s.relock + 8, 7) + glide(f, s.turn3 + 3, 7);
+  const WHEEL = [0.12, 0.68];
+  function placeWheelLock(f) {
+    const u = freed(f), z = FAR_AWAY * (1 - rush(f, s.solo + 4)) + FAR_AWAY * exit(f, s.home - 1, 11), shake = s.jerk.reduce((q, b) => q + jelly(f - b, 0.35), 0); lock.visible = true; lock.scale.setScalar(1.15);
+    lock.position.set(WHEEL[0] - 0.02 * u, mix(0.13, 0, u) + 0.1 * arc(u), mix(0.07, 0.3, u) + z); hoop.position.y = 0.15 + 0.05 * u; hoop.rotation.z = -0.35 * u; lock.rotation.z = shake + jelly(f - s.month, 0.15) + jelly(f - s.relock - 8, 0.15);
+  }
   function placeLock(f) {
+    if (f > s.solo + 2 && f < s.home) return placeWheelLock(f);
     const on = f > s.lock - 12 && f < s.solo + 2; lock.visible = on; if (!on) return;
     const k = at.k, onDoor = f < s.storm ? glide(f, s.shut, 9) : f < s.close - 9 ? 1 - glide(f, s.storm + 6, 9) : glide(f, s.close, 9), ground = [at.x + 0.98 * k + 0.02, 0, 0.3];
     const hung = [at.x + DOOR * k, 0.075 * k, 0.17 * k + 0.05]; lock.scale.setScalar(1.05 * k); lock.position.set(...ground.map((v, i) => mix(v, hung[i], onDoor))); lock.position.y += 2.4 * drop(f, s.lock) * (f < s.lock ? 1 : 0) + 0.3 * arc(onDoor); lock.position.z += FAR_AWAY * exit(f, s.solo, 13);
@@ -122,21 +131,26 @@ export async function createScene({ scene, camera, tl }) {
   // ── 열쇠 ── 끝이 왼쪽을 본다
   const key = group(), hole = new THREE.Shape(); hole.absarc(0, 0, 0.12, 0, Math.PI * 2); const cut = new THREE.Path(); cut.absarc(0.025, 0, 0.055, 0, Math.PI * 2, true); hole.holes.push(cut); const FLAT = { depth: 0.035, bevelEnabled: true, bevelSize: 0.01, bevelThickness: 0.01, bevelSegments: 4, curveSegments: 40 };
   put(key, new THREE.ExtrudeGeometry(hole, FLAT), coral, 0.16, 0, -0.018); put(key, box(0.36, 0.055, 0.045, 0.014), coral, -0.12, 0, 0); for (const [x, h] of [[-0.265, 0.1], [-0.19, 0.075]]) put(key, box(0.045, h, 0.04, 0.01), coral, x, -h / 2, 0);
-  const HAND = [-0.18, 0.62, 0.35];
+  const HAND = [-0.4, 0.6, 0.35], KEEP = [1.12, 1.0, 0.2], USE = [0.52, 0.2, 0.34];      // 손, 열쇠가 있는 곳(달력 위), 자물쇠 앞
   function placeKey(f) {
     let p, k = 1, turn = 0, lean = 0; const bob = 0.02 * Math.sin((f / (2 * BEAT)) * 2 * Math.PI);
     if (f > s.key - 14 && f < s.storm + 2) p = [1.06, 0.72 + bob, 0.3 + FAR_AWAY * (1 - rush(f, s.key)) + FAR_AWAY * exit(f, s.storm + 1, 12)];
     else if (f > s.solo - 12 && f < s.home) {
-      const hand = glide(f, s.still - 2, 14), slip = rush(f, s.slip + 6, 9) * (f >= s.slip - 3 ? 1 : 0), lend = glide(f, s.lend, 9), gone = exit(f, s.home - 1, 10);
-      p = [mix(mix(0.5, 0.22, hand), 0.86, slip), mix(mix(0.72, 0.68, hand), 1.2, slip) + (hand > 0.99 && slip === 0 ? 0 : bob), 0.35 + FAR_AWAY * (1 - rush(f, s.solo))].map((v, i) => mix(v, HAND[i], lend)); p[1] += 0.35 * arc(lend) ; p[2] += FAR_AWAY * gone;
-      k = mix(mix(1.45, 1.1, hand), 0.85, lend); turn = 2 * Math.PI * smooth((f - s.solo) / (3.5 * BEAT)); lean = -0.5 * arc((f - s.slip + 3) / 14) + 0.25 * lend;
+      // 돈을 낸 동안만 자물쇠 앞에 와 있고, 달이 바뀌면 달력 위로 돌아간다
+      const use = glide(f, s.turn1, 10) - glide(f, s.month - 2, 10) + glide(f, s.turn2, 7) - glide(f, s.relock + 6, 9) + glide(f, s.turn3, 7), shown = s.solo + 6;
+      p = KEEP.map((v, i) => mix(v, USE[i], use)); p[1] += bob * (1 - use) + 0.2 * arc(use); p[2] += FAR_AWAY * (1 - rush(f, shown)) + FAR_AWAY * exit(f, s.home - 1, 10); k = mix(1, 0.85, use); turn = [s.turn1, s.turn2, s.turn3].reduce((q, b) => q + 0.5 * arc((f - b + 1) / 7), 0);
     } else if (f > s.pass - 26 && f < s.pass + 22) { const u = clamp((f - s.pass + 26) / 46); p = [mix(3.4, -4.2, u), 0.86 + 0.12 * Math.sin(u * 7), mix(-3, 3.2, u)]; k = 1.2; lean = 0.12 * Math.sin(u * 9); }
     key.visible = Boolean(p); if (!p) return; key.position.set(...p); key.scale.setScalar(k); key.rotation.set(0, turn, lean);
   }
 
   // ── 저절로 도는 운전대 ── 자율주행 보조 기능
   const wheel = group(), rim = group(wheel); put(rim, new THREE.TorusGeometry(0.3, 0.035, 20, 64), navy); put(rim, box(0.56, 0.06, 0.04, 0.02), steel); put(rim, box(0.06, 0.3, 0.04, 0.02), steel, 0, -0.14, 0); put(rim, new THREE.CylinderGeometry(0.085, 0.085, 0.07, 36).rotateX(Math.PI / 2), navy);
-  function placeWheel(f) { size(wheel, f < s.wheel - 6 || f > s.hand ? 0 : pop(f, s.wheel, s.hand - 2), jelly(f - s.wheel, 0.1)); wheel.position.set(-0.55, 0.62, 0); wheel.rotation.x = -0.15; rim.rotation.z = -0.7 * glide(f, s.wheel + 14, 12) + 1.3 * glide(f, s.wheel + 30, 13); }
+  // 자물쇠가 열려 있을 때만 저절로 돈다. 잠긴 채로는 덜컥거리기만 한다
+  function placeWheel(f) {
+    wheel.visible = f > s.solo - 10 && f < s.home + 1; if (!wheel.visible) return;
+    wheel.scale.setScalar(1); wheel.position.set(...WHEEL, FAR_AWAY * (1 - rush(f, s.solo + 4)) + FAR_AWAY * exit(f, s.home - 1, 11)); wheel.rotation.x = -0.15;
+    const spin = (a, b, turns) => turns * smooth((f - a) / (b - a)); rim.rotation.z = -2 * Math.PI * (spin(s.turn1 + 2, s.still, 1 / 3) + spin(s.turn2 + 2, s.relock - 2, 1) + spin(s.turn3 + 2, s.home + 8, 5 / 3)) + s.jerk.reduce((q, b) => q + jelly(f - b, 0.22), 0);
+  }
 
   // ── 달력 ── 글자 없이 칸만. 한 장이 한 달
   const sheet = new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide, map: drawing(0.54, 0.44, 900, (p, w, h) => { p.fillStyle = '#fff'; p.fillRect(0, 0, w, h); for (let r = 0; r < 4; r++) for (let c = 0; c < 7; c++) { p.fillStyle = r === 2 && c === 4 ? '#f0654a' : '#cfd6dc'; p.beginPath(); p.arc(w * (0.12 + c * 0.127), h * (0.2 + r * 0.2), r === 2 && c === 4 ? 27 : 15, 0, 7); p.fill(); } }) });
@@ -144,7 +158,7 @@ export async function createScene({ scene, camera, tl }) {
   const page = group(cal); page.position.set(0, 0.485, 0.055); put(page, new THREE.PlaneGeometry(0.54, 0.44).translate(0, -0.23, 0), sheet);
   function placeCalendar(f) {
     const on = f > s.month - 12 && f < s.home + 2; cal.visible = on; if (!on) return;
-    size(cal, 1.1, jelly(f - s.month, 0.12) + s.rent.reduce((q, b) => q + jelly(f - b, 0.05), 0)); cal.position.set(0.86, 2.6 * drop(f, s.month), 0.05 + FAR_AWAY * exit(f, s.home - 1, 11));
+    size(cal, 1.1, jelly(f - s.month, 0.12) + s.rent.reduce((q, b) => q + jelly(f - b, 0.05), 0)); cal.position.set(1.12, 2.6 * drop(f, s.month), 0.05 + FAR_AWAY * exit(f, s.home - 1, 11));
     const next = s.flips.find((b) => f < b + 5), u = next === undefined ? 0 : smooth((f - next + 6) / 11); page.visible = next !== undefined; page.rotation.x = -2.9 * u;
   }
 
@@ -156,7 +170,8 @@ export async function createScene({ scene, camera, tl }) {
     // 싸게 판 차: 셋과 둘 (실제 비율이 아니다)
     if (f > s.pair - 4 && f < s.key) [[-0.72, 3], [0.72, 2]].forEach(([x, n], side) => { for (let i = 0; i < n; i++) { const b = s.pair + 4 + i * 4 + side * 2; if (f < b - 10) continue; const out = exit(f, s.key, 12); lay(x + (side ? 0 : -4 * out), 0.98 * BH + H * (i + 0.5) + 2 * drop(f, b) + (side ? 3 * out : 0), 0, side ? Math.max(1e-4, 1 - out) : 1); } });
     s.pay.forEach((b, i) => { if (f > b - 10 && f < s.storm + 2) lay(1.06, H * (i + 0.5) + 2.4 * drop(f, b), 0.3 + FAR_AWAY * exit(f, s.storm + 1, 12)); });
-    s.rent.forEach((b) => { const u = (f - b + 12) / 12; if (u > 0 && u < 1) lay(mix(HAND[0], 0.8, u), mix(HAND[1], 0.62, u) + 0.42 * arc(u), mix(0.4, 0.12, u), 0.8 * smooth(u / 0.15) * (1 - smooth((u - 0.88) / 0.12) * 0.99), Math.PI / 2 + u * 5); });
+    // 한 번에 살 때는 네 닢이 우르르, 이제는 달마다 한 닢씩
+    [...s.buy, ...s.rent].forEach((b) => { const to = b < s.month ? 0.9 : 0.55, u = (f - b + 12) / 12; if (u > 0 && u < 1) lay(mix(HAND[0], 1.05, u), mix(HAND[1], to, u) + 0.6 * arc(u), mix(0.4, 0.16, u), 0.8 * smooth(u / 0.15) * (1 - smooth((u - 0.88) / 0.12) * 0.99), Math.PI / 2 + u * 5); });
     while (used < 16) { c.position.set(0, -5, 0); c.scale.setScalar(1e-4); c.updateMatrix(); coins.mesh.setMatrixAt(used++, c.matrix); } coins.done();
   }
 
@@ -175,7 +190,7 @@ export async function createScene({ scene, camera, tl }) {
   function placeDriver(f) {
     const g = Math.round(f);
     if (g > s.call - 8 && g < s.ride) driver.place({ pose: 'phone', x: -1.22, z: 0.2, scale: 0.62 * pop(f, s.call, s.ride - 1), squash: jelly(f - s.call, 0.08), bends: [{ x: 440, y: 560, r: 60, dy: f < s.fill[0] ? -7 * arc(((f - s.call) % 8) / 8) : 0 }] });
-    else if (g > s.hand - 8 && g < s.home) driver.place({ pose: 'give', x: -0.74, z: 0.2, scale: 0.78 * pop(f, s.hand, s.home - 1), squash: jelly(f - s.hand, 0.08), bends: [{ x: 880, y: 530, r: 110, dx: 34 * smooth((f - s.slip + 10) / 9) * (1 - smooth((f - s.slip - 14) / 12)), dy: 9 * jelly(f - s.lend, 1) }] });
+    else if (g > s.hand - 8 && g < s.home) driver.place({ pose: 'give', x: -0.95, z: 0.2, scale: 0.72 * pop(f, s.hand, s.home - 1), squash: jelly(f - s.hand, 0.08), bends: [{ x: 880, y: 530, r: 110, dy: [...s.buy, ...s.rent].reduce((q, b) => q - 16 * arc((f - b + 16) / 12), 0) }] });
     else driver.group.visible = false;
   }
   const handset = group(driver.body); put(handset, box(0.13, 0.22, 0.02, 0.012), dark); { const [x, y] = driver.at(506, 560); handset.position.set(x, y, 0.03); }
@@ -196,7 +211,7 @@ export async function createScene({ scene, camera, tl }) {
     lens.position.copy(camera.position); lens.quaternion.copy(camera.quaternion); lens.updateMatrixWorld(); v.set(LACK[1], -0.12, 0.3).project(lens);
     tag.style.left = `${((v.x + 1) / 2) * tl.width}px`; tag.style.top = `${((1 - v.y) / 2) * tl.height}px`; tag.style.opacity = smooth((f - s.gap) / 6) * (1 - smooth((f - s.fill[2]) / 6));
     if (ready) return; ready = true;
-    const TOP = [84, -14], UNDER = [84, 96], PLACE = { 0: [94, -14], 1: [94, 108], 11: [128, 30], 20: [128, 30], 19: [128, 30] };
+    const TOP = [84, -14], UNDER = [84, 96], PLACE = { 0: [94, -14], 1: [94, 108], 11: [128, 30], 19: [116, 24] };
     for (const [a, b] of [[3, 4], [8, 9], [12, 13], [15, 16], [17, 18]]) { PLACE[a] = TOP; PLACE[b] = UNDER; }
     document.querySelectorAll('.caption').forEach((el, i) => {
       const [px, down] = PLACE[i] ?? [84, 0];
