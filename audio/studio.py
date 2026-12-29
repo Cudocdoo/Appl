@@ -572,6 +572,19 @@ def latch(rng, v, up=1, **_):
     return edges(x + 0.45 * np.sin(2 * np.pi * 240 * t) * np.exp(-t * 45), 0.0003)
 
 
+# ── 오르간: round-price의 주인공 ──
+def organ(rng, v, pitch="A4", seconds=0.14, bright=1.0, **_):
+    """짧게 끊어 치는 전기 오르간. 피리 여러 개를 겹친 소리라 치는 동안 줄지 않고, 손을 떼면 뚝 끊긴다. 첫머리의 '톡'이 박자를 또렷하게 한다."""
+    t = T(seconds + 0.03); hz = hz_of(pitch); out = np.zeros((t.size, 2))
+    for side, turn in ((0, 0.0), (1, 1.9)):                              # 스피커가 도는 떨림이 좌우에서 엇갈린다
+        wave = 2 * np.pi * hz * (t + 0.00011 * np.sin(2 * np.pi * 6.4 * t + turn))
+        x = sum(a * np.sin(r * wave + r) for r, a in ((0.5, 0.5), (1, 1), (1.5, 0.42), (2, 0.6), (3, 0.36 * bright), (4, 0.3 * bright), (6, 0.12 * bright), (8, 0.1 * bright)) if hz * r < 9000)
+        x += 0.75 * v * np.sin(3 * wave) * np.exp(-t * 24)               # 첫머리에만 울리는 높은 음
+        out[:, side] = np.tanh(0.62 * x) * (1 + 0.07 * np.sin(2 * np.pi * 6.4 * t + turn))
+    tick = filt(noise(rng, t), "bandpass", [1800, 6500]) * np.exp(-t * 520)
+    return edges((0.6 * out + 0.16 * v * bright * tick[:, None]) * np.clip((seconds + 0.03 - t) / 0.022, 0, 1)[:, None], 0.0016, 0.006)
+
+
 KIT = {
     "kick": (kick, "drums", 0.78, 0, 0, 0), "loaf": (loaf, "drums", 0.75, 0.10, 0, 0), "snap": (snap, "drums", 1.3, 0.16, 0.03, 0),
     "crisp": (crisp, "drums", 1.2, 0.12, 0.05, 0), "chop": (chop, "drums", 0.75, 0.14, 0.03, 0.08), "hat": (hat, "drums", 1.35, 0.04, 0, 0),
@@ -595,6 +608,7 @@ KIT = {
     "clav": (clav, "music", 0.72, 0.07, 0.05, 0.08), "panel": (panel, "drums", 0.9, 0.14, 0.03, 0), "typing": (typing, "drums", 0.8, 0.10, 0, 0),
     "marimba": (marimba, "music", 0.85, 0.12, 0.10, 0.10), "sear": (sear, "drums", 0.8, 0.08, 0.02, 0),
     "steelpan": (steelpan, "music", 0.8, 0.10, 0.12, 0.14), "latch": (latch, "drums", 0.85, 0.12, 0.03, 0),
+    "organ": (organ, "music", 0.62, 0.10, 0.08, 0.08),
 }
 
 
