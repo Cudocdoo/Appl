@@ -108,6 +108,9 @@ export async function createScene({ scene, camera, tl }) {
 
   const pop = (f, at) => { const c = clamp((f - at + 5) / 9) - 1; return f < at - 5 ? 0 : 1 + 2.4 * c ** 3 + 1.4 * c ** 2; };
 
+  // 기다리는 동안 한 번씩 튀는 자리: at에 닿는다
+  const hop = (f, beat, high) => high * arc((f - beat * BEAT + 9) / 9), nudge = (f, beat, power) => jelly(f - beat * BEAT, power);
+
   // 의자와 가격표. 두 벌 모두 { x, y, z, k, q }로 답한다
   const lift = (f) => clamp((f - s.sold + 5) / 12), LEFT = (f) => 3.2 * exit(f, s.sold + 3 * BEAT + 4, 40);
   function placeChairs(f, w) {
@@ -123,14 +126,15 @@ export async function createScene({ scene, camera, tl }) {
     }
     // 오른쪽 의자가 오고, 값이 바뀌고, 동전 셋이 빠진다
     if (between(f, s.come - 13, s.many + 2)) {
-      const c = glide(f, s.lose + 2, 13); seat[1] = { x: mix(0.7, 0, c), y: 0, z: zoom(f, s.come, s.many - 1), k: mix(1.08, 0.95, c), q: jelly(f - s.come, 0.12) };
-      sign[1] = turning(f, s.flip, ROUND, ODD); extra[1].swing = [0, 1, 2].reduce((q, i) => q + jelly(f - s.flip - 8 * i, 0.05) + jelly(f - s.lose - i * BEAT, 0.09), 0);
+      const c = glide(f, s.lose + 2, 13); seat[1] = { x: mix(0.7, 0, c), y: hop(f, 12, 0.07) + hop(f, 13, 0.07), z: zoom(f, s.come, s.many - 1), k: mix(1.08, 0.95, c), q: jelly(f - s.come, 0.12) };
+      sign[1] = turning(f, s.flip, ROUND, ODD); extra[1].swing = [0, 1, 2].reduce((q, i) => q + jelly(f - s.flip - 8 * i, 0.05) + jelly(f - s.lose - i * BEAT, 0.09), 0) + nudge(f, 12, 0.1) + nudge(f, 13, -0.1);
     }
     // 나란히: 묻고, 연다. 오른쪽은 46박에 물러나고 왼쪽만 가운데로 온다
     if (between(f, s.ask - 14, s.wait - 6)) {
       const near = glide(f, s.why, 13), p = [glide(f, s.push1, 9), glide(f, s.push2, 9), rush(f, s.quick, 9)], left = glide(f, s.seller, 12);
-      seat[0] = { x: mix(mix(-PAIR, 0, near), 0.44, left) + 0.02 * p[2], y: 0, z: FAR_AWAY * (1 - rush(f, s.ask - 1)) + 0.35 * (p[0] + p[1] + p[2]) + FAR_AWAY * exit(f, s.wait - 7, 9), k: mix(PK, 1.05, near) + 0.12 * p[0] + 0.12 * p[1] + 0.26 * p[2], q: jelly(f - s.push1, 0.05) + jelly(f - s.push2, 0.05) + jelly(f - s.quick, 0.1) };
-      extra[0].swing = jelly(f - s.push1, 0.12) + jelly(f - s.push2, 0.12) + jelly(f - s.quick, 0.2) + jelly(f - s.why, 0.08);
+      seat[0] = { x: mix(mix(-PAIR, 0, near), 0.44, left) + 0.02 * p[2], y: hop(f, 55, 0.09) + hop(f, 56, 0.09), z: FAR_AWAY * (1 - rush(f, s.ask - 1)) + 0.35 * (p[0] + p[1] + p[2]) + FAR_AWAY * exit(f, s.wait - 7, 9), k: mix(PK, 1.05, near) + 0.12 * p[0] + 0.12 * p[1] + 0.26 * p[2], q: jelly(f - s.push1, 0.05) + jelly(f - s.push2, 0.05) + jelly(f - s.quick, 0.1) + nudge(f, 55, 0.07) + nudge(f, 56, 0.07) };
+      extra[0].swing = jelly(f - s.push1, 0.12) + jelly(f - s.push2, 0.12) + jelly(f - s.quick, 0.2) + jelly(f - s.why, 0.08) + nudge(f, 55, -0.12) + nudge(f, 56, 0.12);
+      extra[1].swing = nudge(f, 38, 0.1);
       sign[0].tail = pop(f, s.quick);
       if (f < s.why + 3) seat[1] = { x: PAIR, y: 0, z: zoom(f, s.ask - 1, s.why + 1), k: PK, q: 0 }; sign[1] = { text: ODD };
     }
@@ -176,10 +180,10 @@ export async function createScene({ scene, camera, tl }) {
         lay(e * PAIR + e * 2.2 * v ** 1.8, H * (n - sunk + 0.5) * (1 - jelly(f - s.open, 0.14)) + 0.25 * arc(v), ZP + 2.2 * v ** 2, { stand: smooth(v * 3), turn: 5 * v });
       } });
       const fall = Array.from({ length: STACK }, (_, j) => smooth((f - s.count - j * 8 - 1) / 5)).reduce((a, b) => a + b, 0), m = glide(f, s.one, 13), past = exit(f, s.why + 3, 12);
-      if (f > s.extra - 11) lay(mix(PAIR, 0, m) + 1.4 * past, mix(H * (STACK - fall + 0.5) + 1.8 * drop(f, s.extra, 11), 0.45, m) + 0.06 * arc((f - s.extra) / 8) + 0.5 * past, mix(ZP, 1.6, m) + 9 * past, { stand: m, turn: 0.35 * m + 2 * Math.PI * m, k: 1 + 0.9 * m });
+      if (f > s.extra - 11) lay(mix(PAIR, 0, m) + 1.4 * past, mix(H * (STACK - fall + 0.5) + 1.8 * drop(f, s.extra, 11), 0.45, m) + 0.06 * arc((f - s.extra) / 8) + hop(f, 38, 0.3) + hop(f, 39, 0.3) + 0.5 * past, mix(ZP, 1.6, m) + 9 * past, { stand: m, turn: 0.35 * m + 2 * Math.PI * (m + glide(f, 45 * BEAT, 14)), k: 1 + 0.9 * m });
     }
     [[1, s.high, STACK + 1], [-1, s.fast, STACK]].forEach(([e, at, count]) => {   // 비싸게(높은 탑), 빨리(낮은 탑)
-      if (!between(f, at - 14, s.merge + 3)) return; for (let n = 0; n < count; n++) { const land = at - (count - 1 - n) * 1.2; lay(e > 0 ? PAIR : -BX, H * (n + 0.5) * (1 - jelly(f - at, 0.1)) + 2.2 * drop(f, land, 9), ZP + FAR_AWAY * exit(f, s.merge + 2, 12)); }
+      if (!between(f, at - 14, s.merge + 3)) return; for (let n = 0; n < count; n++) { const land = at - (count - 1 - n) * 1.2; lay(e > 0 ? PAIR : -BX, H * (n + 0.5) * (1 - jelly(f - at, 0.1)) + 2.2 * drop(f, land, 9) + (n === count - 1 ? hop(f, e > 0 ? 67 : 66.5, 0.26) : 0), ZP + FAR_AWAY * exit(f, s.merge + 2, 12)); }
     });
     while (used < 40) { c.position.set(0, -5, 0); c.scale.setScalar(1e-4); c.updateMatrix(); coins.mesh.setMatrixAt(used++, c.matrix); } coins.done();
   }

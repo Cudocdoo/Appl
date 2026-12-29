@@ -82,6 +82,8 @@ function makeSounds({ story: s, toFrame, beats }) {
   // 달력과 팔린 의자
   [0, 0.5, 1].forEach((d) => hit(s.wait + d, 'peel', undefined, 1.6, 0)); [1, 2, 3].forEach((d) => hit(s.sold + d, 'peel', undefined, 1.8, 0.15));
   hit(s.sold, 'panel', 'F2', 1.5, -0.2); hit(s.sold, 'satchel', 'D3', 2, -0.4); [['F4', -0.42], ['C5', 0], ['F5', 0.42]].forEach(([n, pan]) => organ(s.sold, n, 1.3, 0.3, pan, 1.1)); hit(s.sold + 1, 'paper', 'D4', 2, -0.3); [1.5, 2, 2.5, 3, 3.5].forEach((d, i) => hit(s.sold + d, 'step', i % 2 ? 'F3' : 'D3', 1.6 - 0.12 * i, -0.4 - 0.1 * i));
+  // 기다리는 동안 한 번씩 튀는 소리
+  [[12, 'loaf', 'D3', 1.7, 0.35], [13, 'loaf', 'F3', 1.7, 0.35], [38, 'coin', 'F6', 2.6, 0.45], [39, 'coin', 'A6', 2.6, 0.45], [45, 'coin', 'C6', 2.4, 0], [55, 'clunk', 'D3', 1.8, 0], [56, 'clunk', 'F3', 1.9, 0], [66.5, 'coin', 'A5', 2.2, -0.42], [67, 'coin', 'F6', 2.4, 0.42]].forEach((h) => hit(...h));
   // 높은 탑과 낮은 탑
   [0.5, 0.25, 0].forEach((d, i) => { hit(s.high - d, 'coin', ['A5', 'C6', 'F6'][i], 2.2, 0.42); hit(s.fast - d, 'coin', ['D5', 'F5', 'A5'][i], 2.2, -0.42); });
   past(s.merge - 0.5, 0, 1.3); hit(s.merge, 'paper', 'D4', 2.2, 0); hit(s.merge, 'clunk', 'F3', 1.5); hit(69.5, 'pop', 'F5', 2, 0); [s.face, s.face + 0.25, s.face + 0.5, s.face + 1, s.face + 1.25, s.face + 1.5].forEach((b, i) => hit(b, 'tap', ['A5', 'G5', 'F5', 'F5', 'G5', 'A5'][i], 1.8, 0));
