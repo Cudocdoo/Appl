@@ -74,14 +74,14 @@ function makeSounds({ story: s, toFrame, beats }) {
   past(s.safe - 0.5, 0.4, 1.3); hit(s.safe, 'clunk', 'E3', 2.2, 0.3); hit(s.safe, 'step', 'E2', 2, 0.3); [0, 1, 2].forEach((i) => [0, 0.25, 0.5, 0.75].forEach((d, j) => hit(s.pour + i + d - (i === 2 ? 0 : 0), 'coin', ['E6', 'D6', 'B5', 'A5'][j], 1.7 - 0.2 * i, 0.4)));
   hit(s.shut, 'panel', 'E2', 1.7, 0.3); hit(s.shut, 'latch', undefined, 2.4, 0.3); add(s.hush, 'swell', { pitches: ['B3', 'D#4', 'A4'], seconds: 0.8, gain: 0.7 });
   // 답: 금고가 열리고 백 개가 쏟아진다
-  add(s.open, 'latch', { gain: 2, pan: 0.3, up: -1, onGrid: true }); add(s.open, 'air', { gain: 1.1 }); hit(s.open, 'panel', 'E2', 1.7); pour(40.5, 43.5, 12, 0.2, 1.1); hit(44, 'step', 'E3', 1.6, 0);
+  add(s.open, 'latch', { gain: 2, pan: 0.3, up: -1, onGrid: true }); add(s.open, 'air', { gain: 1.1 }); hit(s.open, 'panel', 'E2', 1.7); pour(40.5, 43.5, 12, 0.2, 1.1); hit(44.5, 'coin', 'E6', 3.4, 0.2);   // 손에 든 동전을 던졌다 받는다
   for (let r = 0; r < 10; r++) { hit(s.wall + r / 2, 'coin', PENTA[r], 2.1, 0.2); hit(s.wall + r / 2, 'tom', ['E3', 'G3', 'A3', 'B3', 'D4'][Math.floor(r / 2)], 1.2, 0.1); }
   horns(51, 0.09, 1.2, { bright: 0.8 }); horns(51.5, 0.12, 1.3, { bright: 0.9, shift: 2 });
   // 쓰면 "둥" 하나, 들어오면 브라스와 동전
-  hit(s.one, 'tom', 'E3', 2.4, -0.4); spend(s.one, -0.4, 1.2); pour(s.rain1, s.rain1 + 1.25, 8, 0.2, 1.05); spend(s.out2, -0.4, 1); pour(s.rain2, s.rain2 + 1.25, 8, 0.2, 1.05); past(57.5, 0, 1.4);
+  hit(s.one, 'tom', 'E3', 2.4, -0.4); spend(s.one, -0.4, 1.2); [0, 0.25, 0.5].forEach((d, i) => hit(53 + d, 'coin', ['A5', 'B5', 'D6'][i], 2.2, 0.1 + 0.15 * i)); pour(s.rain1, s.rain1 + 1.25, 8, 0.2, 1.05); spend(s.out2, -0.4, 1); pour(s.rain2, s.rain2 + 1.25, 8, 0.2, 1.05); past(57.5, 0, 1.4);
   hit(s.cart, 'clunk', 'E3', 2, 0.3); for (let b = s.cart; b < s.turn; b += 0.5) hit(b, 'wheel', undefined, 1.5, 0.4); [58.5, 59, 59.5].forEach((b, i) => hit(b, 'tom', ['E3', 'G3', 'A3'][i], 1.9, 0.3));
   [s.more1, s.more2].forEach((b, i) => { pour(b - 0.25, b + 1, 6, -0.35, 1.1); [[0, 0.09], [0.25, 0.08], [0.75, 0.26]].forEach(([d, sec]) => horns(b + d, sec, 1.6 + 0.15 * i, { shift: 0, pan: -0.15 })); }); hit(61.5, 'tom', 'B3', 1.8, 0.3); hit(s.turn, 'step', 'A3', 1.8, 0);
-  [s.rise1, s.rise2, s.rise3].forEach((b, i) => { hit(b, 'tom', ['E3', 'A3', 'D4'][i], 2, 0); pour(b, b + 1, 4, 0, 1); }); hit(s.shrug, 'stick', undefined, 1.8, 0);
+  [s.rise1, s.rise2, s.rise3].forEach((b, i) => { hit(b, 'tom', ['E3', 'A3', 'D4'][i], 2, 0); pour(b, b + 1, 4, 0, 1); }); hit(69.5, 'step', 'E3', 1.8, 0); hit(s.shrug, 'stick', undefined, 1.8, 0);
   hit(s.home, 'coin', 'E6', 2.6, 0.35); past(s.home - 0.25, 0, 1); hit(s.hop, 'coin', 'B5', 2.3, 0.35); hit(80, 'coin', 'D6', 2.3, 0.35); past(s.again - 0.5, 0.5, 1.1); hit(s.again, 'step', 'D3', 1.7, 0.45); spend(s.again, 0.45, 0.9);
 
   // 물체 소리는 드럼과 소절보다 앞에 나서지 않는다

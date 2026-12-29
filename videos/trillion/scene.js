@@ -95,7 +95,7 @@ export async function createScene({ scene, camera, tl }) {
       const b = BURY[i], at = s.open + 5 + Math.round(42 * (i / 99)), u = clamp((f - at + 12) / 12); if (u <= 0 || f < s.open - 2) continue;
       let x = mix(SAFE_X - 0.2, HERO + b[0], u), y = mix(0.55, b[1], u * u) + (1.1 + 0.7 * random(i, 2)) * arc(u), z = mix(0.3, b[2], u), turn = b[3], tip = b[4] + 9 * (1 - u), stand = 0;
       const [wx, wy, wz, when] = wallAt(i), v = glide(f, when + (i % 10) * 0.4, 13); if (v > 0) { x = mix(x, wx, v); y = mix(y, wy, v) + 0.5 * arc(v); z = mix(z, wz, v); stand = v; turn = mix(turn, 0, v); tip = mix(tip, 0, v); }
-      const lift = glide(f, s.one, 14); y += 0.98 * lift; const nod = Math.floor(i / 10); if (f > when + 10 && f < s.one) z += 0.12 * arc((f - 51 * BEAT - nod) / 10);
+      const lift = glide(f, s.one, 14); y += 0.98 * lift + 0.13 * arc((f - 52.75 * BEAT - 0.9 * (i % 10)) / 8); const nod = Math.floor(i / 10); if (f > when + 10 && f < s.one) z += 0.12 * arc((f - 51 * BEAT - nod) / 10);
       const fall = clamp((f - s.rain1 + 5 - Math.round(24 * random(i, 4)) - 3 * (nod / 10)) / 10); if (fall >= 1) continue; if (fall > 0) { const a = 6.3 * random(i, 11), r = 0.4 * random(i, 12); x = mix(x, PILE2 + r * Math.cos(a), fall); y = mix(y, 0.6 - r, fall ** 2); z = mix(z, r * 0.6, fall); stand = 1 - fall; tip = 5 * fall; }
       lay(x, y, z, { stand, turn, tip });
     }
@@ -154,7 +154,7 @@ export async function createScene({ scene, camera, tl }) {
     // 64~72: 더미가 까딱늘보를 태우고 솟는다
     if (f >= s.rise1 - 2 && f < s.home + 2) {
       const up = [s.rise1, s.rise2, s.rise3].map((at) => clamp((f - at + 3) / 12)).map((v) => 1 - (1 - v) ** 3), top = 0.88 + 0.24 * (up[0] + up[1] + up[2]), z = FAR_AWAY * exit(f, s.home, 12), m = glide(f, s.rise1 + 4, 14), leap = clamp((f - s.rise1 + 2) / 10);
-      pile = { x: mix(-1.0, 0, m), z, top }; p = { pose: F < s.shrug - 1 ? 'stand' : 'shrug', x: mix(0.02, 0, leap), y: 0, z, scale: mix(0.72, 0.62, leap), squash: jelly(f - s.rise1 - 8, 0.1) + jelly(f - s.rise2 - 3, 0.09) + jelly(f - s.rise3 - 3, 0.09) + jelly(f - s.shrug, 0.09), shadowK: 0 }; p.lift = mix(0, top - 0.07, smooth(leap * 1.4)) + 0.4 * arc(leap);
+      pile = { x: mix(-1.0, 0, m), z, top }; p = { pose: F < s.shrug - 1 ? 'stand' : 'shrug', x: mix(0.02, 0, leap), y: 0, z, scale: mix(0.72, 0.62, leap), squash: jelly(f - s.rise1 - 8, 0.1) + jelly(f - s.rise2 - 3, 0.09) + jelly(f - s.rise3 - 3, 0.09) + jelly(f - s.shrug, 0.09) + jelly(f - 69.5 * BEAT, 0.1), shadowK: 0 }; p.lift = mix(0, top - 0.07, smooth(leap * 1.4)) + 0.4 * arc(leap) + 0.2 * arc((f - 69 * BEAT) / 8);
     }
     hero.place(p); if (p.lift) hero.group.position.y = p.lift;
     const [px, tilt] = HAT[p.pose], flopped = p.pose === 'flop', [hx, hy] = hero.at(px, flopped ? 372 : 212), twirl = 6.28 * (glide(f, s.gat + 4, 14) + glide(f, s.back + 4, 14)); for (const [g, on] of [[fedora, !gatted], [gat, gatted]]) { g.visible = on && p.scale > 0.01; g.position.set(hx + (p.head ?? 0) * PX, hy + hero.card.position.y + 0.3 * (arc((f - s.gat + 7) / 14) + arc((f - s.back + 7) / 14)), 0.02); g.rotation.set(0.2, twirl, tilt); }
@@ -176,7 +176,7 @@ export async function createScene({ scene, camera, tl }) {
     // 하루에 하나씩
     single(w, 2 * BEAT, [0.42, 0.8, 0.2], [1.13, 0.22, 0.2], 0.5); if (f < N / 2) { single(f, s.buy1, [LEFT, TOP, 0.2], [HERO - 0.36, 0.25, 0.2]); single(f, s.buy2, [LEFT, TOP, 0.2], [HERO + 0.36, 0.25, 0.2], 1.2); }
     for (let i = 0; i < 3; i++) for (let j = 0; j < 12; j++) single(f, s.pour + i * BEAT - 6 + j * 0.8, [LEFT + 0.3 * (random(j, i) - 0.5), 0.75 - i * 0.22, 0.2], [SAFE_X, 0.5, 0.1], 1.1 + 0.3 * random(i, j));
-    if (between(f, s.open - 1, s.wall + 4)) { const u = clamp((f - s.open + 1) / 8), v = exit(f, s.wall + 3, 10), [hx, hy] = hero.at(915, 505); lay(mix(SAFE_X - 0.2, HERO + hx * 0.78, u), mix(0.6, hy * 0.78 + 0.1, u) + 0.35 * arc(u) + 3 * v, 0.62, { stand: 1, turn: 6.3 * glide(f, 42 * BEAT, 12), k: 1.25 }); }
+    if (between(f, s.open - 1, s.wall + 4)) { const u = clamp((f - s.open + 1) / 8), v = exit(f, s.wall + 3, 10), [hx, hy] = hero.at(915, 505); lay(mix(SAFE_X - 0.2, HERO + hx * 0.78, u), mix(0.6, hy * 0.78 + 0.1, u) + 0.35 * arc(u) + 0.5 * arc((f - 43.5 * BEAT) / 16) + 3 * v, 0.62, { stand: 1, turn: 6.3 * glide(f, 42 * BEAT, 12) + 12.6 * smooth((f - 43.5 * BEAT) / 16), k: 1.25 }); }
     for (const at of [s.one, s.out2]) single(f, at, [PILE2, 0.7, 0.2], [-1.12, 0.45, 0.2], 0.7);
     // 마지막: 진행자 옆에 동전 하나
     if (f >= s.home - 12 && f < s.again + 6) { const k = 1.9, y = 0.23 * COIN * k, a = f / BEAT; lay(0.45, y + 2.6 * (1 - clamp((f - s.home + 11) / 11) ** 2) + hop(f, 75, 0.3) + hop(f, 80, 0.3), 0.2, { stand: 1, turn: 0.4 + 6.28 * (glide(f, 75 * BEAT, 12) + glide(f, 80 * BEAT, 12)) + 0.5 * Math.sin((a - 72) * 0.8), k: k * (1 - smooth((f - s.again) / 6)) }); }
