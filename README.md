@@ -69,6 +69,14 @@ npm run timeline -- coffee
 .venv/bin/python audio/make_audio.py coffee   # → out/coffee/audio.wav
 ```
 
+만든 것 검사하기 (`round-price` 자리에 영상 이름):
+
+```bash
+bash scripts/check/shoot.sh round-price $(seq 184 239)     # 여러 장을 네 묶음으로 동시에 찍기
+python3 scripts/check/frozen.py round-price                # 전체를 찍은 뒤, 1박 넘게 멈춘 곳 찾기
+.venv/bin/python scripts/check/sound.py round-price        # 박자별 크기와 소리 수, 전체 음량
+```
+
 ## 새 영상 만들기
 
 Claude에게 주제나 목적만 말해도 됩니다. 예: "분리수거 잘하자는 영상", "우리 동네 빵집 오픈 광고", "엄마 생신 축하".
