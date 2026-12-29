@@ -585,6 +585,36 @@ def organ(rng, v, pitch="A4", seconds=0.14, bright=1.0, **_):
     return edges((0.6 * out + 0.16 * v * bright * tick[:, None]) * np.clip((seconds + 0.03 - t) / 0.022, 0, 1)[:, None], 0.0016, 0.006)
 
 
+# ── 브라스와 긁는 기타: trillion의 주인공과 짝 ──
+def brass(rng, v, pitches=("D4", "G4", "B4"), seconds=0.12, bright=1.0, fall=0, scoop=1.0, **_):
+    """짧게 끊어 부는 나팔 묶음 '밥!'. 입술이 열리며 소리가 밝아지고, 음은 살짝 아래에서 밀고 올라온다. fall을 주면 끝에서 그만큼(반음) 주르륵 떨어진다."""
+    t = T(seconds + 0.06); out = np.zeros((t.size, 2)); p = np.clip(t / (seconds + 0.03), 0, 1)
+    for i, pitch in enumerate(pitches):
+        for side, d in ((0, -0.0022), (1, 0.0026)):                      # 한 음을 두 사람이 조금 다르게 분다
+            late = 0.002 + 0.006 * rng.random(); u = np.clip(t - late, 0, None)
+            bend = -scoop * 0.9 * np.exp(-u * 42) - fall * np.clip((p - 0.45) / 0.55, 0, 1) ** 1.6 + 0.06 * np.clip((t - 0.18) * 8, 0, 1) * np.sin(2 * np.pi * 5.6 * t + i)
+            hz = hz_of(pitch) * (1 + d) * 2 ** (bend / 12)
+            swell_in = np.clip(u / 0.022, 0, 1) ** 1.3
+            cutoff = 480 + (900 + 3300 * v * bright) * swell_in * (0.5 + 0.5 * np.exp(-u * 9))
+            x = additive(hz, t, cutoff, 0.35, rng=rng)
+            out[:, side] += x * swell_in * (0.72 + 0.28 * np.exp(-u * 16))
+            out[:, 1 - side] += 0.45 * x * swell_in * (0.72 + 0.28 * np.exp(-u * 16))
+    out = np.tanh(0.95 * out / len(pitches) ** 0.75)
+    out += (0.05 * v * filt(noise(rng, t), "bandpass", [1200, 5200]) * np.exp(-t * 60))[:, None]
+    end = np.clip((seconds + 0.06 - t) / (0.045 if not fall else 0.16), 0, 1)
+    return edges(0.62 * filt(out, "highpass", 170) * end[:, None], 0.002, 0.008)
+
+
+def chick(rng, v, pitch="E3", up=0, **_):
+    """줄을 손으로 막고 긁는 기타 '치카'. 여섯 줄이 몇 ms씩 어긋나 긁힌다. up이면 아래에서 위로 긁어 더 가볍다."""
+    t = T(0.075); x = np.zeros(t.size); hz = hz_of(pitch)
+    for i in range(6):
+        k = 5 - i if up else i; u = np.clip(t - 0.0021 * i, 0, None); on = t >= 0.0021 * i
+        n = noise(rng, t) * on * np.exp(-u * (95 + 14 * k))
+        x += filt(n, "bandpass", [700 + 260 * k, 2300 + 620 * k]) + 0.35 * on * np.sin(2 * np.pi * hz * (1 + 0.33 * k) * u) * np.exp(-u * 110)
+    return edges(0.42 * x * (0.75 if up else 1), 0.0004, 0.01)
+
+
 KIT = {
     "kick": (kick, "drums", 0.78, 0, 0, 0), "loaf": (loaf, "drums", 0.75, 0.10, 0, 0), "snap": (snap, "drums", 1.3, 0.16, 0.03, 0),
     "crisp": (crisp, "drums", 1.2, 0.12, 0.05, 0), "chop": (chop, "drums", 0.75, 0.14, 0.03, 0.08), "hat": (hat, "drums", 1.35, 0.04, 0, 0),
@@ -609,6 +639,7 @@ KIT = {
     "marimba": (marimba, "music", 0.85, 0.12, 0.10, 0.10), "sear": (sear, "drums", 0.8, 0.08, 0.02, 0),
     "steelpan": (steelpan, "music", 0.8, 0.10, 0.12, 0.14), "latch": (latch, "drums", 0.85, 0.12, 0.03, 0),
     "organ": (organ, "music", 0.62, 0.10, 0.08, 0.08),
+    "brass": (brass, "music", 0.62, 0.14, 0.10, 0.05), "chick": (chick, "drums", 2.1, 0.06, 0.02, 0),
 }
 
 

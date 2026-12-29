@@ -35,7 +35,8 @@ export async function createScene({ scene, camera, tl }) {
   const hop = (f, beat, high) => high * arc((f - beat * BEAT + 9) / 9);
 
   // ── 동전 ──
-  const coins = createCoins(scene, MAX), c = new THREE.Object3D(); let used = 0;
+  const coins = createCoins(scene, MAX); { const old = coins.mesh.geometry, { points } = old.parameters; coins.mesh.geometry = new THREE.LatheGeometry(points, 26); old.dispose(); }   // 작게 보이는 동전이 수백 개라 모서리를 줄여 빨리 찍는다
+  const c = new THREE.Object3D(); let used = 0;
   const lay = (x, y, z, { stand = 0, turn = 0, tip = 0, k = 1 } = {}) => { if (used >= MAX) throw new Error('동전이 모자라요'); c.position.set(x, y, z); c.rotation.set(stand * Math.PI / 2, turn, tip, 'YZX'); c.scale.setScalar(COIN * k); c.updateMatrix(); coins.mesh.setMatrixAt(used++, c.matrix); };
   // 더미: 꼭대기에서 내려오며 쌓은 껍질. 바닥 아래는 그리지 않으므로 top을 올리면 자라고 내리면 줄어든다
   const SHELL = []; for (let d = 0.02, l = 0; d < 1.8; d += 0.05, l++) { const r = 0.06 + SLOPE * d, n = Math.max(3, Math.round((2 * Math.PI * r) / 0.17)); for (let i = 0; i < n; i++) { const a = ((i + 0.5 * (l % 2) + 0.35 * random(i, l)) / n) * Math.PI * 2; if (Math.sin(a) < -0.4) continue; SHELL.push({ d: d + 0.02 * random(i, l + 50), x: r * Math.cos(a), z: r * Math.sin(a), turn: 6.3 * random(i + 9, l), tip: 0.7 * (random(i, l + 90) - 0.5) }); } }
@@ -179,7 +180,7 @@ export async function createScene({ scene, camera, tl }) {
     for (const at of [s.one, s.out2]) single(f, at, [PILE2, 0.7, 0.2], [-1.12, 0.45, 0.2], 0.7);
     // 마지막: 진행자 옆에 동전 하나
     if (f >= s.home - 12 && f < s.again + 6) { const k = 1.9, y = 0.23 * COIN * k, a = f / BEAT; lay(0.45, y + 2.6 * (1 - clamp((f - s.home + 11) / 11) ** 2) + hop(f, 75, 0.3) + hop(f, 80, 0.3), 0.2, { stand: 1, turn: 0.4 + 6.28 * (glide(f, 75 * BEAT, 12) + glide(f, 80 * BEAT, 12)) + 0.5 * Math.sin((a - 72) * 0.8), k: k * (1 - smooth((f - s.again) / 6)) }); }
-    while (used < MAX) { c.position.set(0, -5, 0); c.scale.setScalar(1e-4); c.updateMatrix(); coins.mesh.setMatrixAt(used++, c.matrix); } coins.done();
+    coins.mesh.count = used; coins.done();
   }
 
   // ── 화면 글자 ──
