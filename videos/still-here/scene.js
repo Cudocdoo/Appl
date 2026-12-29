@@ -99,10 +99,12 @@ export async function createScene({ scene, camera, tl }) {
   // 나가는 칸과, 옷이 남는 칸의 박자. 왼쪽은 넷, 오른쪽은 둘이 나간다
   const OUT = [{ 0: 0, 5: 0.5, 2: 1, 3: 1.5 }, { 4: 0, 2: 1 }].map((o, w) => Object.fromEntries(Object.entries(o).map(([i, b]) => [i, (w ? s.keep : s.open) + b * BEAT])));
   const STAY = [{ 1: s.open + 2 * BEAT, 4: s.open + 2.5 * BEAT }, { 0: s.hang, 1: s.hang + BEAT / 2, 3: s.hang + BEAT, 5: s.hang + 1.5 * BEAT }];
+  // 기다리는 동안 두 옷장이 번갈아 들썩인다. 양쪽이 똑같아야 답이 새지 않는다
+  const NUDGE = [0, 1, 2].map((i) => s.long + BEAT * 1.5 + i * BEAT), nudge = (f, side, power) => NUDGE.reduce((q, at) => q + jelly(f - at - side * 8, power), 0), hop = (f, side) => NUDGE.reduce((y, at) => y + 0.035 * arc((f - at - side * 8 + 7) / 7), 0);
   function placeWardrobes(f) {
     wardrobes.forEach((w, side) => {
-      const at = side ? s.long : s.short, on = between(f, at - 6, s.near + 2), e = side ? 1 : -1, z = FAR_AWAY * exit(f, s.near + 1, 13); size(w.g, on ? pop(f, at) * 1.08 : 0, jelly(f - at, 0.1) + (side ? 0 : jelly(f - s.open, 0.08))); w.g.position.set(e * WX, 0, z);
-      const c = pair[side]; size(c.g, on ? pop(f, at + 4) * 0.78 : 0, jelly(f - at - 4, 0.1)); c.set(side ? 1 : 0.12); c.g.position.set(e * WX - (side ? 0.06 : 0), 0.8 + 0.8 * drop(f, at + 4, 8), z); c.g.rotation.y = -0.62;
+      const at = side ? s.long : s.short, on = between(f, at - 6, s.near + 2), e = side ? 1 : -1, z = FAR_AWAY * exit(f, s.near + 1, 13); size(w.g, on ? pop(f, at) * 1.08 : 0, jelly(f - at, 0.1) + (side ? 0 : jelly(f - s.open, 0.08)) + nudge(f, side, 0.06)); w.g.position.set(e * WX, 0, z);
+      const c = pair[side]; size(c.g, on ? pop(f, at + 4) * 0.78 : 0, jelly(f - at - 4, 0.1) + nudge(f, side, 0.1)); c.set(side ? 1 : 0.12); c.g.position.set(e * WX - (side ? 0.06 : 0), 0.8 + 0.8 * drop(f, at + 4, 8) + hop(f, side), z); c.g.rotation.y = -0.62;
       if (!on) return;
       w.cells.forEach(({ x, y, b, k, bar }, i) => {
         const out = OUT[side][i], stay = STAY[side][i], shake = between(f, s.shake, s.hush) ? 0.075 * Math.sin((f - s.shake) * 1.25 + (i % 3)) * Math.exp(-((f - s.shake) % BEAT) / 5) : 0;
@@ -138,6 +140,7 @@ export async function createScene({ scene, camera, tl }) {
     const x = first ? mix(0.92, -0.24, glide(f, s.pile + 2, 14)) : mix(3.2, 0.95, rush(f, s.arrive, 58)), z = first ? FAR_AWAY * (1 - rush(f, s.queue - 1, 12)) + FAR_AWAY * exit(f, s.study - 2, 12) : FAR_AWAY * exit(f, s.home - 2, 12);
     size(shop, first ? 1 : 0.95, jelly(f - s.queue, 0.06) + [0, 1, 2].reduce((q, i) => q + jelly(f - s.refund - i * BEAT, 0.05), 0) + jelly(f - s.arrive, 0.05)); shop.position.set(x, 0, z - 0.1); return { x, z };
   }
+  const COINHOP = [s.arrive + 8, s.glance + 16, s.glance + 32, s.past + 16];
   function placeCoins(f) {
     used = 0; const at = shop.visible ? shop.position : null;
     for (let i = 0; i < 3; i++) { const paid = s.refund + i * BEAT, u = clamp((f - paid + 9) / 9); if (between(f, paid - 9, s.pile + 4)) lay(mix(0.8, QX[i] + 0.02, u) - 3.4 * exit(f, s.pile + 1 + (2 - i), 12), mix(0.62, 0.36, u) + 0.5 * arc(u), 0.3, { stand: 1, turn: 0.35 + 5 * (1 - u) }); }
@@ -145,7 +148,7 @@ export async function createScene({ scene, camera, tl }) {
       const off = s.drain + (TOWER - 1 - n) * 8, t = n >= 1 ? clamp((f - off) / 16) : 0; if (t >= 1) continue; const land = s.pile + 6 + n * 3; if (f < land - 9) continue;
       lay(-1.02 - 1.7 * t ** 1.6, H * (n + 0.5) + 1.6 * drop(f, land, 9) + 0.25 * arc(t * 0.9), 0.15 + 1.6 * t ** 2 + FAR_AWAY * exit(f, s.study - 2, 12), { stand: smooth(t * 3), turn: 4 * t });
     }
-    if (between(f, s.back, s.home) && at) lay(at.x + 0.12, 0.443 * 0.95 + 0.115 + 0.07 * arc((f - s.arrive) / 9), at.z + 0.13, { stand: 1, turn: 0.35 + 0.25 * Math.sin((f / BEAT) * Math.PI) * (f > s.arrive ? 1 : 0) });
+    if (between(f, s.back, s.home) && at) lay(at.x + 0.12, 0.443 * 0.95 + 0.115 + COINHOP.reduce((y, at) => y + 0.09 * arc((f - at + 9) / 9), 0), at.z + 0.13, { stand: 1, turn: 0.35 + 0.25 * Math.sin((f / BEAT) * Math.PI) * (f > s.arrive ? 1 : 0) });
     while (used < 12) { c.position.set(0, -5, 0); c.scale.setScalar(1e-4); c.updateMatrix(); coins.mesh.setMatrixAt(used++, c.matrix); } coins.done();
   }
 
@@ -157,7 +160,7 @@ export async function createScene({ scene, camera, tl }) {
     const u = rush(f, s.arrive, 58); if (f >= s.back) p.x = mix(HX, -0.36, u);
     if (pose === 'push') { p.y = 0.045 * Math.abs(Math.sin(((f - s.back) / BEAT) * Math.PI)) * (f < s.arrive ? 1 : 0); p.lean = -0.03; }
     if (pose === 'sleep') p.bends.push({ x: 500, y: 640, r: 190, dy: 7 * Math.sin(((f - since) / (2 * BEAT)) * Math.PI * 2) });
-    if (pose === 'look') p.head = -10 * smooth((f - since - 8) / 6);
+    if (pose === 'look') p.head = f < s.glance ? -10 * smooth((f - since - 8) / 6) : 16 * smooth((f - s.glance - 9) / 6) - 30 * smooth((f - s.glance - 25) / 6);
     if (pose === 'walk-a') { const v = clamp((f - s.turn) / (s.past - s.turn)), w = Math.floor((F - s.turn) / (BEAT / 2)); p.flip = true; p.pose = w % 2 ? 'side' : 'walk-a'; p.x = -0.36 - 0.35 * v - 2.6 * v ** 4; p.z = 0.5 * v + 5.2 * v ** 3; p.y = 0.05 * Math.abs(Math.sin(((f - s.turn) / (BEAT / 2)) * Math.PI)); if (F > s.turn + 5) p.turn = 0; p.squash = 0; }
     if (F >= s.month) p.pose = WORN + p.pose;           // 한 달째부터는 니트를 입고 있다
     hero.place(p);
