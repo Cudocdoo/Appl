@@ -66,8 +66,8 @@ function makeSounds({ story: s, toFrame, beats }) {
   hit(s.stare, 'step', 'E3', 1.7, -0.4); tom(12.5, 'E4', 1.1, -0.4); hit(13, 'tray', 'B5', 1.8, -0.5); past(s.sweep, 1.4, 0.4, 0.42); boom(s.sweep, 0.85);
   // 542억: 동전 열한 개가 한 음씩 오른다. 643억: 두 개 더, 더 높이
   const UP = ['E5', 'G5', 'A5', 'B5', 'D6', 'E6', 'G6']; for (let i = 0; i < 11; i++) { hit(s.coins + i / 4, 'coin', UP[Math.floor(i / 2)], 1.9 + 0.04 * i, 0.4); if (i % 2 === 0) tom(s.coins + i / 4, ['E2', 'E2', 'G2', 'G2', 'B2', 'B2'][i / 2], 1.2 + 0.06 * i, 0.4); }
-  hit(18, 'clunk', 'B2', 1.8, 0.4); tom(18.75, 'E2', 1.4, 0.4); tom(19, 'E2', 1.5, 0); add(19, 'kick', { gain: 1.3 });
-  boom(s.rise, 1.25); add(s.rise, 'oven', { pitch: 'E2', gain: 1.7, pan: -0.2, onGrid: true }); for (let i = 0; i < 13; i++) hit(s.rise + 0.125 * Math.round((2 + i * 3) / 2), 'coin', UP[Math.floor(i / 2)], 2 + 0.05 * i, -0.4); fill(23, ['B3', 'D4', 'E4', 'G4'], 1.1, -0.35); hit(23.5, 'step', 'E3', 1.6, -0.4); hit(25, 'tray', 'E5', 1.8, -0.4);
+  hit(18, 'coin', 'E5', 2, 0.4); hit(19, 'tray', 'E5', 1.6, -0.4); tom(18.75, 'E2', 1.4, 0.4); tom(19, 'E2', 1.5, 0); add(19, 'kick', { gain: 1.3 });
+  boom(s.rise, 1.25); add(s.rise, 'oven', { pitch: 'E2', gain: 1.7, pan: -0.2, onGrid: true }); for (let i = 0; i < 13; i++) hit(s.rise + 0.125 * Math.round((2 + i * 3) / 2), 'coin', UP[Math.floor(i / 2)], 2 + 0.05 * i, -0.4); fill(23, ['B3', 'D4', 'E4', 'G4'], 1.1, -0.35); hit(23.5, 'step', 'E3', 1.6, -0.4); hit(24.5, 'coin', 'G6', 2.6, -0.4); hit(25, 'tray', 'E5', 1.8, -0.4);
   // 나눠 갖는다: 동전이 작은 가게들로
   fill(s.share, ['E2', 'G2', 'B2', 'E2'], 0.85, 0.4); for (let i = 0; i < 5; i++) { hit(s.share + 0.25 * Math.round((4 + i * 6 - 6) / 4), 'clunk', ['B2', 'D3', 'E3', 'G3', 'A3'][i], 1.5, 0.5); hit(s.share + 0.25 * Math.round((10 + i * 6) / 4), 'coin', ['B5', 'A5', 'G5', 'E5', 'D5'][i], 1.8, 0.5); } boom(s.both, 1); hit(s.both, 'coin', 'E6', 2.3, -0.4); tom(30, 'E4', 1.4, -0.35); tom(30.5, 'E2', 1.4, 0.4); tom(31, 'G4', 1.4, -0.35); tom(31.5, 'E2', 1.4, 0.4);
   // 소보로 하나
@@ -78,7 +78,7 @@ function makeSounds({ story: s, toFrame, beats }) {
   boom(s.alone, 0.7); past(s.alone, 0.9, 0, 0.4); tom(44.5, 'B3', 1, -0.3);
   // 백화점
   past(s.store - 0.5, 1.3, 0.4); boom(s.store, 1.05); hit(s.store, 'oven', 'E2', 2, 0.4); hit(s.offer, 'wheel', undefined, 1.8, 0.4); hit(s.offer, 'clunk', 'E3', 2, 0.4); tom(46.5, 'B2', 1.3, 0.4);
-  boom(s.fold, 0.7); hit(s.fold, 'step', 'E3', 2, -0.3); tom(s.fold, 'E4', 1.7, -0.3); hit(48, 'clunk', 'E3', 1.7, 0.4); hit(s.back, 'wheel', undefined, 1.7, 0.4); past(s.back + 0.25, 1.2, 0.4, 0.42); tom(s.back, 'E2', 1.5, 0.3); tom(49.5, 'E4', 1.2, -0.3); tom(50, 'E2', 1.3, 0); add(50, 'kick', { gain: 1.1 }); tom(50.5, 'B3', 1.1, -0.2); tom(50.75, 'E4', 1.2, -0.2);
+  boom(s.fold, 0.7); hit(s.fold, 'step', 'E3', 2, -0.3); tom(s.fold, 'E4', 1.7, -0.3); hit(48, 'clunk', 'E3', 1.7, 0.4); hit(s.back, 'wheel', undefined, 1.7, 0.4); past(s.back + 0.25, 1.2, 0.4, 0.42); tom(s.back, 'E2', 1.5, 0.3); tom(49.5, 'E4', 1.2, -0.3); tom(50, 'E2', 1.3, 0); add(50, 'kick', { gain: 1.1 }); hit(50.5, 'oven', 'D2', 1.7, 0); tom(50.5, 'B3', 1.1, -0.2); tom(50.75, 'E4', 1.2, -0.2);
   add(s.hush, 'swell', { pitches: ['B3', 'D4', 'G4'], seconds: 0.9, gain: 0.7 });
   // 답: 문이 열리고 손님이 쏟아진다
   add(s.open, 'air', { gain: 1.1 }); boom(s.open, 1.45); hit(s.open, 'oven', 'G2', 2); hit(s.open, 'tray', 'G5', 2); add(s.open, 'bass', { pitch: 'G1', seconds: 0.45, gain: 1.4 });

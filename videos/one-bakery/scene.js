@@ -126,6 +126,7 @@ export async function createScene({ scene, camera, tl }) {
       q = jelly(f - s.grow, 0.1) + jelly(f - s.alone, 0.06) + jelly(f - s.open, 0.2) + jelly(f - s.hop, 0.16) + jelly(f - s.pay, 0.05) + (between(f, s.open + 2, s.snap - 8) ? jelly((f - s.open) % 8, 0.03) : 0); y = 0.22 * arc((f - s.hop + 10) / 10);
       open = f > s.open - 1 ? (1 - (1 - clamp((f - s.open + 1) / 5)) ** 3) : 0;
     }
+    for (const b of [19, 50.5]) { q += 0.09 * arc((f - b * BEAT) / 7); y += 0.1 * arc((f - b * BEAT + 8) / 8); }   // 가만히 있는 사이 한 번 들썩인다
     size(main.g, k, q); main.g.position.set(x, y, z); main.g.rotation.y = 0.0; main.door.rotation.y = 1.9 * open + jelly(f - s.open - 4, 0.3);
     branches.forEach((b, i) => {
       const at = s.grow + 8 + i * 14, on = between(f, at - 12, s.alone + 14), px = [-0.92, 0.92, -0.5, 0.5][i], pz = [-0.3, -0.3, -1.6, -1.6][i], shut = s.shut + i * 8, away = exit(f, s.alone + 2 + 2 * i, 12);
@@ -139,7 +140,7 @@ export async function createScene({ scene, camera, tl }) {
     { const at = s.sell + 8, on = between(f, at - 12, s.sweep + 14); size(single, on ? 0.98 : 0, jelly(f - at, 0.2) + jelly(f - 10.5 * BEAT, 0.1)); if (on) single.position.set(ROW.left - 3.6 * exit(f, s.sweep + 6, 12), 2.6 * drop(f, at) + hop(f, 13, 0.12), 0.3); }
     // 동전 탑: 11개와 13개
     if (between(f, s.coins - 14, s.bun + 4)) {
-      const gone = exit(f, s.bun, 12), tower = (n, x, when, from) => { for (let i = 0; i < n; i++) { const at = when(i); if (f < at - 10) continue; const u = clamp((f - at + 10) / 10), wave = 0.05 * arc((f - s.both - i * 1.2 + 6) / 10) * i * 0.35; coin({ x: x + 0.012 * Math.sin(i * 2.3), y: CH * (i + 0.5) + from * (1 - u * u) + wave, z: 0.3 + FAR_AWAY * gone, turn: i, k: CK, a: 0.4 * (1 - u) }); } };
+      const gone = exit(f, s.bun, 12), tower = (n, x, when, from) => { for (let i = 0; i < n; i++) { const at = when(i); if (f < at - 10) continue; const u = clamp((f - at + 10) / 10), wave = 0.05 * arc((f - s.both - i * 1.2 + 6) / 10) * i * 0.35 + (n === 11 ? 0.05 * arc((f - 18 * BEAT - i + 5) / 9) * i * 0.35 : i > 10 ? (0.16 + 0.12 * (i - 11)) * arc((f - 24.5 * BEAT + 11) / 11) : 0); coin({ x: x + 0.012 * Math.sin(i * 2.3), y: CH * (i + 0.5) + from * (1 - u * u) + wave, z: 0.3 + FAR_AWAY * gone, turn: i, k: CK, a: 0.4 * (1 - u) }); } };
       tower(11, ROW.right, (i) => s.coins + i * 4, 2.2); tower(13, ROW.left, (i) => s.rise + 2 + i * 3, 2.2);
       for (let i = 0; i < 5; i++) { const at = s.share + 10 + i * 6, u = clamp((f - at + 12) / 12); if (u > 0 && u < 1) coin({ x: mix(1.15, 0.72 + i * 0.235, u), y: mix(0.45, 0.12, u) + 0.55 * arc(u), z: mix(0.2, 0.85, u), stand: 1, turn: 6 * u, k: 0.42 }); }   // 가맹점 몫. 탑의 동전은 줄지 않는다(이미 나눈 뒤의 숫자다)
     }
