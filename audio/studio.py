@@ -615,6 +615,32 @@ def chick(rng, v, pitch="E3", up=0, **_):
     return edges(0.42 * x * (0.75 if up else 1), 0.0004, 0.01)
 
 
+# ── 빵집: one-bakery의 소리 ──
+def tray(rng, v, pitch="E5", **_):
+    """쇠 쟁반이 놓이는 '챙'. 얇은 판이라 음이 어긋나 울리고 금방 잦아든다. 박수 자리에 겹쳐 쓴다."""
+    t = T(0.3); hz = hz_of(pitch) * rng.uniform(0.992, 1.008)
+    x = sum(a * np.sin(2 * np.pi * hz * r * t + r) * np.exp(-t * d) for r, a, d in [(1, 1, 22), (1.51, 0.6, 30), (2.34, 0.45, 42), (3.77, 0.3, 60)])
+    thud = np.sin(2 * np.pi * np.cumsum(190 * (1 + 0.6 * np.exp(-t * 70))) / SR) * np.exp(-t * 34)
+    return edges(0.3 * x + 0.5 * thud + 0.3 * v * filt(noise(rng, t), "bandpass", [3000, 9000]) * np.exp(-t * 210), 0.0003, 0.03)
+
+
+def oven(rng, v, pitch="D2", **_):
+    """오븐 문이 닫히는 '쿵'. 무거운 쇠문에 걸쇠가 뒤따라 '철컥' 걸린다."""
+    t = T(0.42); hz = hz_of(pitch) * rng.uniform(0.99, 1.01)
+    body = np.sin(2 * np.pi * np.cumsum(hz * (1 + 0.8 * np.exp(-t * 45))) / SR) * np.exp(-t * 12)
+    plate = level(filt(noise(rng, t), "bandpass", [220, 1500])) * np.exp(-t * 42)
+    late = np.clip(t - 0.045, 0, None); catch = (t >= 0.045) * (np.sin(2 * np.pi * 1850 * late) + 0.6 * np.sin(2 * np.pi * 2790 * late)) * np.exp(-late * 75)
+    return edges(np.tanh(1.2 * (0.8 * body + 0.32 * plate)) + 0.16 * v * catch, 0.0003, 0.05)
+
+
+def camera(rng, v, **_):
+    """사진 찍는 '찰칵'. 짧은 두 번의 딱 소리."""
+    t = T(0.16); out = np.zeros(t.size)
+    for d, a, hz in [(0, 1, 2300), (0.062, 0.8, 1700)]:
+        u = np.clip(t - d, 0, None); out += a * (t >= d) * (np.sin(2 * np.pi * hz * u) * np.exp(-u * 190) + 0.8 * filt(noise(rng, t), "bandpass", [1800, 8000]) * np.exp(-u * 150))
+    return edges(0.5 * out, 0.0002, 0.01)
+
+
 KIT = {
     "kick": (kick, "drums", 0.78, 0, 0, 0), "loaf": (loaf, "drums", 0.75, 0.10, 0, 0), "snap": (snap, "drums", 1.3, 0.16, 0.03, 0),
     "crisp": (crisp, "drums", 1.2, 0.12, 0.05, 0), "chop": (chop, "drums", 0.75, 0.14, 0.03, 0.08), "hat": (hat, "drums", 1.35, 0.04, 0, 0),
@@ -640,6 +666,7 @@ KIT = {
     "steelpan": (steelpan, "music", 0.8, 0.10, 0.12, 0.14), "latch": (latch, "drums", 0.85, 0.12, 0.03, 0),
     "organ": (organ, "music", 0.62, 0.10, 0.08, 0.08),
     "brass": (brass, "music", 0.62, 0.14, 0.10, 0.05), "chick": (chick, "drums", 2.1, 0.06, 0.02, 0),
+    "tray": (tray, "drums", 0.75, 0.12, 0.05, 0), "oven": (oven, "drums", 0.85, 0.12, 0.03, 0), "camera": (camera, "drums", 0.9, 0.10, 0.03, 0),
 }
 
 
