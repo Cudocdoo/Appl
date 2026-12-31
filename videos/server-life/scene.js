@@ -18,7 +18,7 @@ const SLOTH_X = -1.3;
 
 export async function createScene({ scene, camera, tl }) {
   const s = tl.story, N = tl.totalFrames, BEAT = tl.framesPerBeat;
-  const FOV = 40, TILT = (13 * Math.PI) / 180, FAR = ((3 / ZOOM) * tl.height) / tl.width / Math.tan((FOV * Math.PI) / 360), CX = (tl.width / 2 - MIDDLE) * (6 / ZOOM / tl.width);
+  const FOV = 40, TILT = (13 * Math.PI) / 180, FAR = ((3 / ZOOM) * tl.height) / tl.width / Math.tan((FOV * Math.PI) / 360), CX = (540 - MIDDLE) * (6 / ZOOM / 1080);
   camera.fov = FOV; camera.updateProjectionMatrix(); camera.position.set(CX, look.targetY + FAR * Math.sin(TILT), FAR * Math.cos(TILT)); camera.lookAt(CX, look.targetY, 0);
   const sloth = await createNod({ scene, camera, tl, targetY: look.targetY });
   const cast = await createCast({ scene, camera, names: ['stand', 'side', 'think', 'shrug', 'desk'] });

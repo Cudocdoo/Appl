@@ -670,6 +670,17 @@ def plate(rng, v, pitch="A5", seconds=0.3, **_):
     return edges(0.36 * x, 0.0004, 0.03)
 
 
+def pluck(rng, v, pitch="A4", seconds=0.3, bright=1.0, **_):
+    """플럭 신스. 필터가 '톡' 열렸다 곧바로 닫혀, 짧게 튕긴 고무줄처럼 또렷한 앞과 둥근 꼬리가 남는다. 세 겹이 좌우로 조금씩 어긋난다."""
+    t = T(seconds + 0.06); out = np.zeros((t.size, 2)); hz = hz_of(pitch)
+    cutoff = 480 + 5200 * v * bright * np.exp(-t * 34) + 900 * bright * np.exp(-t * 7)
+    for d, left, right in [(0, 0.8, 0.8), (-0.0032, 0.75, 0.2), (0.0034, 0.2, 0.75)]:
+        x = additive(hz, t, cutoff, 0.5, d, rng, square=0.35); out += x[:, None] * [left, right]
+    tip = level(filt(noise(rng, t), "bandpass", [2500, 7000])) * np.exp(-t * 520)
+    shape = np.exp(-t * (5.5 - 2.0 * min(1, seconds))) * np.clip((seconds + 0.06 - t) / 0.06, 0, 1)
+    return edges(0.42 * np.tanh(1.2 * out) * shape[:, None] + 0.05 * v * bright * tip[:, None], 0.0008, 0.01)
+
+
 KIT = {
     "kick": (kick, "drums", 0.78, 0, 0, 0), "loaf": (loaf, "drums", 0.75, 0.10, 0, 0), "snap": (snap, "drums", 1.3, 0.16, 0.03, 0),
     "crisp": (crisp, "drums", 1.2, 0.12, 0.05, 0), "chop": (chop, "drums", 0.75, 0.14, 0.03, 0.08), "hat": (hat, "drums", 1.35, 0.04, 0, 0),
@@ -697,6 +708,7 @@ KIT = {
     "brass": (brass, "music", 0.62, 0.14, 0.10, 0.05), "chick": (chick, "drums", 2.1, 0.06, 0.02, 0),
     "tray": (tray, "drums", 0.75, 0.12, 0.05, 0), "oven": (oven, "drums", 0.85, 0.12, 0.03, 0), "camera": (camera, "drums", 0.9, 0.10, 0.03, 0),
     "accordion": (accordion, "music", 0.8, 0.10, 0.10, 0.08), "plate": (plate, "drums", 0.8, 0.12, 0.04, 0),
+    "pluck": (pluck, "music", 0.8, 0.08, 0.10, 0.16),
 }
 
 
