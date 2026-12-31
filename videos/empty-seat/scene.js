@@ -99,13 +99,13 @@ export async function createScene({ scene, camera, tl }) {
       for (let i = 0; i < n; i++) coin({ x: x + 0.012 * Math.sin(i * 1.9), y: CH * (i + 0.5 + lift), z, turn: i, k: CK });
       for (let i = 0; i < 4; i++) { const c = from(i); if (c <= 0) continue; let above = 0; for (let j = i + 1; j < 4; j++) above += up(j); coin({ x: x + 1.5 * (1 - c) ** 1.6, y: CH * (0.5 + above), z: z + 0.12 * (1 - c), turn: 3 * c + i, k: CK * smooth(c * 4) }); }   // 새 동전은 맨 아래로 들어가고 접시가 올라간다
       const q = [0, 1, 2, 3].reduce((a, i) => a + jelly(w - i * BEAT, 0.1), 0) + jelly(w - s.leave - 5, 0.06) + jelly(w - s.open, 0.14) + jelly(w - 12 * BEAT, 0.08), y = CH * (n + lift);
-      size(course.g, 0.92, q); course.g.position.set(x, y + 0.05 * arc((w - 12 * BEAT + 8) / 8), z); const off = exit(w, s.open + 10, 13); size(course.lid, off < 1 ? 1 : 0); course.lid.position.set(0.5 * off, 2.6 * off, 0); course.lid.rotation.z = -0.9 * off;
+      size(course.g, 0.92, q); course.g.position.set(x, y + 0.05 * arc((w - 12 * BEAT + 8) / 8), z); const off = exit(w, s.open + 10, 13); size(course.lid, off < 1 ? 1 : 0); course.lid.position.set(0.5 * off, 2.6 * off + 0.09 * arc((w - 9.375 * BEAT + 9) / 9), 0); course.lid.rotation.z = -0.9 * off - 0.13 * arc((w - 9.375 * BEAT + 9) / 9);   // 열리기 전에 한 번 들썩
     } else { size(course.g, 0); }
     if (!between(w, s.off - N - 14, s.clear + 4)) size(envelope, 0);
-    extras.forEach((g, i) => { const at = s.course + i * BEAT, on = between(f, at - 12, s.far + 4); size(g, on ? 0.72 : 0, jelly(f - at, 0.2) + jelly(f - s.course - 3 * BEAT - i * 2, 0.09)); if (on) g.position.set(B + [0.62, 0.02, -0.56][i] * 0.95, 2.4 * drop(f, at), MZ + [0.42, 0.72, 0.42][i] + FAR_AWAY * exit(f, s.far + 1 + i, 12)); });
+    extras.forEach((g, i) => { const at = s.course + i * BEAT, on = between(f, at - 12, s.far + 4); size(g, on ? 0.72 : 0, jelly(f - at, 0.2) + jelly(f - s.course - 3 * BEAT - i * 2, 0.09)); if (on) g.position.set(B + [0.62, 0.02, -0.56][i] * 0.95, 2.4 * drop(f, at) + hop(f, 18.375, 0.12), MZ + [0.42, 0.72, 0.42][i] + FAR_AWAY * exit(f, s.far + 1 + i, 12)); });
     { const on = between(f, s.plate - 14, s.clear + 4), z = MZ + FAR_AWAY * (1 - rush(f, s.plate)) + FAR_AWAY * exit(f, s.clear + 2, 11); let lift = 0;   // 뷔페: 여섯
       const at = (i) => s.pile + i * 8, up = (i) => smooth(clamp((f - at(i) + 7) / 7) * 1.4); if (on) for (let i = 0; i < 6; i++) { lift += up(i); if (f <= at(i) - 7) continue; let above = 0; for (let j = i + 1; j < 6; j++) above += up(j); const c = clamp((f - at(i) + 7) / 7); coin({ x: B + 1.4 * (1 - c) ** 1.6, y: CH * (0.5 + above), z: z + 0.1 * (1 - c), turn: 3 * c + i, k: CK * smooth(c * 4) }); }
-      size(buffet, on ? 0.92 : 0, jelly(f - s.plate, 0.16) + [0, 1, 2, 3, 4, 5].reduce((q, i) => q + jelly(f - at(i), 0.07), 0) + jelly(f - 27 * BEAT, 0.06)); buffet.position.set(B, CH * lift + 0.08 * arc((f - 26 * BEAT + 8) / 8), z); }
+      size(buffet, on ? 0.92 : 0, jelly(f - s.plate, 0.16) + [0, 1, 2, 3, 4, 5].reduce((q, i) => q + jelly(f - at(i), 0.07), 0) + jelly(f - 27 * BEAT, 0.06)); buffet.position.set(B, CH * lift + 0.08 * arc((f - 26 * BEAT + 8) / 8) + hop(f, 21.125, 0.12), z); }
   }
 
   // 40~65: 상 두 줄. 자리 번호 i = 줄 * 5 + 칸. 처음에는 하객과 빈자리가 번갈아 있고, 47박에 하객이 앞줄로 모인다
@@ -120,7 +120,7 @@ export async function createScene({ scene, camera, tl }) {
       const c = i % 5, r = Math.floor(i / 5), x = seatX(c), z = ROWS[r], g = chairs[i], p = plates[i], here = HERE(c, r), away = gone(f, r);
       const order = [0, 6, 2, 8, 4, 5, 1, 7, 3, 9].indexOf(i), at = s.dish + order * 4, last = !here;
       size(g, on ? 0.92 : 0, jelly(f - s.reveal - 4 - c, 0.08) + (last ? jelly(f - s.empty, 0.12) : 0) + (r === 0 ? jelly(f - s.fill - c * 8, 0.12) : 0)); g.position.set(x, on && last ? hop(f, s.empty / BEAT, 0.12) : 0, z + away);
-      const fed = on && f > at - 11; size(p, fed ? 0.5 : 0, jelly(f - at, 0.24) + (last ? jelly(f - s.empty, 0.2) : 0)); p.position.set(x - 0.1, TOP + 1.6 * drop(f, at, 10) + (last ? hop(f, s.empty / BEAT, 0.16) : 0), z + 0.68 + away);
+      const fed = on && f > at - 11; size(p, fed ? 0.5 : 0, jelly(f - at, 0.24) + (last ? jelly(f - s.empty, 0.2) : 0)); p.position.set(x - 0.1, TOP + 1.6 * drop(f, at, 10) + (last ? hop(f, s.empty / BEAT, 0.16) + hop(f, 45.5, 0.12) : 0), z + 0.68 + away);
       // 밥값 여섯 개. 54박부터 뒷줄(빈자리) 것이 앞줄 하객의 탑 위로 간다
       if (on) for (let n = 0; n < 6; n++) {
         const land = s.count + n * 8, go = s.shift + n * 8; if (f < land - 9) continue; const X = x + 0.19, u = r === 0 ? clamp((f - go + 11) / 11) : 0, e = u * u * (3 - 2 * u), from = r === 0 ? 5 - n : n;
@@ -129,7 +129,7 @@ export async function createScene({ scene, camera, tl }) {
       }
       // 사람
       let o = { pose: 'stand', scale: 0 } ; const KID = 0.5;
-      if (here && on) { const jump = r === 0 ? s.half + 16 + (c / 2) * 8 : 0, u = jump ? clamp((f - jump + 12) / 12) : 0, e = u * u * (3 - 2 * u), side = between(F, s.empty + 7, s.half + 2); o = { pose: side ? 'side' : 'stand', flip: side && c > 2, x: x - 0.05, y: 0.12 + 0.5 * arc(u) + 0.1 * arc((f - s.twelve - c * 1.5 + 6) / 10), z: mix(z, ROWS[1], e) + 0.3 + (u > 0 ? gone(f, 1) : away), scale: KID, squash: jelly(f - s.reveal - 4 - c, 0.08) + jelly(f - at, 0.04) + (jump ? jelly(f - jump, 0.13) : 0) + jelly(f - s.twelve, 0.09), head: 26 * arc((f - s.meet - 8 - c) / 20) }; }
+      if (here && on) { const jump = r === 0 ? s.half + 16 + (c / 2) * 8 : 0, u = jump ? clamp((f - jump + 12) / 12) : 0, e = u * u * (3 - 2 * u), side = between(F, s.empty + 7, s.half + 2); o = { pose: side ? 'side' : 'stand', flip: side && c > 2, x: x - 0.05, y: 0.12 + 0.5 * arc(u) + 0.1 * arc((f - s.twelve - c * 1.5 + 6) / 10) + hop(f, 52.5 + (c - 2) / 16, 0.09), z: mix(z, ROWS[1], e) + 0.3 + (u > 0 ? gone(f, 1) : away), scale: KID, squash: jelly(f - s.reveal - 4 - c, 0.08) + jelly(f - at, 0.04) + (jump ? jelly(f - jump, 0.13) : 0) + jelly(f - s.twelve, 0.09), head: 26 * arc((f - s.meet - 8 - c) / 20) }; }
       if (r === 0 && f > s.fill - 26 && f < s.alone + 8) { const t = s.fill + c * 8, from = c < 3 ? -1 : 1, u = clamp((f - t + 24) / 24); if (u > 0) { const seat = clamp((f - t + 8) / 8), walk = clamp(u * 1.5); strangers[c] = { pose: walk < 1 ? (Math.floor((F + 2) / 5) % 2 ? 'walk-a' : 'side') : between(F, s.meet, s.meet + 24) ? 'side' : 'stand', flip: walk < 1 ? from > 0 : c % 2 === 1, x: mix(from * 3.6, x - 0.05, walk), y: 0.12 + 0.35 * arc(seat), z: z + 0.3 + away, scale: KID, squash: jelly(f - t, 0.14) + jelly(f - s.meet, 0.08) }; } else strangers[c] = null; } else if (r === 0) strangers[c] = null;
       a.place(o);
     });
@@ -146,7 +146,7 @@ export async function createScene({ scene, camera, tl }) {
 
   function placeGuest(f) {                                                          // 27~38: 두 탑을 견주는 하객
     const on = between(f, s.guest - 26, s.clear + 4), F = Math.round(f), walk = f < s.guest; let o = { pose: 'stand', scale: 0 };
-    if (on) o = { pose: walk ? (Math.floor(F / 7) % 2 ? 'walk-a' : 'side') : F < s.shrug ? 'side' : F < s.lose ? 'shrug' : 'think', x: -1.72 - 2.4 * (1 - rush(f, s.guest, 26)), y: 0.12 * arc((f - s.shrug + 7) / 9), z: 0.5 + FAR_AWAY * exit(f, s.clear + 3, 11), scale: 0.62, squash: jelly(f - s.guest, 0.08) + jelly(f - s.shrug, 0.13) + jelly(f - s.lose, 0.08), head: walk ? 0 : 12 * arc((f - 29.5 * BEAT) / 14) };
+    if (on) o = { pose: walk ? (Math.floor(F / 7) % 2 ? 'walk-a' : 'side') : F < s.shrug ? 'side' : F < s.lose ? 'shrug' : 'think', x: -1.72 - 2.4 * (1 - rush(f, s.guest, 26)), y: 0.12 * arc((f - s.shrug + 7) / 9) + hop(f, 33.25, 0.12), z: 0.5 + FAR_AWAY * exit(f, s.clear + 3, 11), scale: 0.62, squash: jelly(f - s.guest, 0.08) + jelly(f - s.shrug, 0.13) + jelly(f - 33.25 * BEAT, 0.09) + jelly(f - s.lose, 0.08), head: walk ? 0 : 12 * arc((f - 29.5 * BEAT) / 14) };
     guest.place(o);
   }
 
