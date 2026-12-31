@@ -641,6 +641,35 @@ def camera(rng, v, **_):
     return edges(0.5 * out, 0.0002, 0.01)
 
 
+# ── 아코디언과 접시: empty-seat의 주인공과 물체 소리 ──
+def accordion(rng, v, pitch="A4", pitches=None, seconds=0.3, bright=1.0, low=0.4, **_):
+    """바람통을 밀어 부는 아코디언. 살짝 어긋난 리드 두 장이 좌우에서 떨려 '아앙' 하고, 세게 밀수록 밝아진다. 손을 떼면 바람이 바로 멎는다."""
+    t = T(seconds + 0.05); out = np.zeros((t.size, 2)); notes = pitches or (pitch,)
+    push = np.clip(t / 0.016, 0, 1) ** 0.8 * (0.8 + 0.34 * np.exp(-((t - 0.07) / 0.06) ** 2) - 0.12 * np.clip(t / (seconds + 0.05), 0, 1))   # 바람은 살짝 늦게 가장 세진다
+    for name in notes:
+        hz = hz_of(name); cutoff = (1100 + 2300 * v * bright) * (0.72 + 0.28 * push)
+        a, b = (additive(hz, t, cutoff, 0.18, d, rng, square=0.25) for d in (-0.0021, 0.0033))
+        deep = additive(hz / 2, t, cutoff * 0.7, 0.1, 0, rng, square=0.5) if low else 0
+        out[:, 0] += 0.8 * a + 0.35 * b + low * deep
+        out[:, 1] += 0.35 * a + 0.8 * b + low * deep
+    out = np.tanh(0.72 * out / len(notes) ** 0.7)
+    out = 0.75 * out + 0.55 * filt(out, "bandpass", [700, 2400])         # 나무통이 울리는 콧소리
+    button = filt(noise(rng, t), "bandpass", [900, 3800]) * np.exp(-t * 300)
+    end = np.clip((seconds + 0.05 - t) / 0.045, 0, 1)
+    return edges(0.5 * filt(out, "highpass", 130) * (push * end)[:, None] + 0.12 * v * button[:, None], 0.002, 0.008)
+
+
+def plate(rng, v, pitch="A5", seconds=0.3, **_):
+    """상에 접시를 내려놓는 '달그락'. 사기그릇이 짧게 울리고 한 번 더 까딱인다."""
+    t = T(seconds); hz = hz_of(pitch); x = np.zeros(t.size)
+    for d, a in ((0, 1), (0.041, 0.36)):
+        u = np.clip(t - d, 0, None); on = t >= d
+        for r, g, fall in ((1, 0.8, 24), (1.83, 0.6, 30), (2.71, 0.42, 38), (4.13, 0.25, 55)):
+            x += a * g * on * np.sin(2 * np.pi * hz * r * u) * np.exp(-u * fall)
+        x += a * on * (0.55 * filt(noise(rng, t), "bandpass", [1600, 6500]) * np.exp(-u * 260) + 0.7 * np.sin(2 * np.pi * 190 * u) * np.exp(-u * 60))
+    return edges(0.36 * x, 0.0004, 0.03)
+
+
 KIT = {
     "kick": (kick, "drums", 0.78, 0, 0, 0), "loaf": (loaf, "drums", 0.75, 0.10, 0, 0), "snap": (snap, "drums", 1.3, 0.16, 0.03, 0),
     "crisp": (crisp, "drums", 1.2, 0.12, 0.05, 0), "chop": (chop, "drums", 0.75, 0.14, 0.03, 0.08), "hat": (hat, "drums", 1.35, 0.04, 0, 0),
@@ -667,6 +696,7 @@ KIT = {
     "organ": (organ, "music", 0.62, 0.10, 0.08, 0.08),
     "brass": (brass, "music", 0.62, 0.14, 0.10, 0.05), "chick": (chick, "drums", 2.1, 0.06, 0.02, 0),
     "tray": (tray, "drums", 0.75, 0.12, 0.05, 0), "oven": (oven, "drums", 0.85, 0.12, 0.03, 0), "camera": (camera, "drums", 0.9, 0.10, 0.03, 0),
+    "accordion": (accordion, "music", 0.8, 0.10, 0.10, 0.08), "plate": (plate, "drums", 0.8, 0.12, 0.04, 0),
 }
 
 
