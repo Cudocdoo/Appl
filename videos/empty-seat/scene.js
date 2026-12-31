@@ -9,16 +9,18 @@ import { createNod } from '/videos/sloth/nod.js';
 import { createCast } from '/videos/sloth/actor.js';
 import { createCoins, THICK } from '/videos/sloth/coin.js';
 
-export const look = { targetY: 1.05, captionTop: 1310, shadowOpacity: 0.3, environment: 'studio', samples: 24 };
+// 쇼츠와 릴스의 버튼, 제목에 가리지 않는 칸: 위 288, 아래 672, 왼쪽 65, 오른쪽 192px를 비운다(1080×1920 기준).
+// 그래서 그림을 8% 줄이고 화면 가운데보다 위로 올린다. 재는 도구: scripts/check/safe.py
+export const look = { targetY: 0.02, captionTop: 1122, shadowOpacity: 0.3, environment: 'studio', samples: 24 };
 
-const TEXT = 0.75, SWAY = 0.4;                        // 자막 크기와 나무늘보가 머리를 미는 폭 (CLAUDE.md의 기준)
+const ZOOM = 0.92, TEXT = 0.72, SWAY = 0.4;                        // 자막 크기와 나무늘보가 머리를 미는 폭 (CLAUDE.md의 기준)
 const SLOTH_X = -1.0, FAR_AWAY = -26;
 const CK = 0.86, CH = THICK * CK;                     // 큰 탑의 동전
 const SK = 0.37, SH = THICK * SK;                     // 상 위의 작은 동전
 
 export async function createScene({ scene, camera, tl }) {
   const s = tl.story, N = tl.totalFrames, BEAT = tl.framesPerBeat;
-  const FOV = 40, TILT = (13 * Math.PI) / 180, FAR = (3 * tl.height) / tl.width / Math.tan((FOV * Math.PI) / 360);
+  const FOV = 40, TILT = (13 * Math.PI) / 180, FAR = ((3 / ZOOM) * tl.height) / tl.width / Math.tan((FOV * Math.PI) / 360);
   camera.fov = FOV; camera.updateProjectionMatrix(); camera.position.set(0, look.targetY + FAR * Math.sin(TILT), FAR * Math.cos(TILT)); camera.lookAt(0, look.targetY, 0);
   const sloth = await createNod({ scene, camera, tl, targetY: look.targetY });
   const cast = await createCast({ scene, camera, names: ['stand', 'side', 'shrug', 'walk-a', 'think'] });
@@ -192,7 +194,7 @@ export async function createScene({ scene, camera, tl }) {
   function overlay(frameNo) {
     update(frameNo);
     if (ready) return; ready = true;
-    const UP = [84, -14], UNDER = [84, 96], BIG = [128, 106], ONE = [84, 30], PLACE = { 0: [94, -14], 1: [94, 102], 2: ONE, 3: ONE, 5: BIG, 4: UP, 6: UP, 7: UNDER, 8: ONE, 9: UP, 10: BIG, 11: UP, 12: UNDER, 13: UP, 14: BIG, 15: UP, 16: UNDER, 17: UP, 18: UNDER, 19: UP, 20: UNDER };
+    const UP = [84, -14], UNDER = [84, 96], BIG = [128, 106], ONE = [84, 30], PLACE = { 0: [94, -14], 1: [94, 102], 2: ONE, 3: ONE, 5: BIG, 4: UP, 6: UP, 7: UNDER, 8: ONE, 9: UP, 10: BIG, 11: UP, 12: UNDER, 13: UP, 14: [112, 104], 15: UP, 16: UNDER, 17: UP, 18: UNDER, 19: UP, 20: UNDER };
     document.querySelectorAll('.caption').forEach((el, i) => {
       const [px, down] = PLACE[i]; el.style.fontSize = `${Math.round(px * TEXT)}px`; el.style.marginTop = '0'; el.style.top = `${look.captionTop + down * TEXT}px`;
       if (el.scrollWidth > tl.width * 0.85) throw new Error(`자막이 화면보다 넓어요: ${el.textContent}`);
