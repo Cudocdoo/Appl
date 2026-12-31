@@ -1,7 +1,8 @@
-// "축의금 10만 원, 밥값도 안 된대요": 봉투에서 나온 동전 탑과 밥값 동전 탑을 견주고, 빈자리의 밥값이 옆 사람에게 옮겨 간다.
-//   동전 하나 = 1만 원. 축의금 10개, 코스 요리 12개, 뷔페 6개, 답에서 다시 12개. 탑의 높이가 실제 비율이다.
-//   자리 열 개 = 200명분, 앉은 다섯 = 100명. 40박 전에는 상, 의자, 빈자리를 보이지 않는다(답이 샌다).
-// 산호색은 동전과 진행자의 헤드폰에만 쓴다. 하객은 헤드폰 없는 까딱늘보,
+// "축의금 10만 원, 밥값도 안 된대요": 봉투에서 나온 동전 탑과 밥값 동전 탑을 견주고, 천이 걷히면 밥 뒤의 예식홀과 꽃이 드러난다.
+//   동전 하나 = 1만 원, 작은 동전 = 1천 원. 축의금 10개, 코스 요리 12개, 뷔페 6개, 수도권 웨딩홀 한 자리 10개와 작은 것 3개.
+//   자리 열 개 가운데 하나가 비어 있다(열에 하나). 그 자리의 동전을 아홉이 하나씩 나눠 진다. 40박 전에는 홀, 꽃, 상을 보이지 않는다(답이 샌다).
+//   한 자리의 동전은 밥 7, 홀 2, 꽃 1. 수도권 계약금액의 비율(식대 69.5%, 대관료 24.2%, 장식 6.2%)을 동전 하나 단위로 맞춘 것이다.
+// 산호색은 동전과 진행자의 헤드폰에만 쓴다. 하객은 헤드폰 없는 까딱늘보다.
 import * as THREE from 'three';
 import { clamp, smooth, mix, random, plastic, matte, put, box } from '/videos/slimit-patch/scene.js';
 import { createNod } from '/videos/sloth/nod.js';
@@ -74,8 +75,23 @@ export async function createScene({ scene, camera, tl }) {
     const geo = new THREE.BoxGeometry(3.3, 1.25, 5.2, 120, 20, 40), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), low = 0.5 - y / 1.25, w = 0.075 * low * Math.sin(x * 15 + 1.4 * Math.sin(x * 4)); p.setXYZ(i, x * (1 + 0.05 * low), y + 0.03 * Math.sin(x * 5 + z * 2) * (1 - low), z * (1 + 0.03 * low) + Math.sign(z) * w); } geo.translate(0, 0.625, 0); geo.computeVertexNormals(); const g = group(); put(g, geo, linen); return g;
   })();
 
+  // ── 예식홀 아치와 꽃 ── 폭 2.3, 높이 2.1. 꽃은 따로 피어난다
+  const stone = matte('#aebfd0', { roughness: 0.8 }), leaf = matte('#7d9f62'), petals = ['#f7efd6', '#bfaee0', '#f0c84e'].map((c) => matte(c));
+  function createArch() {
+    const g = group(), R = 1.05, H = 1.0; put(g, new THREE.TorusGeometry(R, 0.075, 20, 64, Math.PI), stone, 0, H, 0); for (const x of [-R, R]) { put(g, new THREE.CylinderGeometry(0.075, 0.075, H, 28), stone, x, H / 2, 0); put(g, box(0.26, 0.09, 0.26, 0.02), stone, x, 0.045, 0); }
+    g.flowers = Array.from({ length: 13 }, (_, i) => {                       // 꽃잎 다섯, 노란 꽃술, 잎 둘
+      const t = (i / 12) * Math.PI, k = group(g), big = i % 2 ? 0.86 : 1.14; k.position.set(-R * Math.cos(t), H + R * Math.sin(t), 0.075);
+      const head = group(k); head.scale.setScalar(big); head.rotation.z = i * 0.7; head.rotation.x = -0.15;
+      for (const d of [0.6, 3.5]) put(head, blob, leaf, 0.17 * Math.cos(d), 0.17 * Math.sin(d), -0.02).scale.set(0.085, 0.045, 0.02), (head.children.at(-1).rotation.z = d);
+      for (let j = 0; j < 5; j++) { const a = (j / 5) * Math.PI * 2; const m = put(head, blob, petals[i % 2], 0.088 * Math.cos(a), 0.088 * Math.sin(a), 0.015); m.scale.set(0.074, 0.058, 0.028); m.rotation.z = a; }
+      put(head, blob, petals[2], 0, 0, 0.04).scale.set(0.046, 0.046, 0.03); return k;
+    });
+    return g;
+  }
+  const arch = createArch(), small = createArch(), meal = group(); dish(meal); food.buffet(meal);
+
   // ── 동전 ──
-  const coins = createCoins(scene, 140); let used = 0; const coin = (o) => coins.place(used++, o);
+  const coins = createCoins(scene, 150); let used = 0; const coin = (o) => coins.place(used++, o);
   const A = -0.62, B = 0.62, MZ = 0.25;                // 두 탑의 자리
   const OPEN = { mine: 0.14, meal: 1.0 };            // 첫 장면의 자리
 
@@ -105,40 +121,56 @@ export async function createScene({ scene, camera, tl }) {
       size(buffet, on ? 0.92 : 0, jelly(f - s.plate, 0.16) + [0, 1, 2, 3, 4, 5].reduce((q, i) => q + jelly(f - at(i), 0.07), 0) + jelly(f - 27 * BEAT, 0.06)); buffet.position.set(B, CH * lift + 0.08 * arc((f - 26 * BEAT + 8) / 8) + hop(f, 21.125, 0.12), z); }
   }
 
-  // 40~65: 상 두 줄. 자리 번호 i = 줄 * 5 + 칸. 처음에는 하객과 빈자리가 번갈아 있고, 47박에 하객이 앞줄로 모인다
-  const HERE = (c, r) => (c % 2 === 0 ? r === 0 : r === 1);
-  const gone = (f, r) => FAR_AWAY * exit(f, s.alone + 3 + (1 - r) * 2, 13);
-  // 빈 의자들이 두 걸음 빠져나가다가 62박에 고무줄처럼 튕겨 돌아온다. 가운데 하나는 한 번 더 해 보고 또 돌아온다
-  const flee = (f, c) => { const back = 1 - clamp((f - s.snap + 5) / 5) ** 2, again = c === 2 ? 1 - clamp((f - s.snap2 + 5) / 5) ** 2 : 0; return f <= s.snap ? -(1.5 * glide(f, s.slip, 11) + 1.6 * glide(f, s.strain, 11) + 0.35 * clamp((f - s.strain) / 11)) * back : -2.4 * glide(f, s.retry, 12) * again; };
+  // 40~54, 59~65: 상 두 줄. 자리 번호 i = 줄 * 5 + 칸. 앞줄 넷째 자리 하나가 비어 있다
+  const EMPTY = 8, HOVER = (i, tier) => [(i - 4.5) * 0.27, 2.42 + 0.2 * tier, ROWS[0] - 0.75];
+  const away = (f, r) => (f < s.pair + 16 ? FAR_AWAY * exit(f, s.part + (1 - r) * 2, 12) : FAR_AWAY * (1 - rush(f, s.back + (1 - r) * 2)) + FAR_AWAY * exit(f, s.alone + 3 + (1 - r) * 2, 13));
   function placeHall(f) {
-    const on = between(f, s.reveal - 2, s.alone + 8), over = between(f, s.cloth - 13, s.reveal + 13), F = Math.round(f);
+    const second = f > s.pair + 16, on = between(f, s.reveal - 2, s.part + 5) || between(f, s.back - 13, s.alone + 8), over = between(f, s.cloth - 13, s.reveal + 13), F = Math.round(f);
     { const u = clamp((f - s.reveal) / 13), v = u ** 1.6; size(veil, over ? 1 : 0, jelly(f - s.cloth, 0.05)); if (over) { veil.position.set(0, 3.2 * drop(f, s.cloth, 12) + 5.6 * v, -1.1 - 3 * v); veil.scale.x *= 1 - 0.55 * v; veil.scale.y *= 1 + 0.5 * v; veil.scale.z *= 1 - 0.75 * smooth(u * 2); veil.rotation.set(-0.5 * v, 0, 0.16 * v); } }
-    tables.forEach((g, r) => { size(g, on ? 1 : 0, jelly(f - s.reveal - 3, 0.05) + jelly(f - s.twelve, 0.06) * r); g.position.set(0, 0, ROWS[r] + 0.68 + gone(f, r)); });
+    // 아치는 바닥에서 솟고, 꽃이 가운데부터 핀다
+    { const up = rush(f, s.arch, 10), q = jelly(f - s.arch, 0.1) + jelly(f - s.rent, 0.12); size(arch, on && up > 0 ? 1 : 0, q); arch.scale.y *= Math.max(up, 0.001); arch.position.set(0, hop(f, s.rent / BEAT, 0.14), ROWS[0] - 0.75 + away(f, 0));
+      arch.flowers.forEach((k, i) => { const at = s.bloom + Math.abs(i - 6) * 1.6, g = clamp((f - at + 6) / 6); size(k, g * (1 + 0.45 * arc((f - s.flower - Math.abs(i - 6) + 8) / 12)), jelly(f - at, 0.25)); }); }
+    tables.forEach((g, r) => { size(g, on ? 1 : 0, jelly(f - s.reveal - 3, 0.05) + jelly(f - s.back, 0.05)); g.position.set(0, 0, ROWS[r] + 0.68 + away(f, r)); });
     sitters.forEach((a, i) => {
-      const c = i % 5, r = Math.floor(i / 5), x = seatX(c), z = ROWS[r], g = chairs[i], p = plates[i], here = HERE(c, r), away = gone(f, r);
-      const order = [0, 6, 2, 8, 4, 5, 1, 7, 3, 9].indexOf(i), at = s.dish + order * 4, last = !here;
-      size(g, on ? 0.92 : 0, jelly(f - s.reveal - 4 - c, 0.08) + (last ? jelly(f - s.empty, 0.12) : 0) + (r === 0 ? jelly(f - s.snap, 0.2) + (c === 2 ? jelly(f - s.snap2, 0.2) : 0) : 0)); g.position.set(x, (on && last ? hop(f, s.empty / BEAT, 0.12) : 0) + (r === 0 ? 0.16 * (arc((f - s.slip + 11) / 11) + arc((f - s.strain + 11) / 11)) + (c === 2 ? 0.16 * arc((f - s.retry + 12) / 12) : 0) : 0), z + away + (r === 0 && on ? flee(f, c) : 0));
-      g.rotation.x = r === 0 && on ? 0.16 * smooth((f - s.strain) / 6) * (f < s.snap - 3 ? 1 : 0) : 0;
-      const fed = on && f > at - 11; size(p, fed ? 0.5 : 0, jelly(f - at, 0.24) + (last ? jelly(f - s.empty, 0.2) : 0) + (r === 0 ? jelly(f - s.snap, 0.16) : 0)); p.position.set(x - 0.1, TOP + 1.6 * drop(f, at, 10) + (last ? hop(f, s.empty / BEAT, 0.16) + hop(f, 45.5, 0.12) : 0), z + 0.68 + away);
-      // 밥값 여섯 개. 54박부터 뒷줄(빈자리) 것이 앞줄 하객의 탑 위로 간다
-      if (on) for (let n = 0; n < 6; n++) {
-        const land = s.count + n * 8, go = s.shift + n * 8; if (f < land - 9) continue; const X = x + 0.19, u = r === 0 ? clamp((f - go + 11) / 11) : 0, e = u * u * (3 - 2 * u), from = r === 0 ? 5 - n : n;
-        const wave = f > s.twelve - 12 ? 0.06 * arc((f - s.twelve - 4 - (r === 0 ? 6 + n : n) * 0.8 + 8) / 9) * (1 + n * 0.1) : 0;
-        coin({ x: X, y: TOP + mix(SH * (from + 0.5), SH * (6 + n + 0.5), e) + 1.3 * drop(f, land, 9) + 0.55 * arc(u) + wave, z: mix(z + 0.68 + away, ROWS[1] + 0.68 + gone(f, 1), e), turn: n + 6 * e, k: SK });
+      const c = i % 5, r = Math.floor(i / 5), x = seatX(c), z = ROWS[r] + away(f, r), g = chairs[i], p = plates[i], none = i === EMPTY, at = s.dish + [0, 6, 2, 8, 4, 5, 1, 7, 3, 9].indexOf(i) * 4, call = none ? hop(f, s.vacant / BEAT, 0.2) + hop(f, 63.5, 0.14) : 0;
+      size(g, on ? 0.92 : 0, jelly(f - s.reveal - 4 - c, 0.08) + (none ? jelly(f - s.vacant, 0.18) + jelly(f - 63.5 * BEAT, 0.12) : 0)); g.position.set(x, call, z);
+      size(p, on && f > at - 11 ? 0.5 : 0, jelly(f - at, 0.24) + (none ? jelly(f - s.vacant, 0.2) : 0)); p.position.set(x - 0.1, TOP + 1.6 * drop(f, at, 10) + call * 0.8, z + 0.68);
+      // 한 자리에 열 개. 밥값 일곱은 하늘에서, 홀 값 둘과 꽃값 하나는 아치 위에 떴다가 나뉘어 내려온다
+      const X = x + 0.19, Z = z + 0.68, lift = 0.06 * arc((f - 52 * BEAT - i * 0.8 + 9) / 9);
+      if (on) for (let n = 0; n < 10; n++) {
+        const seat = [X, TOP + SH * (n + 0.5) + lift * (1 + n * 0.12), Z];
+        if (n < 7) { const land = s.count + n * 4; if (f > land - 9) { if (none && second && n > 0) { give(f, i, n, seat); continue; } if (none && second && f > 63.5 * BEAT) continue; coin({ x: seat[0], y: seat[1] + 1.3 * drop(f, land, 9) + (none && second ? hop(f, s.vacant / BEAT, 0.16) : 0), z: seat[2], turn: n, k: SK }); } continue; }
+        const tier = n - 7, born = (tier < 2 ? s.rent : s.flower) + (tier < 2 ? tier * 8 : 0), land = s.share + tier * 8, b = rush(f, born + Math.abs(i - 4.5), 9), u = clamp((f - land + 12) / 12), e = u * u * (3 - 2 * u); if (b <= 0) continue;
+        if (none && second) { give(f, i, n, seat); continue; }
+        const [hx, hy, hz] = HOVER(i, tier); coin({ x: mix(hx, seat[0], e), y: mix(hy - 0.5 * (1 - b) + 0.03 * Math.sin(f * 0.25 + i), seat[1], e) + 0.35 * arc(u), z: mix(hz, seat[2], e), turn: n + 5 * e, a: 1.1 * (1 - e), k: SK * b });
       }
-      // 사람
-      let o = { pose: 'stand', scale: 0 } ; const KID = 0.5;
-      if (here && on) { const jump = r === 0 ? s.half + 16 + (c / 2) * 8 : 0, u = jump ? clamp((f - jump + 12) / 12) : 0, e = u * u * (3 - 2 * u), side = between(F, s.empty + 7, s.half + 2) || between(F, s.strain - 4, s.snap + 1); o = { pose: side ? 'side' : 'stand', flip: side && c > 2, x: x - 0.05, y: 0.12 + 0.5 * arc(u) + 0.1 * arc((f - s.twelve - c * 1.5 + 6) / 10) + hop(f, 52.5 + (c - 2) / 16, 0.09) + hop(f, 58.75 + (c - 2) / 16, 0.12), z: mix(z, ROWS[1], e) + 0.3 + (u > 0 ? gone(f, 1) : away), scale: KID, squash: jelly(f - s.reveal - 4 - c, 0.08) + jelly(f - at, 0.04) + (jump ? jelly(f - jump, 0.13) : 0) + jelly(f - s.twelve, 0.09) + jelly(f - s.snap, 0.1) + jelly(f - 58.75 * BEAT - c + 2, 0.09), head: 14 * arc((f - s.snap2 - 1) / 14) }; }
+      const got = s.split + GETS.indexOf(i) * 4, look = between(F, s.vacant - 2, s.split + 4) && r === 1; let o = { pose: 'stand', scale: 0 };
+      if (!none && on) o = { pose: look ? 'side' : 'stand', flip: look && c > 3, x: x - 0.05, y: 0.12 + hop(f, 52 + (c - 2) / 16, 0.09), z: z + 0.3, scale: 0.5, squash: jelly(f - s.reveal - 4 - c, 0.08) + jelly(f - at, 0.04) + jelly(f - s.share - 16, 0.08) + (second ? jelly(f - got, 0.13) : 0) };
       a.place(o);
     });
   }
-  
+  // 빈자리의 동전 열 개 가운데 아홉이 한 사람에게 하나씩 간다
+  const GETS = [7, 9, 6, 5, 2, 3, 1, 4, 0];
+  function give(f, i, n, seat) {
+    const j = 9 - n, to = GETS[j], land = s.split + j * 4, u = clamp((f - land + 11) / 11), e = u * u * (3 - 2 * u), r = Math.floor(to / 5);
+    coin({ x: mix(seat[0], seatX(to % 5) + 0.19, e), y: mix(seat[1] + hop(f, s.vacant / BEAT, 0.16), TOP + SH * 10.5, e) + 0.6 * arc(u), z: mix(seat[2], ROWS[r] + away(f, r) + 0.68, e), turn: n + 6 * e, k: SK });
+  }
+
+  // 54~59: 봉투의 열 개와 수도권 웨딩홀 한 자리의 열 개. 작은 동전 셋이 얹혀 그만큼 높다
+  function placePair(f) {
+    const on = between(f, s.pair - 16, s.back + 2), out = FAR_AWAY * exit(f, s.back - 1, 11), z1 = MZ + FAR_AWAY * (1 - rush(f, s.pair - 4)) + out, z2 = MZ + FAR_AWAY * (1 - rush(f, s.pair)) + out, q = jelly(f - s.pair, 0.08) + jelly(f - s.thou, 0.07);
+    if (on) { size(envelope, 0.95, jelly(f - s.pair + 4, 0.12)); envelope.position.set(A - 0.13, 0, z1 - 0.32); envelope.rotation.set(-0.1, 0.12, 0.06 - 0.2 * arc((f - 58 * BEAT + 6) / 12)); }
+    size(small, on ? 0.72 : 0, q); small.position.set(B, 0, z2 - 0.55); small.flowers.forEach((k) => size(k, 1)); size(meal, on ? 0.72 : 0, q + jelly(f - 57.5 * BEAT, 0.1)); meal.position.set(B + 0.52, hop(f, 57.5, 0.1), z2 + 0.35);
+    if (on) { for (let i = 0; i < 10; i++) { coin({ x: A + 0.012 * Math.sin(i * 2.3), y: CH * (i + 0.5), z: z1, turn: i, k: CK }); coin({ x: B + 0.012 * Math.sin(i * 1.9), y: CH * (i + 0.5), z: z2, turn: i, k: CK }); }
+      for (let i = 0; i < 3; i++) { const at = s.thou + i * 4, k = CK * 0.5; if (f > at - 10) coin({ x: B, y: CH * 10 + THICK * k * (i + 0.5) * 1.02 + 1.8 * drop(f, at, 10) + (1 + i * 0.5) * hop(f, 57.75, 0.1), z: z2, turn: i, k }); } }
+  }
+
   // 65~72: 얇은 봉투와 빈 의자 하나
   function placeLone(f) {
     if (between(f, s.alone - 13, s.home + 2)) { const z = FAR_AWAY * exit(f, s.home, 12); size(envelope, 0.95, jelly(f - s.alone, 0.14) + jelly(f - s.hop, 0.06)); envelope.position.set(-0.82, 0 + 0.1 * arc((f - 67 * BEAT + 9) / 9), 0.2 + FAR_AWAY * (1 - rush(f, s.alone + 2)) + z); envelope.rotation.set(-0.1, 0.12 + 1.35 * arc((f - 67 * BEAT + 10) / 22), 0.03); }
-    const on = between(f, s.chair - 14, s.home + 2), y = 0.2 * arc((f - s.hop + 10) / 10); size(lone, on ? 1.3 : 0, jelly(f - s.chair, 0.1) + [0, 1, 2, 3, 4, 5].reduce((q, i) => q + jelly(f - s.weigh - i * 4, 0.05), 0) + jelly(f - s.hop, 0.12)); if (!on) return;
+    const on = between(f, s.chair - 14, s.home + 2), y = 0.2 * arc((f - s.hop + 10) / 10); size(lone, on ? 1.3 : 0, jelly(f - s.chair, 0.1) + [0, 1, 2, 3, 4].reduce((q, i) => q + jelly(f - s.weigh - i * 4, 0.05), 0) + jelly(f - s.hop, 0.12)); if (!on) return;
     const z = 0.1 + FAR_AWAY * (1 - rush(f, s.chair)) + FAR_AWAY * exit(f, s.home, 12); lone.position.set(0.62, y, z); lone.rotation.y = -0.22;
-    for (let i = 0; i < 6; i++) { const at = s.weigh + i * 4; if (f > at - 10) coin({ x: 0.62, y: 0.637 + y * (1 + 0.12 * i) + CH * 0.85 * (i + 0.5) + 2.2 * drop(f, at, 10), z: z + 0.06, turn: i, k: CK * 0.85 }); }
+    for (let i = 0; i < 10; i++) { const at = s.weigh + i * 2; if (f > at - 10) coin({ x: 0.62, y: 0.637 + y * (1 + 0.08 * i) + CH * 0.85 * (i + 0.5) + 2.2 * drop(f, at, 10), z: z + 0.06, turn: i, k: CK * 0.85 }); }
   }
 
   function placeGuest(f) {                                                          // 27~38: 두 탑을 견주는 하객
@@ -150,7 +182,7 @@ export async function createScene({ scene, camera, tl }) {
   function update(frameNo) {
     const f = ((frameNo % N) + N) % N, w = f >= N / 2 && f >= s.home - 14 ? f - N : f, here = f < N / 2 ? 1 - smooth((f - s.leave + 6) / 8) : smooth((f - s.home + 8) / 8), b = (f / BEAT) % 4;
     sloth.place({ beat: f / BEAT, energy: SWAY, scale: here, x: SLOTH_X, blink: smooth((b - 2.6) / 0.35) * (1 - smooth((b - 3.3) / 0.4)) * (Math.floor(f / BEAT / 4) % 2) });
-    used = 0; placeTowers(f, w); placeHall(f); placeLone(f); placeGuest(f); coins.mesh.count = used; coins.done();
+    used = 0; placeTowers(f, w); placeHall(f); placePair(f); placeLone(f); placeGuest(f); coins.mesh.count = used; coins.done();
     // 마지막: 다 먹은 접시 둘
     bowls.forEach((g, i) => { const at = i ? s.bowl : s.home, on = f > at - 12 && f < s.off + 10; size(g, on ? 1.15 * (1 - smooth((f - s.off + 2) / 8)) : 0, jelly(f - at, 0.2) + jelly(f - s.b1 - i, 0.14) + jelly(f - s.b2 - i, 0.14)); if (on) { g.position.set(0.55 + 0.05 * i, i * 0.075 + 2.6 * drop(f, at) + hop(f, s.b1 / BEAT, 0.1 + 0.16 * i) + hop(f, s.b2 / BEAT, 0.1 + 0.16 * i), 0.1); g.rotation.y = i * 0.9 + (i ? 1.2 * glide(f, s.b2, 9) : 0); } });
   }

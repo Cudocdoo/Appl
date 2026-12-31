@@ -1,6 +1,6 @@
 // "축의금 10만 원, 밥값도 안 된대요"의 안무 시간표와 소리. 박자를 프레임 번호로 바꾼다.
 // 주인공은 아코디언 소절이다. "라" 다음에 와야 할 으뜸음 "솔"이 빈자리다. 그 자리(6.75박)에는 접시만 달그락거린다.
-// 40박에 빈자리가 드러나면 솔이 처음 울리고, 화음도 그때 처음 G가 된다.
+// 40박에 천이 걷히면 솔이 처음 울리고, 화음도 그때 처음 G가 된다.
 // 킥은 0, 1.75, 2.5박에 오는 엇박이고 베이스가 늘 같이 간다. 1/4박 뒷자리는 모든 악기가 똑같이 늦다.
 export default function score({ story, toFrame, beats }) {
   const frames = Object.fromEntries(Object.entries(story).map(([name, b]) => [name, toFrame(b)]));
@@ -57,17 +57,20 @@ function makeSounds({ story: s, toFrame, beats }) {
   // 답: 천이 걷히고, 으뜸음이 처음 울린다
   add(s.reveal, 'air', { gain: 1.3 }); past(s.reveal, 0, 1.8, 0.6); add(s.reveal, 'accordion', { pitches: ['G3', 'D4', 'G4', 'B4'], seconds: 0.95, gain: 1.7 }); hit(s.reveal, 'clunk', 'G2', 1.6);
   for (let i = 0; i < 10; i++) hit(s.dish + i / 4, 'plate', ['G5', 'A5', 'B5', 'D6', 'E6'][i % 5], i % 2 ? 1.6 : 2.2, [-0.5, -0.2, 0, 0.3, 0.5][(i * 3) % 5]);
-  hit(s.empty, 'clunk', 'D3', 2); hit(s.empty, 'plate', 'G5', 2.4); [47, 47.5, 48].forEach((b, i) => { hit(b, 'step', 'A3', 2, [-0.4, 0, 0.4][i]); past(b - 0.5, [-0.4, 0, 0.4][i], 0.9); });
-  for (let i = 0; i < 6; i++) { hit(s.count + i / 2, 'coin', RISE[i], 2.5); hit(s.shift + i / 2, 'coin', ['D6', 'E6', 'F#6', 'A6', 'B6', 'D7'][i], 2.6, -0.1); }
-  hit(s.twelve, 'clunk', 'G2', 1.8); add(s.twelve, 'accordion', { pitches: ['G3', 'D4', 'B4'], seconds: 0.5, gain: 1.2 });
-  // 빈 의자들이 두 걸음 끌려가다 튕겨 돌아온다
-  [s.slip, s.strain].forEach((b) => { hit(b, 'clunk', 'A2', 1.3); past(b - 0.5, 0, 1); }); hit(s.snap - 0.25, 'boing', 'D4', 1.6); hit(s.snap, 'clunk', 'G2', 2.3); hit(s.snap, 'plate', 'G5', 2.4); hit(s.retry, 'clunk', 'A2', 1.1); hit(s.snap2 - 0.25, 'boing', 'G4', 1.5); hit(s.snap2, 'clunk', 'D3', 1.8);
+  // 아치가 솟고 꽃이 핀다. 밥값 일곱, 홀 값 둘, 꽃값 하나
+  past(s.arch - 0.5, 0, 1.4, 0.5); hit(s.arch, 'clunk', 'G2', 2.2); [0, 0.25, 0.5].forEach((d, i) => hit(s.bloom + d, 'bell', ['D6', 'G6', 'B6'][i], 1.1, [0, -0.3, 0.3][i]));
+  for (let i = 0; i < 7; i++) hit(s.count + i / 4, 'coin', ['G5', 'A5', ...RISE][i], 2.2); hit(s.rent, 'clunk', 'D3', 2); [0, 0.5].forEach((d, i) => hit(s.rent + d, 'coin', RISE[i + 1], 2.2)); hit(s.flower, 'bell', 'G6', 1.3); hit(s.flower, 'coin', 'A6', 2);
+  [0, 0.5, 1].forEach((d, i) => { hit(s.share + d, 'coin', ['D6', 'E6', 'G6'][i], 2.8, [-0.3, 0.3, 0][i]); past(s.share + d - 0.25, 0, 0.9); }); hit(52, 'clunk', 'D3', 1.4);
+  // 봉투 탑과 한 자리 탑. 작은 동전 셋이 얹힌다
+  past(s.part - 0.25, 0, 1.2); hit(s.pair - 0.25, 'paper', 'A4', 1.8, -0.4); hit(s.pair, 'clunk', 'D3', 1.8, 0.3); [0, 0.25, 0.5].forEach((d, i) => hit(s.thou + d, 'coin', ['B6', 'D7', 'G7'][i], 2.6, 0.3)); add(s.thou, 'accordion', { pitches: ['G3', 'D4', 'B4'], seconds: 0.5, gain: 1.2 }); hit(57.5, 'plate', 'D6', 1.6, 0.4); hit(58, 'paper', 'A4', 1.6, -0.4);
+  // 빈자리 하나의 동전을 아홉이 나눠 진다
+  past(s.back - 0.5, 0, 1.3); hit(s.vacant, 'clunk', 'G2', 2.2, 0.2); hit(s.vacant, 'plate', 'G5', 2.2, 0.2); for (let j = 0; j < 9; j++) hit(s.split + j / 4, 'coin', ['G5', 'A5', 'B5', 'D6', 'E6', 'G6', 'A6', 'B6', 'D7'][j], 2.3, [0.1, 0.5, -0.2, -0.5, 0, 0.3, -0.3, 0.5, -0.5][j]); hit(63.5, 'clunk', 'D3', 1.5, 0.2);
   past(s.alone - 0.5, 0, 1.3); hit(s.alone, 'paper', 'A4', 2, -0.4); hit(s.chair, 'clunk', 'D3', 2.2, 0.3); hit(67, 'paper', 'A4', 1.8, -0.4);
-  for (let i = 0; i < 6; i++) hit(s.weigh + i / 4, 'coin', RISE[i], 2.2, 0.3); hit(s.hop, 'clunk', 'G2', 2.2, 0.3); hit(s.hop, 'coin', 'B5', 2, 0.3);
+  for (let i = 0; i < 10; i++) hit(s.weigh + i / 8, 'coin', ['G5', 'A5', 'B5', 'D6', 'E6', 'G6', 'A6', 'B6', 'D7', 'E7'][i], i % 2 ? 1.5 : 2.2, 0.3); hit(s.hop, 'clunk', 'G2', 2.2, 0.3); hit(s.hop, 'coin', 'B5', 2, 0.3);
   hit(s.home, 'plate', 'G5', 2.4, 0.3); hit(s.bowl, 'plate', 'B5', 2.6, 0.3); for (const b of [s.b1, s.b2]) { hit(b, 'plate', 'D6', 2.4, 0.3); hit(b + 0.25, 'plate', 'G5', 1.6, 0.3); }
   past(s.off, 0.2, 1); hit(s.again, 'coin', 'B5', 2.2, 0); past(s.meal - 0.5, 0.4, 1); hit(s.meal, 'coin', 'D6', 2.2, 0.4); hit(s.meal, 'plate', 'D6', 1.4, 0.4);
 
-  hit(9.5, 'bell', 'B5', 0.9, 0.3); hit(18.5, 'plate', 'B5', 1.4, 0.3); hit(21, 'plate', 'A5', 1.4, 0.3); hit(33.25, 'pop', 'B4', 1.4, -0.5); hit(45.5, 'plate', 'G5', 2, 0); hit(52.5, 'clunk', 'D3', 1.1); hit(58.75, 'pop', 'D5', 1.5);
+  hit(9.5, 'bell', 'B5', 0.9, 0.3); hit(18.5, 'plate', 'B5', 1.4, 0.3); hit(21, 'plate', 'A5', 1.4, 0.3); hit(33.25, 'pop', 'B4', 1.4, -0.5);
 
   // 물체 소리는 드럼과 소절보다 앞에 나서지 않는다
   const EVENTS = ['clunk', 'air', 'accordion'];
