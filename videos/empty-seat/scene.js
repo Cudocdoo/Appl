@@ -128,7 +128,7 @@ export async function createScene({ scene, camera, tl }) {
       }
       // 사람
       let o = { pose: 'stand', scale: 0 } ; const KID = 0.5;
-      if (here && on) { const jump = r === 0 ? s.half + 16 + (c / 2) * 8 : 0, u = jump ? clamp((f - jump + 12) / 12) : 0, e = u * u * (3 - 2 * u), side = between(F, s.empty + 7, s.half + 2) || between(F, s.strain - 4, s.snap + 1); o = { pose: side ? 'side' : 'stand', flip: side && c > 2, x: x - 0.05, y: 0.12 + 0.5 * arc(u) + 0.1 * arc((f - s.twelve - c * 1.5 + 6) / 10) + hop(f, 52.5 + (c - 2) / 16, 0.09), z: mix(z, ROWS[1], e) + 0.3 + (u > 0 ? gone(f, 1) : away), scale: KID, squash: jelly(f - s.reveal - 4 - c, 0.08) + jelly(f - at, 0.04) + (jump ? jelly(f - jump, 0.13) : 0) + jelly(f - s.twelve, 0.09) + jelly(f - s.snap, 0.1), head: 14 * arc((f - s.snap2 - 1) / 14) }; }
+      if (here && on) { const jump = r === 0 ? s.half + 16 + (c / 2) * 8 : 0, u = jump ? clamp((f - jump + 12) / 12) : 0, e = u * u * (3 - 2 * u), side = between(F, s.empty + 7, s.half + 2) || between(F, s.strain - 4, s.snap + 1); o = { pose: side ? 'side' : 'stand', flip: side && c > 2, x: x - 0.05, y: 0.12 + 0.5 * arc(u) + 0.1 * arc((f - s.twelve - c * 1.5 + 6) / 10) + hop(f, 52.5 + (c - 2) / 16, 0.09) + hop(f, 58.75 + (c - 2) / 16, 0.12), z: mix(z, ROWS[1], e) + 0.3 + (u > 0 ? gone(f, 1) : away), scale: KID, squash: jelly(f - s.reveal - 4 - c, 0.08) + jelly(f - at, 0.04) + (jump ? jelly(f - jump, 0.13) : 0) + jelly(f - s.twelve, 0.09) + jelly(f - s.snap, 0.1) + jelly(f - 58.75 * BEAT - c + 2, 0.09), head: 14 * arc((f - s.snap2 - 1) / 14) }; }
       a.place(o);
     });
   }

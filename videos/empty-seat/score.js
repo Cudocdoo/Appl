@@ -67,7 +67,7 @@ function makeSounds({ story: s, toFrame, beats }) {
   hit(s.home, 'plate', 'G5', 2.4, 0.3); hit(s.bowl, 'plate', 'B5', 2.6, 0.3); for (const b of [s.b1, s.b2]) { hit(b, 'plate', 'D6', 2.4, 0.3); hit(b + 0.25, 'plate', 'G5', 1.6, 0.3); }
   past(s.off, 0.2, 1); hit(s.again, 'coin', 'B5', 2.2, 0); past(s.meal - 0.5, 0.4, 1); hit(s.meal, 'coin', 'D6', 2.2, 0.4); hit(s.meal, 'plate', 'D6', 1.4, 0.4);
 
-  hit(9.5, 'bell', 'B5', 0.9, 0.3); hit(18.5, 'plate', 'B5', 1.4, 0.3); hit(21, 'plate', 'A5', 1.4, 0.3); hit(33.25, 'pop', 'B4', 1.4, -0.5); hit(45.5, 'plate', 'G5', 2, 0); hit(52.5, 'clunk', 'D3', 1.1);
+  hit(9.5, 'bell', 'B5', 0.9, 0.3); hit(18.5, 'plate', 'B5', 1.4, 0.3); hit(21, 'plate', 'A5', 1.4, 0.3); hit(33.25, 'pop', 'B4', 1.4, -0.5); hit(45.5, 'plate', 'G5', 2, 0); hit(52.5, 'clunk', 'D3', 1.1); hit(58.75, 'pop', 'D5', 1.5);
 
   // 물체 소리는 드럼과 소절보다 앞에 나서지 않는다
   const EVENTS = ['clunk', 'air', 'accordion'];
