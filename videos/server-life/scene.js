@@ -86,6 +86,9 @@ export async function createScene({ scene, camera, tl }) {
   const wobble = (i, c) => 0.008 * Math.sin(i * 2.3 + c);
   const fly = (f, at, long, a, b, high) => { const u = clamp((f - at + long) / long), e = u * u * (3 - 2 * u); return { x: mix(a[0], b[0], e), y: mix(a[1], b[1], e) + high * arc(u), z: mix(a[2], b[2], e), turn: 5 * e }; };
 
+  // 가만히 읽히는 동안의 한 번: tap은 기둥이 톡, comb는 아래에서 위로 동전 틈이 벌어졌다 닫힌다
+  const tap = (f, beat, high = 0.09) => high * arc((f - beat * BEAT + 8) / 8), comb = (f, beat, n, gap = 0.035) => { let up = 0; for (let i = 0; i <= n; i++) up += gap * arc((f - beat * BEAT + 8 - i * 1.6) / 14); return up; };
+
   // 첫 장면(그리고 마지막에 돌아오는 곳): 기둥 열네 개에서 넷이 쏙 빠진다
   const LEAN = (i) => (i < 10 ? 0 : [0.1, -0.14, 0.18, -0.2][i - 10]);
   const OPEN = { tower: 0.12, card: 1.12, cardY: 0.36, n: 14 };
@@ -116,9 +119,9 @@ export async function createScene({ scene, camera, tl }) {
     const z0 = FAR_AWAY * exit(f, s.meet + 1, 12);
     for (let c = 0; c < 5; c++) {
       const [hx, hz] = HEAP(c), land = s.deal + c * 8, u = clamp((f - land + 12) / 12), e = u * u * (3 - 2 * u), pick = glide(f, s.one, 9) * (1 - glide(f, s.flip, 10)), first = c === 0 ? pick : -2.2 * pick;
-      const x = mix(hx, YEAR(c), e), z = mix(hz, 0, e) + 0.34 * first + z0, base = 0.32 * arc(u) + 0.12 * arc((f - s.one + 9) / 9) * (c === 0), q = jelly(f - land, 0.09) + (c === 0 ? jelly(f - s.one, 0.1) : 0);
+      const x = mix(hx, YEAR(c), e), z = mix(hz, 0, e) + 0.34 * first + z0, base = 0.32 * arc(u) + 0.12 * arc((f - s.one + 9) / 9) * (c === 0) + tap(f, 28.5 + c * 0.5), q = jelly(f - land, 0.09) + jelly(f - (28.5 + c * 0.5) * BEAT, 0.05) + (c === 0 ? jelly(f - s.one, 0.1) : 0);
       for (let n = 0; n < 11; n++) {
-        const k = clamp((f - s.melt + 5 - n * 0.7) / 6); if (k <= 0) continue; const y = base + CH * (n + 0.5) * (1 - q);
+        const k = clamp((f - s.melt + 5 - n * 0.7) / 6); if (k <= 0) continue; const y = base + CH * (n + 0.5) * (1 - q) + (c === 0 ? comb(f, 32.25, n) : 0);
         if (n === 10) {
           const up = 0.34 * rush(f, s.lift + c * 8 + 4, 9) + 0.02 * Math.sin(f * 0.2 + c) * smooth((f - s.lift - c * 8 - 4) / 8), to = s.push + c * 8, home = [YEAR(5) + wobble(c, 2), CH * (c + 0.5), z0];
           const p = fly(f, to, 13, [x, y + up, z], home, 0.35); coin({ ...p, turn: p.turn + n, k: CK * k });
@@ -135,9 +138,9 @@ export async function createScene({ scene, camera, tl }) {
     for (let c = 0; c < 6; c++) {
       const z = FAR_AWAY * (1 - rush(f, s.meet + c * 1.5)) + FAR_AWAY * exit(f, s.gone + c * 0.6, 12), x = YEAR2(c), hits = c < 5 ? jelly(f - s.fall - c * 4, 0.05) + jelly(f - s.fall - 20 - c * 4, 0.07) : 0;
       for (let n = 0; n < 10; n++) {
-        const y = CH * (n + 0.5) * (1 - jolt - hits);
+        const y = CH * (n + 0.5) * (1 - jolt - hits - jelly(f - (48.75 + c * 0.25) * BEAT, 0.05)) + tap(f, 48.75 + c * 0.25);
         if (c < 5) { coin({ x: x + wobble(n, c), y, z, turn: n }); continue; }
-        const j = 9 - n, to = j % 5, land = s.fall + j * 4, lean = 0.16 * smooth((f - s.turn) / 8) * (n / 9) ** 2, p = fly(f, land, 13, [x + lean, y, z], [YEAR2(to) + wobble(j, to), CH * (10.5 + Math.floor(j / 5)), z], 0.75); coin({ ...p, turn: p.turn + n });
+        const j = 9 - n, to = j % 5, land = s.fall + j * 4, lean = 0.16 * smooth((f - s.turn) / 8) * (n / 9) ** 2, p = fly(f, land, 13, [x + lean, y, z], [YEAR2(to) + wobble(j, to), CH * (10.5 + Math.floor(j / 5)), z], 0.75); p.y += (1 + 0.35 * Math.floor(j / 5)) * tap(f, 56.5 + to * 0.25, 0.2); coin({ ...p, turn: p.turn + n });
       }
     }
   }
@@ -151,7 +154,7 @@ export async function createScene({ scene, camera, tl }) {
       for (let k = 0; k < n; k++) {
         const sky = i && k > 13 ? 2.3 * drop(f, s.plus + (k - 14) * 8, 11) : 0; if (sky > 2.29) continue;
         const up = k === n - 1 ? glide(f, s.float + 6, 14) * (1 - clamp((f - s.sit + 6) / 6) ** 2) : 0;
-        coin({ x: side * PAIR + wobble(k, i), y: CH * (k + 0.5) * (1 - q) + sky + up * (0.36 + 0.035 * Math.sin((f - s.float) * 0.13 + i * 2)), z, stand: smooth(up * 1.3), turn: k + (up ? 0.05 * (f - s.float) * up * (i ? -1 : 1) : 0) });
+        coin({ x: side * PAIR + wobble(k, i), y: CH * (k + 0.5) * (1 - q) + sky + (i && k > 13 ? (k - 12.5) * tap(f, 70, 0.14) : 0) + up * (0.36 + 0.035 * Math.sin((f - s.float) * 0.13 + i * 2)), z, stand: smooth(up * 1.3), turn: k + (up ? 0.05 * (f - s.float) * up * (i ? -1 : 1) : 0) });
       }
     });
   }
@@ -185,7 +188,7 @@ export async function createScene({ scene, camera, tl }) {
     if (between(f, s.stage - 6, s.meet + 4)) { const look = F >= s.melt && F < s.push + 40; m = { pose: F < s.stage + 10 ? 'side' : F < s.melt ? 'think' : look ? 'side' : 'stand', x: -1.62 - 2.2 * (1 - rush(f, s.stage + 8, 14)), z: 0.1 + FAR_AWAY * exit(f, s.meet, 12), y: 0.1 * arc((f - s.melt + 2) / 9), scale: K, squash: jelly(f - s.stage - 8, 0.08) + jelly(f - s.melt - 7, 0.08) + jelly(f - s.flip, 0.05) }; }
     if (between(f, s.meet - 14, s.gone + 4)) a = { pose: F < s.muse ? 'stand' : F < s.turn ? 'think' : 'side', flip: F >= s.muse, x: 1.35, y: 0.16 * arc((f - s.turn) / 10), z: 0.1 + FAR_AWAY * (1 - rush(f, s.meet + 3)) + FAR_AWAY * exit(f, s.gone + 3, 12), scale: K, squash: jelly(f - s.meet - 3, 0.08) + jelly(f - s.turn - 10, 0.1) };
     if (between(f, s.pair - 14, s.home + 4)) {
-      const who = (i) => ({ pose: F >= s.shrug + i * 8 && F < s.float ? 'shrug' : F >= s.float ? 'think' : 'side', flip: !!i, x: (i ? 1 : -1) * 1.42, y: 0.1 * arc((f - s.shrug - i * 8 + 7) / 9), z: 0.1 + FAR_AWAY * (1 - rush(f, s.pair + 4 + i * 3)) + FAR_AWAY * exit(f, s.home + 2 + i, 12), scale: K, squash: jelly(f - s.pair - 4 - i * 3, 0.08) + jelly(f - s.shrug - i * 8 - 2, 0.12) + jelly(f - s.sit, 0.07) });
+      const who = (i) => ({ pose: F >= s.shrug + i * 8 && F < s.float ? 'shrug' : F >= s.float ? 'think' : 'side', flip: !!i, x: (i ? 1 : -1) * 1.42, y: 0.1 * arc((f - s.shrug - i * 8 + 7) / 9) + tap(f, 71.5 + i * 0.5, 0.1), head: 14 * arc((f - (71.5 + i * 0.5) * BEAT) / 16), z: 0.1 + FAR_AWAY * (1 - rush(f, s.pair + 4 + i * 3)) + FAR_AWAY * exit(f, s.home + 2 + i, 12), scale: K, squash: jelly(f - s.pair - 4 - i * 3, 0.08) + jelly(f - s.shrug - i * 8 - 2, 0.12) + jelly(f - s.sit, 0.07) });
       m = who(0); a = who(1);
     }
     act(0, m); act(1, a);

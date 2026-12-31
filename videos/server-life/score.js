@@ -66,6 +66,10 @@ function makeSounds({ story: s, toFrame, beats }) {
   for (let i = 0; i < 8; i++) hit(s.row + i / 4, 'coin', COINS[i], 2.2, 0.1); for (let i = 0; i < 12; i++) hit(s.row + 2 + i / 4, 'coin', COINS[(i * 3) % 8], 1.9 * 0.88 ** i, 0.1);   // 갈수록 멀어진다
   past(s.gather, 0, 1.4, 0.5); for (let i = 0; i < 8; i++) hit(s.gather + 1.25 + i / 4, 'coin', COINS[i], 1.8, 0); hit(99.5, 'paper', 'D5', 2.6, 0.4);
 
+  // 읽히는 동안의 작은 움직임
+  [0, 1, 2, 3, 4].forEach((i) => hit(28.5 + i / 2, 'coin', COINS[i], 1.7, -0.3 + i * 0.15)); hit(32.25, 'coin', 'C7', 1.8, -0.3); [0, 1, 2, 3, 4, 5].forEach((i) => hit(48.75 + i / 4, 'coin', 'A5', 1.5, -0.4 + i * 0.12));
+  [0, 1, 2, 3, 4].forEach((i) => hit(56.5 + i / 4, 'coin', COINS[5 - i], 2, -0.4 + i * 0.15)); hit(70, 'coin', 'A6', 2.2, 0.3); hit(71.5, 'pop', 'D5', 1.5, -0.5); hit(72, 'pop', 'A4', 1.5, 0.5);
+
   // 물체 소리는 드럼과 소절보다 앞에 나서지 않는다
   const EVENTS = ['clunk', 'air', 'chord', 'panel'];
   sounds.forEach((c, i) => { if (i >= music && !EVENTS.includes(c.kind)) c.gain *= c.kind === 'coin' ? 0.5 : 0.66; });
