@@ -9,7 +9,7 @@ export default function score({ story, toFrame, beats }) {
 const SWING = 22, LAZY = 8;                            // 1/4박 뒷자리와 박수를 늦추는 양(ms). 한 프레임(33ms)보다 작다
 const CHORD = { B: ['A#3', 'D4', 'F4'], F: ['A3', 'C4', 'F4'], G: ['A#3', 'D4', 'G4'], D: ['A3', 'D4', 'F4'] };
 const ROOT = { B: ['A#1', 'A#2', 'F2'], F: ['F1', 'F2', 'C2'], G: ['G1', 'G2', 'D2'], D: ['D2', 'D3', 'A2'] };
-const ORDER = [...'BFGFBFGFBFGFG', ...'DBFGDBFGDBGF'];  // 네 박마다 하나. D는 52박에 처음 나온다
+const ORDER = [...'BFGFBFGFBFGFG', ...'DBFGDBFGDBFGF'];  // 네 박마다 하나. D는 52박에 처음 나온다
 const RHYTHM = [[0, 0.95, 0.2], [0.5, 0.8, 0.14], [0.75, 1, 0.3], [1.5, 0.85, 0.18], [2.25, 1, 0.5], [4, 0.95, 0.2], [4.5, 0.8, 0.14], [4.75, 1, 0.3], [5.5, 0.85, 0.18], [6.25, 0.95, 0.24], [6.75, 1, 0.5]];
 const UP = ['A3', 'D4', 'F4', 'A4', 'C5', 'D4', 'F4', 'A4', 'C5', 'D5', 'F5'], DOWN = [...UP].reverse();
 const KICKS = [[0, 1], [0.75, 0.65], [2.5, 0.95], [4, 1], [4.75, 0.65], [6.5, 0.95], [7.25, 0.5]];                    // 킥이 있는 자리에는 꼭 베이스가 있다
@@ -27,7 +27,7 @@ function makeSounds({ story: s, toFrame, beats }) {
   const PARTS = [
     [0, 8, { hat: 0.9, lead: 1.2 }], [8, 14, { hat: 1, lead: 1.1 }], [14, 20, { lead: 1.15, soft: 1 }], [20, 27, { hat: 1, lead: 1.1, pad: 0.6 }], [27, 34, { hat: 1, lead: 1.1, pad: 0.6 }], [34, 40, { hat: 1.1, lead: 1.15, pad: 0.8 }], [40, 46, { hat: 1.1, lead: 1.2, pad: 0.8 }], [46, 51, { lead: 1.05, bare: 1 }],
     [52, 59, { hat: 1.2, lead: 1.25, pad: 1, big: 1.14 }], [59, 65, { hat: 1.2, lead: 1.15, pad: 1, big: 1.1 }], [65, 71, { hat: 1.1, lead: 1.1, pad: 0.8, big: 1.05 }], [71, 77, { hat: 1, lead: 1.1, pad: 0.8, big: 1 }],
-    [77, 82, { lead: 1, soft: 1 }], [82, 84, { hat: 1, lead: 1.1 }], [84, 96, { hat: 1.2, lead: 1.2, pad: 0.9, big: 1.08 }], [96, 100, { hat: 0.9, lead: 1.15 }],
+    [77, 82, { lead: 1, soft: 1 }], [82, 84, { hat: 1, lead: 1.1 }], [84, 96, { hat: 1.2, lead: 1.2, pad: 0.9, big: 1.08 }], [96, 104, { hat: 0.9, lead: 1.15 }],
   ];
   for (const [from, to, p] of PARTS) {
     const q = p.big ?? 1, late = from >= s.turn;
@@ -38,7 +38,7 @@ function makeSounds({ story: s, toFrame, beats }) {
     loop(from, to, 8, RHYTHM, (b, i, v, seconds) => add(b, 'pluck', { pitch: (late ? DOWN : UP)[i], seconds, gain: 1.45 * v * p.lead, bright: p.soft ? 0.65 : 1, pan: -0.08 }), late ? s.turn : 0);
     if (p.pad) loop(from, to, 4, [[1.25, 0.8], [3.25, 1]], (b, i, v) => add(b, 'chord', { pitches: CHORD[chordAt(b)], seconds: 0.12, bright: 0.95, gain: 1.7 * v * p.pad, pan: 0.2 }));
   }
-  for (const b of [8, 20, 34, 59, 71, 84, 100]) { add(b - 0.5, 'snare', { gain: 0.9 }); add(b - 0.25, 'snare', { gain: 1.3 }); }
+  for (const b of [8, 20, 34, 59, 71, 84, 104]) { add(b - 0.5, 'snare', { gain: 0.9 }); add(b - 0.25, 'snare', { gain: 1.3 }); }
   const music = sounds.length;
 
   // ── 물체가 내는 소리 ──
@@ -66,6 +66,8 @@ function makeSounds({ story: s, toFrame, beats }) {
   for (let i = 0; i < 8; i++) hit(s.row + i / 4, 'coin', COINS[i], 2.2, 0.1); for (let i = 0; i < 12; i++) hit(s.row + 2 + i / 4, 'coin', COINS[(i * 3) % 8], 1.9 * 0.88 ** i, 0.1);   // 갈수록 멀어진다
   past(s.gather, 0, 1.4, 0.5); for (let i = 0; i < 8; i++) hit(s.gather + 1.25 + i / 4, 'coin', COINS[i], 1.8, 0); hit(99.5, 'paper', 'D5', 2.6, 0.4);
 
+  // 썸네일 크기로 커졌다가(101박에 쿵) 첫 장면으로 돌아간다
+  past(s.big - 0.25, 0, 1.6); hit(s.big, 'panel', 'D2', 2.2); hit(s.big, 'clunk', 'D3', 1.8); add(s.big, 'chord', { pitches: ['A3', 'C4', 'F4', 'A4'], seconds: 0.7, bright: 1.1, gain: 1.4 }); past(103.75, 0, 1.2);
   // 읽히는 동안의 작은 움직임
   [0, 1, 2, 3, 4].forEach((i) => hit(28.5 + i / 2, 'coin', COINS[i], 1.7, -0.3 + i * 0.15)); hit(32.25, 'coin', 'C7', 1.8, -0.3); [0, 1, 2, 3, 4, 5].forEach((i) => hit(48.75 + i / 4, 'coin', 'A5', 1.5, -0.4 + i * 0.12));
   [0, 1, 2, 3, 4].forEach((i) => hit(56.5 + i / 4, 'coin', COINS[5 - i], 2, -0.4 + i * 0.15)); hit(70, 'coin', 'A6', 2.2, 0.3); hit(71.5, 'pop', 'D5', 1.5, -0.5); hit(72, 'pop', 'A4', 1.5, 0.5);

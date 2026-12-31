@@ -3,7 +3,7 @@
  "fps": 30,
  "width": 1080,
  "height": 1920,
- "beats": 100,
+ "beats": 104,
  "scene": "custom",
  "font": "pretendard",
  "stills": [
@@ -39,7 +39,9 @@
   86,
   90,
   94,
-  97
+  97,
+  100.5,
+  102
  ],
  "object": {
   "type": "ball",
@@ -83,7 +85,10 @@
   "home": 84,
   "cent": 88,
   "row": 90,
-  "gather": 96
+  "gather": 96,
+  "close": 100,
+  "big": 101,
+  "small": 103
  },
  "captions": [
   {

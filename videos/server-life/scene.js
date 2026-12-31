@@ -194,9 +194,17 @@ export async function createScene({ scene, camera, tl }) {
     act(0, m); act(1, a);
   }
 
+  // 100~104박: 썸네일과 같은 크기와 자리로 커져 잠깐 멈췄다가 첫 장면으로 돌아간다. 유튜브 앱에서 이 장면을 표지로 고른다
+  const HOLD = 1.394, base = camera.position.clone(), right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion), up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion), UNIT = 6 / ZOOM / 1080;
+  const grow = (f) => glide(f, s.big, 11) * (1 - glide(f, N, 14));
+  function frameCamera(e) {                                                          // 화면의 (448, 815)를 (540, 1230)으로 옮기며 키운다
+    const k = mix(1, HOLD, e), [dx, dy] = [(540 - (540 + HOLD * (448 - 540))) * e, (1230 - (960 + HOLD * (815 - 960))) * e];
+    camera.zoom = k; camera.position.copy(base).addScaledVector(right, (-dx * UNIT) / k).addScaledVector(up, (dy * UNIT) / k); camera.updateProjectionMatrix();
+  }
+
   function update(frameNo) {
-    const f = ((frameNo % N) + N) % N, w = f >= N / 2 && f >= N - 20 ? f - N : f, here = f < N / 2 ? 1 - smooth((f - s.leave + 6) / 8) : smooth((f - s.home + 4) / 8), b = (f / BEAT) % 4;
-    sloth.place({ beat: f / BEAT, energy: SWAY, scale: here, x: SLOTH_X, blink: smooth((b - 2.6) / 0.35) * (1 - smooth((b - 3.3) / 0.4)) * (Math.floor(f / BEAT / 4) % 2) });
+    const f = ((frameNo % N) + N) % N, w = f >= s.close - 20 ? Math.min(f - s.close, 0) : f, big = grow(f), here = f < N / 2 ? 1 - smooth((f - s.leave + 6) / 8) : smooth((f - s.home + 4) / 8), b = (f / BEAT) % 4;
+    sloth.place({ beat: f / BEAT, energy: SWAY * (1 - big), scale: here, x: SLOTH_X, blink: smooth((b - 2.6) / 0.35) * (1 - smooth((b - 3.3) / 0.4)) * (Math.floor(f / BEAT / 4) % 2) * (1 - smooth(big * 4)) }); frameCamera(big);
     used = 0; placeOpen(f, w); placeShare(f); placeShort(f); placePair(f); coins.mesh.count = used; coins.done();
     placeCard(f, w); placeServers(f); placePeople(f);
   }
@@ -209,12 +217,22 @@ export async function createScene({ scene, camera, tl }) {
     ['메타', -PAIR, -0.12, 0.5, s.pair + 4, s.home - 10, GREY], ['아마존', PAIR, -0.12, 0.5, s.pair + 7, s.home - 10, GREY], ['-4조 원', -PAIR - 0.02, 1.08, 0, s.pair + 6, s.float - 8, '#1d1d1f'], ['+2조 원', PAIR + 0.04, 1.56, 0, s.plus + 8, s.float - 8, '#1d1d1f'],
   ].map(([text, x, y, z, from, to, color]) => { const el = document.createElement('div'); el.style.cssText = `position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font:600 ${/^\d년$/.test(text) ? 30 : 34}px/1.2 "Pretendard";letter-spacing:-.02em;color:${color};opacity:0`; el.textContent = text.replace('-', '−'); document.body.append(el); return { el, at: new THREE.Vector3(x, y, z), from, to }; });
   await document.fonts.load('600 34px "Pretendard"', '감가상각메타아마존조원년−+0123456789');
+  // 작은 첫 멘트가 빠지고, 같은 말이 썸네일의 크기, 굵기, 색으로 제자리에서 커지며 나온다
+  const poster = document.createElement('div'); poster.style.cssText = 'position:absolute;left:540px;top:623px;opacity:0;text-align:center;white-space:nowrap;font:800 134px/1.14 "Pretendard";letter-spacing:-.045em;color:#1d1d1f';
+  poster.innerHTML = '메타가 숫자 하나를<br>고쳤더니,<br><span style="color:#f0654a">비용 4조 원이<br>사라졌대요</span>'; document.body.append(poster);
+  await document.fonts.load('800 134px "Pretendard"', poster.textContent);
+  function showBig(f) {
+    const e = grow(f), k = smooth((e - 0.5) / 0.45); poster.style.opacity = k; poster.style.transform = `translate(-50%,-50%) scale(${mix(0.72, 1, k)})`;
+    [...document.querySelectorAll('.caption')].slice(0, 2).forEach((el) => { el.style.opacity = 1 - smooth(e / 0.22); });
+  }
   const lens = new THREE.PerspectiveCamera(FOV, tl.width / tl.height, 1, 100), v = new THREE.Vector3(); let ready = false;
   function overlay(frameNo) {
     const f = ((frameNo % N) + N) % N; update(f);
     lens.position.copy(camera.position); lens.quaternion.copy(camera.quaternion); lens.updateMatrixWorld();
     for (const { el, at, from, to } of TAGS) { v.copy(at).project(lens); el.style.left = `${((v.x + 1) / 2) * tl.width}px`; el.style.top = `${((1 - v.y) / 2) * tl.height}px`; el.style.opacity = smooth((f - from) / 6) * (1 - smooth((f - to) / 6)); }
-    if (ready) return; ready = true;
+    if (!ready) layout(); ready = true; showBig(f);
+  }
+  function layout() {
     const UP = [84, -10], UNDER = [84, 98], BIG = [112, 104], ONE = [84, 34];
     const PLACE = [[100, -10], [100, 108], UP, UNDER, UP, BIG, UP, UNDER, UP, BIG, UP, BIG, UP, UNDER, ONE, [128, -18], [128, 114], ONE, UP, BIG, UP, UNDER, UP, UNDER, UP, UNDER];
     document.querySelectorAll('.caption').forEach((el, i) => {
