@@ -39,6 +39,7 @@
 | `trillion` | 1조를 하루 100만 원씩 쓰면, 언제 다 쓸까요? (경제경영 채널 15편) | 자라고 줄어드는 동전 더미, 쇼핑백과 보따리, 갓, 금고, 동전 백 개 | 88박자, 46.9초 |
 | `one-bakery` | 대전 빵집 하나가, 파리바게뜨와 뚜레쥬르보다 더 남겼대요 (경제경영 채널 16편) | 노란 차양 빵집, 회색 가게 떼, 빵 쟁반, 동전 탑, 빵 봉투를 든 까딱늘보 열네 명 | 88박자, 46.9초 |
 | `empty-seat` | 축의금 10만 원, 밥값도 안 된대요 (경제경영 채널 17편) | 봉투, 동전 탑, 접시, 걷히는 천, 꽃 핀 예식홀 아치, 의자 열 개와 하객 까딱늘보 | 88박자, 46.9초 |
+| `server-life` | 메타가 숫자 하나를 고쳤더니, 비용 4조 원이 사라졌대요 (경제경영 채널 18편) | 서버, 해마다 나뉘는 동전 기둥, 넘어가는 숫자 카드, 챙모자를 쓴 회계 담당 까딱늘보 둘 | 104박자, 55.5초 |
 | `poses-sample` | 동작 그림 샘플 (올리는 영상이 아니다) | 까딱늘보 배우, 선반과 상자, 노트북, 자동차 | 60박자, 32초 |
 | `lotto-long` | 로또 번호 여섯 개, 골라보세요 (첫 롱폼, 가로, 내레이션, 보류) | 물음표 공, 용지, 돈 탑, 순위 단 | 341박자, 3분 2초 |
 
@@ -78,6 +79,7 @@ npm run timeline -- coffee
 bash scripts/check/shoot.sh round-price $(seq 184 239)     # 여러 장을 네 묶음으로 동시에 찍기
 python3 scripts/check/frozen.py round-price                # 전체를 찍은 뒤, 1박 넘게 멈춘 곳 찾기
 python3 scripts/check/safe.py round-price                  # 자막과 물체가 쇼츠와 릴스의 안전한 칸 안에 있는지 재기
+python3 scripts/check/patch.py server-life 446-499         # 다시 찍은 구간을 전체 그림에 덮어쓰기(양 끝을 먼저 견준다)
 .venv/bin/python scripts/check/thumbs.py empty-seat        # 썸네일 후보를 나란히, 프로필에서 보이는 크기까지 붙이기
 .venv/bin/python scripts/check/sheet.py round-price        # 반 박마다 한 장씩 이어 붙여 흐름 보기
 .venv/bin/python scripts/check/sound.py round-price        # 박자별 크기와 소리 수, 전체 음량
