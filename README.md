@@ -78,6 +78,7 @@ npm run timeline -- coffee
 bash scripts/check/shoot.sh round-price $(seq 184 239)     # 여러 장을 네 묶음으로 동시에 찍기
 python3 scripts/check/frozen.py round-price                # 전체를 찍은 뒤, 1박 넘게 멈춘 곳 찾기
 python3 scripts/check/safe.py round-price                  # 자막과 물체가 쇼츠와 릴스의 안전한 칸 안에 있는지 재기
+.venv/bin/python scripts/check/thumbs.py empty-seat        # 썸네일 후보를 나란히, 프로필에서 보이는 크기까지 붙이기
 .venv/bin/python scripts/check/sheet.py round-price        # 반 박마다 한 장씩 이어 붙여 흐름 보기
 .venv/bin/python scripts/check/sound.py round-price        # 박자별 크기와 소리 수, 전체 음량
 .venv/bin/python scripts/check/balance.py round-price 8-14 40-46   # 악기별 크기 견주기
