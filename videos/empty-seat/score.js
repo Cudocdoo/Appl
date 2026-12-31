@@ -60,7 +60,8 @@ function makeSounds({ story: s, toFrame, beats }) {
   hit(s.empty, 'clunk', 'D3', 2); hit(s.empty, 'plate', 'G5', 2.4); [47, 47.5, 48].forEach((b, i) => { hit(b, 'step', 'A3', 2, [-0.4, 0, 0.4][i]); past(b - 0.5, [-0.4, 0, 0.4][i], 0.9); });
   for (let i = 0; i < 6; i++) { hit(s.count + i / 2, 'coin', RISE[i], 2.5); hit(s.shift + i / 2, 'coin', ['D6', 'E6', 'F#6', 'A6', 'B6', 'D7'][i], 2.6, -0.1); }
   hit(s.twelve, 'clunk', 'G2', 1.8); add(s.twelve, 'accordion', { pitches: ['G3', 'D4', 'B4'], seconds: 0.5, gain: 1.2 });
-  for (let i = 0; i < 5; i++) { hit(s.fill + i / 2, 'clunk', 'D3', 1.6, (i - 2) * 0.22); hit(s.fill + i / 2 - 0.5, 'step', 'A3', 1.5, i < 3 ? -0.6 : 0.6); } hit(s.meet, 'pop', 'E5', 1.6);
+  // 빈 의자들이 두 걸음 끌려가다 튕겨 돌아온다
+  [s.slip, s.strain].forEach((b) => { hit(b, 'clunk', 'A2', 1.3); past(b - 0.5, 0, 1); }); hit(s.snap - 0.25, 'boing', 'D4', 1.6); hit(s.snap, 'clunk', 'G2', 2.3); hit(s.snap, 'plate', 'G5', 2.4); hit(s.retry, 'clunk', 'A2', 1.1); hit(s.snap2 - 0.25, 'boing', 'G4', 1.5); hit(s.snap2, 'clunk', 'D3', 1.8);
   past(s.alone - 0.5, 0, 1.3); hit(s.alone, 'paper', 'A4', 2, -0.4); hit(s.chair, 'clunk', 'D3', 2.2, 0.3); hit(67, 'paper', 'A4', 1.8, -0.4);
   for (let i = 0; i < 6; i++) hit(s.weigh + i / 4, 'coin', RISE[i], 2.2, 0.3); hit(s.hop, 'clunk', 'G2', 2.2, 0.3); hit(s.hop, 'coin', 'B5', 2, 0.3);
   hit(s.home, 'plate', 'G5', 2.4, 0.3); hit(s.bowl, 'plate', 'B5', 2.6, 0.3); for (const b of [s.b1, s.b2]) { hit(b, 'plate', 'D6', 2.4, 0.3); hit(b + 0.25, 'plate', 'G5', 1.6, 0.3); }
