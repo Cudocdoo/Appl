@@ -128,23 +128,23 @@ export async function createScene({ scene, camera, tl }) {
       b = { x: mix(0.8, SPOT, glide(f, s.us - 2, 14)), z: FAR_AWAY * (1 - rush(f, s.pair + 4)), q: jelly(f - s.pair - 4, 0.07) + jelly(f - s.keyB, 0.09), k: mix(0.94, 1, glide(f, s.us - 2, 14)) };
     }
     if (f >= s.pair + 6 * BEAT + 12 && f < s.pass + 2 * BEAT) {                            // 미국 창구 앞
-      const peek = glide(f, s.peek2, 9) * (1 - glide(f, s.peek2 + 20, 9)), nudge = 0.2 * arc((f - s.bump + 8) / 14), on = glide(f, s.plate, 10) * (1 - glide(f, s.open, 8));
+      const peek = glide(f, s.peek2, 9) * (1 - glide(f, s.peek2 + 20, 9)), knock = (b, far) => far * arc((f - b * BEAT + 8) / 14), nudge = knock(50.5, 0.08) + knock(63, 0.08) + 0.2 * arc((f - s.bump + 8) / 14) + knock(66.5, 0.14) + knock(67.5, 0.2), on = glide(f, s.plate, 10) * (1 - glide(f, s.open, 8));
       const t = f - s.remote, turn = f > s.remote && f < s.stamp - 6 ? 0.42 * smooth((t - 5) / 5) * (1 - smooth((t - 18) / 5)) - 0.42 * smooth((t - 20) / 6) * (1 - smooth((t - 40) / 8)) : 0;
       b = { lean: 0.3 * peek - 0.05 * arc((f - s.slam) / 7), go: nudge + 5.4 * exit(f, s.pass + 20, 24), y: 0.12 * on, yaw: YAW + turn, steer: turn * 1.2, q: jelly(f - s.peek2 - 20, 0.07) + jelly(f - s.slam, 0.07) + jelly(f - s.bump, 0.07) + jelly(f - s.plate, 0.08) + jelly(f - s.docs, 0.05), aerial: pop(f, s.docs - 6, s.stamp - 6) };
     }
-    if (between(f, s.polar - 14, s.both - 2)) c = { z: FAR_AWAY * (1 - rush(f, s.polar, 14)) + FAR_AWAY * exit(f, s.both - 3, 12), q: jelly(f - s.polar, 0.08) + jelly(f - s.slam2, 0.08), lean: -0.05 * arc((f - s.slam2) / 7) };
+    if (between(f, s.polar - 14, s.both - 2)) c = { z: FAR_AWAY * (1 - rush(f, s.polar, 14)) + FAR_AWAY * exit(f, s.both - 3, 12), q: jelly(f - s.polar, 0.08) + jelly(f - s.slam2, 0.08), lean: -0.05 * arc((f - s.slam2) / 7), go: 0.16 * arc((f - 99 * BEAT + 8) / 14) + 0.16 * arc((f - 100 * BEAT + 8) / 14) };
     if (f > s.both - 14) { const h = glide(f, s.home + 6, 16); a = { x: mix(0, CAR_X, h), z: FAR_AWAY * (1 - rush(f, s.both, 14)), k: mix(0.9, 1, h), q: jelly(f - s.both, 0.08) + jelly(f - s.back, 0.06) + 0.5 * (jelly(f - s.left, 0.07) + jelly(f - s.right, 0.07)) }; }
     blue.set(a); twin.set(b); pale.set(c);
   }
 
   function placeKeys(f) {
     const off = { x: 0, y: 0, k: 0 }; let a = off, b = off; const bob = 0.02 * Math.sin((f / (2 * BEAT)) * 2 * Math.PI);
-    if (between(f, s.key - 12, s.pair - 8)) { const p = carry(f, s.aside, 11, HOVER(SPOT), KEEP, 0.35), kept = glide(f, s.aside, 11); a = { ...p, y: p.y + 2.6 * drop(f, s.key) + bob * (1 - kept), q: jelly(f - s.key, 0.14) + jelly(f - s.aside, 0.1), k: mix(1, 0.72, kept), z: p.z + FAR_AWAY * exit(f, s.pair - 3, 11) }; }
-    if (between(f, s.keyA - 12, s.us + 2)) a = { x: -0.78, y: KEY_UP + 2.6 * drop(f, s.keyA) + bob, z: FAR_AWAY * exit(f, s.pair + 6 * BEAT + 6, 12), q: jelly(f - s.keyA, 0.14) };
+    if (between(f, s.key - 12, s.pair - 8)) { const p = carry(f, s.aside, 11, HOVER(SPOT), KEEP, 0.35), kept = glide(f, s.aside, 11); a = { ...p, y: p.y + 2.6 * drop(f, s.key) + bob * (1 - kept), q: jelly(f - s.key, 0.14) + jelly(f - s.aside, 0.1), k: mix(1, 0.72, kept), spin: 2 * Math.PI * glide(f, 13 * BEAT, 14), z: p.z + FAR_AWAY * exit(f, s.pair - 3, 11) }; }
+    if (between(f, s.keyA - 12, s.us + 2)) a = { x: -0.78, y: KEY_UP + 2.6 * drop(f, s.keyA) + bob, z: FAR_AWAY * exit(f, s.pair + 6 * BEAT + 6, 12), q: jelly(f - s.keyA, 0.14), spin: 2 * Math.PI * glide(f, 41 * BEAT, 14) };
     if (between(f, s.keyB - 12, s.stamp - 6 * BEAT)) {
       const go = carry(f, s.aside2, 11, HOVER(mix(0.8, SPOT, glide(f, s.us - 2, 14))), KEEP, 0.3), HIGH = [BOOTH + 0.5, 1.02, 0.4], HUB = [SPOT + 0.02, 1.2, 0.12];
       let p = go; if (f > s.take - 9) p = carry(f, s.take, 9, KEEP, HIGH, 0.1); if (f > s.dial - 4) p = carry(f, s.dial + 8, 12, HIGH, HUB, 0.3);
-      const held = glide(f, s.take, 9), sunk = smooth((f - s.dial - 7) / 5); b = { ...p, y: p.y + 2.6 * drop(f, s.keyB) + bob * (1 - glide(f, s.aside2, 11)), k: mix(1, 0.72, glide(f, s.aside2, 11)) * (1 + 0.45 * held) * (1 - sunk), q: jelly(f - s.keyB, 0.14) + jelly(f - s.take, 0.16), roll: 0.25 * held, spin: 2 * Math.PI * glide(f, s.take + 14, 14) };
+      const held = glide(f, s.take, 9), sunk = smooth((f - s.dial - 7) / 5); b = { ...p, y: p.y + 2.6 * drop(f, s.keyB) + bob * (1 - glide(f, s.aside2, 11)), k: mix(1, 0.72, glide(f, s.aside2, 11)) * (1 + 0.45 * held) * (1 - sunk), q: jelly(f - s.keyB, 0.14) + jelly(f - s.take, 0.16), roll: 0.25 * held, spin: 2 * Math.PI * (glide(f, 41 * BEAT, 14) + glide(f, s.take + 32, 14)) };
     }
     if (between(f, s.polar - 14, s.both - 2)) b = { x: SPOT, y: KEY_UP + bob, z: FAR_AWAY * (1 - rush(f, s.polar, 14)) + 0, k: 1 - smooth((f - s.slam2 - 2.5 * BEAT) / 8), q: jelly(f - s.polar, 0.1) };
     key.set(a); key2.set(b);
@@ -170,9 +170,9 @@ export async function createScene({ scene, camera, tl }) {
     if (between(f, s.us - 14, s.both - 2)) {
       const z = FAR_AWAY * (1 - rush(f, s.us, 14)) + FAR_AWAY * exit(f, s.both - 3, 12);
       const pose = f < s.peek2 - 8 ? 'stand' : f < s.slam ? 'think' : f < s.take - 6 ? 'fold' : f < s.dial ? 'hand-up' : f < s.lens - 6 ? 'fold' : f < s.stamp - 4 ? 'think' : f < s.slam2 - 4 ? 'hand-up' : f < s.shrug ? 'fold' : 'shrug';
-      u = { z, q: blink(s.us) + blink(s.slam) * 0.8 + (pose === 'shrug' ? jelly(f - s.shrug - 2, 0.1) : 0), pose, hop: 0.08 * arc((f - s.take + 9) / 9) + 0.1 * arc((f - s.shrug + 5) / 9) + 0.07 * arc((f - s.stamp + 9) / 9) };
+      u = { z, q: blink(s.us) + blink(s.slam) * 0.8 + (pose === 'shrug' ? jelly(f - s.shrug - 2, 0.1) : 0), pose, head: -16 * arc((f - 51 * BEAT + 8) / 16) + 16 * arc((f - 68.5 * BEAT + 8) / 16) + 16 * arc((f - 73 * BEAT + 8) / 16), hop: 0.08 * arc((f - s.take + 9) / 9) + 0.08 * arc((f - 79 * BEAT + 9) / 9) + 0.1 * arc((f - s.shrug + 5) / 9) + 0.07 * arc((f - s.stamp + 9) / 9) };
       const half = 0.42 * smooth((f - s.rise) / (s.stuck - s.rise)), fall = clamp((f - s.slam + 5) / 5) ** 2, reopen = glide(f, s.open, 8) * (1 - clamp((f - s.slam2 + 6) / 6) ** 2);
-      g = { z, q: blink(s.us), up: f < s.slam ? half * (1 - fall) : reopen, shake: f < s.slam ? 0 : jelly(f - s.slam, 0.16) + jelly(f - s.bump, 0.1) + jelly(f - s.slam2, 0.16) };
+      g = { z, q: blink(s.us), up: f < s.slam ? half * (1 - fall) : reopen, shake: f < s.slam ? 0 : jelly(f - s.slam, 0.16) + jelly(f - s.bump, 0.1) + jelly(f - 67.5 * BEAT, 0.1) + jelly(f - s.slam2, 0.16) + jelly(f - 99 * BEAT, 0.08) + jelly(f - 100 * BEAT, 0.08) };
     }
     if (f > s.both - 14 && f < s.home + 3) {
       const z = FAR_AWAY * (1 - rush(f, s.both, 14)) + FAR_AWAY * exit(f, s.home + 1, 12);
@@ -182,10 +182,10 @@ export async function createScene({ scene, camera, tl }) {
   }
 
   function placeDial(f) {
-    const on = between(f, s.dial - 8, s.lens + 2); size(dial, on ? 0.95 * pop(f, s.dial) : 0, jelly(f - s.zone, 0.05) + jelly(f - s.full, 0.08)); if (!on) return;
+    const on = between(f, s.dial - 8, s.lens + 2); size(dial, on ? 0.95 * pop(f, s.dial) : 0, jelly(f - s.zone, 0.05) + jelly(f - 62.5 * BEAT, 0.06) + jelly(f - s.full, 0.08) + jelly(f - 72.5 * BEAT, 0.07)); if (!on) return;
     dial.position.set(SPOT + 0.02, 1.14, -0.1 + FAR_AWAY * exit(f, s.lens, 12)); dial.rotation.x = -0.1;
     size(line, pop(f, s.mark)); line.rotation.z = turnOf(25); const fill = glide(f, s.zone, 10); banned.visible = fill > 0.02; banned.scale.set(1, 1, Math.max(fill, 0.01)); banned.position.z = mix(-0.06, 0.008, fill);
-    const p = 79 * clamp((f - s.needle) / (s.full - s.needle)) ** 1.6 + 60 * jelly(f - s.full, 0.14); hand.rotation.z = turnOf(Math.max(0, p));
+    const p = 79 * clamp((f - s.needle) / (s.full - s.needle)) ** 1.6 + 60 * jelly(f - s.full, 0.14) + 50 * jelly(f - 72.5 * BEAT, 0.12); hand.rotation.z = turnOf(Math.max(0, p));
   }
 
   function placeTools(f) {
@@ -201,7 +201,7 @@ export async function createScene({ scene, camera, tl }) {
     // 허가서: 90박에 도장. 폴스타 뒤에는 뒤집어도 빈 종이다
     let k = 0, turn = 0, seal = false, x = SPOT, y = 1.58;
     if (between(f, s.stamp - 16, s.hush2)) { k = pop(f, s.stamp - 6, s.hush2 - 4); seal = f >= s.stamp; } if (between(f, s.slam2 + 2 * BEAT, s.both)) { k = pop(f, s.slam2 + 3.5 * BEAT, s.both - 4); turn = glide(f, s.blank, 12); y = 1.42; }
-    size(permit, k, jelly(f - s.stamp, 0.1)); permit.position.set(x, y, 0.1); permit.rotation.set(-0.1, turn * Math.PI, 0.03); permitFace[0].material.map = seal ? SEALED : LINES;
+    size(permit, k, jelly(f - s.stamp, 0.1)); permit.position.set(x, y, 0.1); permit.rotation.set(-0.1, turn * Math.PI, 0.03 + jelly(f - 105 * BEAT, 0.16)); permitFace[0].material.map = seal ? SEALED : LINES;
     const inn = clamp((f - s.stamp + 8) / 8) ** 2, out = smooth((f - s.stamp - 4) / 10), on = between(f, s.stamp - 10, s.stamp + 16); size(stamp, on ? 1.1 * smooth((f - s.stamp + 10) / 4) * (1 - out) : 0); stamp.position.set(SPOT + 0.08 + 0.6 * out, 1.43 + 0.5 * out, 0.14 + 1.9 * (1 - inn) + 1.2 * out); stamp.rotation.set(-0.1, 0.25 + 0.5 * out, 0);
   }
 
