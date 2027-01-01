@@ -128,7 +128,7 @@ export async function createScene({ scene, camera, tl }) {
       b = { x: mix(0.8, SPOT, glide(f, s.us - 2, 14)), z: FAR_AWAY * (1 - rush(f, s.pair + 4)), q: jelly(f - s.pair - 4, 0.07) + jelly(f - s.keyB, 0.09), k: mix(0.94, 1, glide(f, s.us - 2, 14)) };
     }
     if (f >= s.pair + 6 * BEAT + 12 && f < s.pass + 2 * BEAT) {                            // 미국 창구 앞
-      const peek = glide(f, s.peek2, 9) * (1 - glide(f, s.peek2 + 20, 9)), knock = (b, far) => far * arc((f - b * BEAT + 8) / 14), nudge = knock(50.5, 0.08) + knock(63, 0.08) + 0.2 * arc((f - s.bump + 8) / 14) + knock(66.5, 0.14) + knock(67.5, 0.2), on = glide(f, s.plate, 10) * (1 - glide(f, s.open, 8));
+      const peek = glide(f, s.peek2, 9) * (1 - glide(f, s.peek2 + 20, 9)), knock = (b, far) => far * arc((f - b * BEAT + 8) / 14), nudge = knock(50.5, 0.08) + knock(54.75, -0.14) + knock(63, 0.08) + 0.2 * arc((f - s.bump + 8) / 14) + knock(66.5, 0.14) + knock(67.5, 0.2), on = glide(f, s.plate, 10) * (1 - glide(f, s.open, 8));
       const t = f - s.remote, turn = f > s.remote && f < s.stamp - 6 ? 0.42 * smooth((t - 5) / 5) * (1 - smooth((t - 18) / 5)) - 0.42 * smooth((t - 20) / 6) * (1 - smooth((t - 40) / 8)) : 0;
       b = { lean: 0.3 * peek - 0.05 * arc((f - s.slam) / 7), go: nudge + 5.4 * exit(f, s.pass + 20, 24), y: 0.12 * on, yaw: YAW + turn, steer: turn * 1.2, q: jelly(f - s.peek2 - 20, 0.07) + jelly(f - s.slam, 0.07) + jelly(f - s.bump, 0.07) + jelly(f - s.plate, 0.08) + jelly(f - s.docs, 0.05), aerial: pop(f, s.docs - 6, s.stamp - 6) };
     }
@@ -164,19 +164,19 @@ export async function createScene({ scene, camera, tl }) {
     const off = { k: 0 }; let e = off, u = off, g = off;
     const blink = (at) => jelly(f - at, 0.07);
     if (between(f, s.booth - 12, s.pair)) {
-      const z = FAR_AWAY * exit(f, s.pair - 2, 12), y = 2.9 * drop(f, s.booth); e = { y, z, q: blink(s.booth), pose: f < s.aside ? 'stand' : f < s.coin - 8 ? 'think' : f < s.swap ? 'fold' : f < s.lift - 8 ? 'think' : 'hand-up', hop: 0.08 * arc((f - s.coin + 12) / 9) + 0.08 * arc((f - s.lift + 12) / 9), head: f < s.aside ? 14 * arc((f - 17 * BEAT + 8) / 16) : 0 };
+      const z = FAR_AWAY * exit(f, s.pair - 2, 12), y = 2.9 * drop(f, s.booth); e = { y, z, q: blink(s.booth), pose: f < s.aside ? 'stand' : f < s.coin - 8 ? 'think' : f < s.swap ? 'fold' : f < s.lift - 8 ? 'think' : 'hand-up', hop: 0.08 * arc((f - s.coin + 12) / 9) + 0.08 * arc((f - s.lift + 12) / 9), head: 14 * arc((f - 17 * BEAT + 8) / 16) + 14 * arc((f - 20 * BEAT + 8) / 16) + 14 * arc((f - 27.75 * BEAT + 8) / 16) };
       g = { y: 2.9 * drop(f, s.booth + 4), z, q: jelly(f - s.booth - 4, 0.1), up: glide(f, s.lift, 9), shake: 0.05 * Math.sin(f * 0.9) * arc((f - s.lift - 1) / 12) };
     }
     if (between(f, s.us - 14, s.both - 2)) {
       const z = FAR_AWAY * (1 - rush(f, s.us, 14)) + FAR_AWAY * exit(f, s.both - 3, 12);
       const pose = f < s.peek2 - 8 ? 'stand' : f < s.slam ? 'think' : f < s.take - 6 ? 'fold' : f < s.dial ? 'hand-up' : f < s.lens - 6 ? 'fold' : f < s.stamp - 4 ? 'think' : f < s.slam2 - 4 ? 'hand-up' : f < s.shrug ? 'fold' : 'shrug';
-      u = { z, q: blink(s.us) + blink(s.slam) * 0.8 + (pose === 'shrug' ? jelly(f - s.shrug - 2, 0.1) : 0), pose, head: -16 * arc((f - 51 * BEAT + 8) / 16) + 16 * arc((f - 68.5 * BEAT + 8) / 16) + 16 * arc((f - 73 * BEAT + 8) / 16), hop: 0.08 * arc((f - s.take + 9) / 9) + 0.08 * arc((f - 79 * BEAT + 9) / 9) + 0.1 * arc((f - s.shrug + 5) / 9) + 0.07 * arc((f - s.stamp + 9) / 9) };
+      u = { z, q: blink(s.us) + blink(s.slam) * 0.8 + (pose === 'shrug' ? jelly(f - s.shrug - 2, 0.1) : 0), pose, head: -16 * arc((f - 51 * BEAT + 8) / 16) + 16 * arc((f - 59.25 * BEAT + 8) / 16) + 16 * arc((f - 68.5 * BEAT + 8) / 16) + 16 * arc((f - 73 * BEAT + 8) / 16), hop: 0.08 * arc((f - s.take + 9) / 9) + 0.08 * arc((f - 79 * BEAT + 9) / 9) + 0.1 * arc((f - s.shrug + 5) / 9) + 0.07 * arc((f - s.stamp + 9) / 9) };
       const half = 0.42 * smooth((f - s.rise) / (s.stuck - s.rise)), fall = clamp((f - s.slam + 5) / 5) ** 2, reopen = glide(f, s.open, 8) * (1 - clamp((f - s.slam2 + 6) / 6) ** 2);
       g = { z, q: blink(s.us), up: f < s.slam ? half * (1 - fall) : reopen, shake: f < s.slam ? 0 : jelly(f - s.slam, 0.16) + jelly(f - s.bump, 0.1) + jelly(f - 67.5 * BEAT, 0.1) + jelly(f - s.slam2, 0.16) + jelly(f - 99 * BEAT, 0.08) + jelly(f - 100 * BEAT, 0.08) };
     }
     if (f > s.both - 14 && f < s.home + 3) {
       const z = FAR_AWAY * (1 - rush(f, s.both, 14)) + FAR_AWAY * exit(f, s.home + 1, 12);
-      e = { x: BOOTH, z, q: blink(s.both), pose: f < s.left ? 'stand' : 'think', hop: 0.1 * arc((f - s.left + 8) / 10) }; u = { x: -BOOTH, z, q: blink(s.both), pose: f < s.right ? 'stand' : 'think', flip: true, hop: 0.1 * arc((f - s.right + 8) / 10) };
+      e = { x: BOOTH, z, q: blink(s.both), pose: f < s.left ? 'stand' : 'think', hop: 0.1 * arc((f - s.left + 8) / 10), head: 14 * arc((f - 112 * BEAT + 8) / 16) }; u = { x: -BOOTH, z, q: blink(s.both), pose: f < s.right ? 'stand' : 'think', flip: true, hop: 0.1 * arc((f - s.right + 8) / 10), head: 14 * arc((f - 112.75 * BEAT + 8) / 16) };
     }
     europe(e); america(u); showGate(g);
   }
