@@ -87,6 +87,7 @@
 | 이유는 공개되지 않았다 | [앤더슨 연구소](https://anderseninstitute.org/who-owns-the-car-the-connected-vehicles-rule-and-discretionary-market-access/), [ShiftDelete](https://shiftdelete.net/en/us-volvo-approved-polestar-denied-connected-vehicle-rule)(폴스타가 물었지만 설명을 못 들었다) | 검색 요약(연구소 사이트는 열어도 막힌다) |
 | 새 법에서도 허가가 이어진다(자막에는 없음) | [H.R. 8730 의회 통과본](https://www.govinfo.gov/content/pkg/BILLS-119hr8730enr/html/BILLS-119hr8730enr.htm): 중국 지분 25% 초과, 2030년부터 20% 초과를 막는다. 2026년 9월 1일 전에 미국에서 5년 넘게 만들고 20년 넘게 판 회사의 기존 허가는 새 법의 허가로 본다. 장관이 언제든 고치거나 거둘 수 있다 | 법 전문. 조항에 볼보 이름은 없다. 12월 30일 서명은 검색 요약 |
 
+- **새 법의 서명과 시행(2027년 1월 1일 다시 확인):** 서명됐고 1월 1일부터 시행, 볼보의 5월 허가는 유지, 폴스타와 판단이 갈린 이유는 비공개([The Next Web](https://thenextweb.com/news/trump-signs-chinese-car-ban-volvo-polestar), 검색 요약). 올리는 날이 늦어지면 한 번 더 본다.
 - **고정 댓글 재료:** 볼보가 벨기에 공장 지분 75%를 지리 쪽에 넘기기로 했다(2026년 12월 18일 발표, 2027년 6월 마무리 예정, 볼보 보도자료 검색 요약). 중국에서 만든 독일 브랜드 전기차에도 추가 관세가 붙는다(BMW 미니, 검색 요약).
 - 새로 연 사이트: `www.govinfo.gov`(미국 법과 관보 전문), `eur-lex.europa.eu`, `ec.europa.eu`, `www.bis.gov`는 읽힌다. `www.volvocars.com`은 열어도 사이트가 막고, `www.federalregister.gov`는 확인 페이지로 넘어가 막힌다.
 
