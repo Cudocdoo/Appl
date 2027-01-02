@@ -1,4 +1,4 @@
-// "넷플릭스는 인수전에서 졌는데, 4조 원을 받았대요": 번호판을 든 까딱늘보 둘이 필름 통(회사)을 두고 다툰다.
+// "넷플릭스는, 지고도 4조 원 챙겼대요": 번호판을 든 까딱늘보 둘이 필름 통(회사)을 두고 다툰다.
 //   번호판 = 부르는 값, 필름 통 = 회사, 산호색 동전 한 닢 = 1조 원, 회색 동전 = 아직 안 낸 돈이나 갚을 돈.
 //   노란 비니 = 넷플릭스, 파란 비니 = 파라마운트. 연구 장면(88박부터)은 다른 회사들이라 민트와 보라로 바꾼다.
 //   걷는 거리 = 주가. 114박에 놓친 쪽이 걸은 거리는 산 쪽의 1.24배다. 108박 전에는 누가 앞서는지 보이지 않는다(답이 샌다).
@@ -221,9 +221,9 @@ export async function createScene({ scene, camera, tl }) {
     ['산 쪽', HOME, LOW, 0.2, s.solo + 6, s.home - 14], ['빚', (f) => HOME(f) + 1.37, LOW, 0.2, s.w3, s.refund + 3 * BEAT], ['더 좋은 회사', 1.35, 1.72, -1.5, s.better, s.gone - 2],
   ].map(([text, x, y, z, from, to, color = GREY]) => { const el = document.createElement('div'); el.style.cssText = `position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font:600 34px/1.2 "Pretendard";letter-spacing:-.02em;color:${color};opacity:0`; el.textContent = text; document.body.append(el); return { el, at: new THREE.Vector3(typeof x === 'number' ? x : 0, y, z), move: typeof x === 'function' ? x : null, from, to }; });
   await document.fonts.load('600 34px "Pretendard"', TAGS.map((t) => t.el.textContent).join(''));
-  const poster = document.createElement('div'); poster.style.cssText = 'position:absolute;left:540px;top:623px;opacity:0;text-align:center;white-space:nowrap;font:800 122px/1.16 "Pretendard";letter-spacing:-.045em;color:#1d1d1f';
-  poster.innerHTML = '넷플릭스는<br>인수전에서 졌는데,<br><span style="color:#f0654a">4조 원</span>을 받았대요'; document.body.append(poster);
-  await document.fonts.load('800 122px "Pretendard"', poster.textContent);
+  const poster = document.createElement('div'); poster.style.cssText = 'position:absolute;left:540px;top:623px;opacity:0;text-align:center;white-space:nowrap;font:800 146px/1.14 "Pretendard";letter-spacing:-.045em;color:#1d1d1f';
+  poster.innerHTML = '넷플릭스는<br><span style="color:#f0654a">지고도 4조 원</span><br>챙겼대요'; document.body.append(poster);
+  await document.fonts.load('800 146px "Pretendard"', poster.textContent);
   function showBig(f) {
     const e = grow(f), k = smooth((e - 0.5) / 0.45); poster.style.opacity = k; poster.style.transform = `translate(-50%,-50%) scale(${mix(0.72, 1, k)})`;
     [...document.querySelectorAll('.caption')].slice(0, 2).forEach((el) => { el.style.opacity = 1 - smooth(e / 0.22); });
@@ -239,7 +239,7 @@ export async function createScene({ scene, camera, tl }) {
     const UP = [84, -10], UNDER = [84, 98], BIG = [104, 102], MAIN = new Set([13, 27, 33]);      // 크게 쓰는 아랫줄: 4조 원이에요, 24% 앞섰대요, 갚아 나가는 거예요
     const all = document.querySelectorAll('.caption'); if (all.length !== 38) throw new Error(`자막은 ${all.length}개인데 38개를 예상했어요`);
     all.forEach((el, i) => {
-      const [px, down] = i < 2 ? [[94, -10], [94, 102]][i] : i % 2 === 0 ? UP : MAIN.has(i) ? BIG : UNDER; el.style.fontSize = `${Math.round(px * TEXT)}px`; el.style.marginTop = '0'; el.style.left = `${MIDDLE}px`; el.style.top = `${look.captionTop + down * TEXT}px`;
+      const [px, down] = i < 2 ? [[94, -10], [104, 104]][i] : i % 2 === 0 ? UP : MAIN.has(i) ? BIG : UNDER; el.style.fontSize = `${Math.round(px * TEXT)}px`; el.style.marginTop = '0'; el.style.left = `${MIDDLE}px`; el.style.top = `${look.captionTop + down * TEXT}px`;
       if (el.scrollWidth > 822) throw new Error(`자막이 안전한 칸보다 넓어요(${el.scrollWidth}px): ${el.textContent}`);
     });
   }
