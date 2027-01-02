@@ -681,21 +681,20 @@ def pluck(rng, v, pitch="A4", seconds=0.3, bright=1.0, **_):
     return edges(0.42 * np.tanh(1.2 * out) * shape[:, None] + 0.05 * v * bright * tip[:, None], 0.0008, 0.01)
 
 
-# ── 첼로: lost-bid의 주인공 ──
-def cello(rng, v, pitch="D3", seconds=0.2, bright=1.0, slide=0, **_):
-    """짧게 끊어 켜는 첼로. 활이 줄을 '긁' 물었다가 놓으면 나무통이 잠깐 더 울린다. seconds가 길면 떨림이 붙는다. slide는 시작 음이 몇 반음 아래(음수)나 위에서 오는지다."""
-    t = T(seconds + 0.24); hz = hz_of(pitch) * rng.uniform(0.9985, 1.0015)
-    bend = 2 ** ((slide * np.exp(-t / max(0.03, seconds * 0.28)) - 0.35 * np.exp(-t * 90)) / 12)
-    shake_in = np.clip((t - 0.16) / 0.2, 0, 1) * 0.0045 * np.sin(2 * np.pi * 5.6 * t)
-    u = np.cumsum(bend * (1 + shake_in)) / SR
-    bite = np.exp(-t * 26); cutoff = (900 + 3600 * v * bright) * (0.5 + 0.5 * bite) + 500
-    string = additive(hz * bend * (1 + shake_in), t, cutoff, 0.1, 0, rng); string = string / (np.max(np.abs(string)) + 1e-9)
-    grit = level(filt(noise(rng, t), "bandpass", [700, 4200])) * (0.5 + 0.5 * np.sin(2 * np.pi * hz * u))    # 활털이 줄에 걸렸다 풀리는 소리
-    held = np.clip(t / 0.011, 0, 1) ** 0.7 * (0.72 + 0.5 * bite); after = np.clip(t - seconds, 0, None)
-    shape = held * np.exp(-after * 21)
-    x = (0.75 * string + (0.05 + 0.13 * v * bite) * grit) * shape
-    body = 0.55 * x + 0.55 * filt(x, "bandpass", [170, 290], 1) + 0.6 * filt(x, "bandpass", [380, 620], 1) + 0.5 * filt(x, "bandpass", [1100, 2100], 1)
-    return edges(0.8 * np.tanh(1.15 * body), 0.001, 0.03)
+# ── 와우 기타: lost-bid의 주인공 ──
+def wah(rng, v, pitch="D4", seconds=0.12, bright=1.0, slide=0, up=1, **_):
+    """와우 페달을 밟은 펑크 기타 '와캬'. 소리의 밝은 봉우리가 입을 벌리듯 움직여 말하는 것처럼 들린다. up=1은 열리는 '와', 0은 닫히는 '아우'. slide는 몇 반음 어긋난 데서 미끄러져 오는지다."""
+    t = T(seconds + 0.04); hz = hz_of(pitch) * rng.uniform(0.9985, 1.0015)
+    phase = 2 * np.pi * np.cumsum(hz * 2 ** (slide * np.exp(-t / 0.03) / 12)) / SR
+    p = np.clip(t / max(0.09, seconds * 0.8), 0, 1); mouth = np.sin(np.pi * (0.12 + 0.62 * p)) if up else 1 - 0.85 * p
+    peak = 420 + (900 + 1250 * v * bright) * mouth; x = np.zeros(t.size)
+    for n in range(1, min(32, int(9000 / hz)) + 1):
+        pick = abs(np.sin(np.pi * n * 0.17)) + 0.12                    # 줄의 끝 쪽을 뜯는다
+        formant = 0.16 + 1.5 * np.exp(-((np.log(n * hz / peak) / 0.34) ** 2))
+        x += pick / n**0.45 * formant * np.exp(-t * (2.5 + 0.45 * n)) * np.sin(n * phase)
+    x = np.tanh(1.9 * x / (np.max(np.abs(x)) + 1e-9))
+    scrape = level(filt(noise(rng, t), "bandpass", [1500, 6000])) * np.exp(-t * 260)
+    return edges((0.6 * x + 0.11 * v * scrape) * np.clip((seconds + 0.04 - t) / 0.03, 0, 1), 0.0006, 0.01)
 
 
 KIT = {
@@ -725,7 +724,7 @@ KIT = {
     "brass": (brass, "music", 0.62, 0.14, 0.10, 0.05), "chick": (chick, "drums", 2.1, 0.06, 0.02, 0),
     "tray": (tray, "drums", 0.75, 0.12, 0.05, 0), "oven": (oven, "drums", 0.85, 0.12, 0.03, 0), "camera": (camera, "drums", 0.9, 0.10, 0.03, 0),
     "accordion": (accordion, "music", 0.8, 0.10, 0.10, 0.08), "plate": (plate, "drums", 0.8, 0.12, 0.04, 0),
-    "pluck": (pluck, "music", 0.8, 0.08, 0.10, 0.16), "cello": (cello, "music", 0.85, 0.16, 0.12, 0.06),
+    "pluck": (pluck, "music", 0.8, 0.08, 0.10, 0.16), "wah": (wah, "music", 0.8, 0.10, 0.05, 0.05),
 }
 
 
